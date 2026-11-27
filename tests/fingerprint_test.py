@@ -41,6 +41,11 @@ def main():
         ("改判据本体 I05 阈值",
          'lambda kv: num(kv.get("G_VSIM_PROP_COUNT")) > 0',
          'lambda kv: num(kv.get("G_VSIM_PROP_COUNT")) > 1', True),
+        ("改 evaluate 的 CAM01 覆盖条件",
+         '"no-camera", "timeout", "failed"', '"no-camera", "timeoutX", "failed"', True),
+        ("改 evaluate 的异常降级语义",
+         '        except Exception:\n            verdict, hit = "INFO", None',
+         '        except Exception:\n            verdict, hit = "MISS", None', True),
         ("改注释", "# ---------------- K 容器 ----------------", "# ---- K ----", False),
     ]
 
