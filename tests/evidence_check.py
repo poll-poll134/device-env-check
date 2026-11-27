@@ -42,11 +42,20 @@ for p in docs:
         print(f"  [FAIL] {name}: 缺少 commit")
         fails += 1
     else:
-        r = subprocess.run(["git", "cat-file", "-e", c.group(1)], cwd=ROOT,
-                           capture_output=True)
+        sha = c.group(1)
+        r = subprocess.run(["git", "cat-file", "-e", sha], cwd=ROOT, capture_output=True)
         if r.returncode != 0:
-            print(f"  [FAIL] {name}: commit {c.group(1)} 不在仓库历史中")
+            print(f"  [FAIL] {name}: commit {sha} 对象不存在")
             fails += 1
+        else:
+            # 仅"对象存在"不够：squash/rebase 合并后对象可能残留但不可达，
+            # 因此要求它是当前 HEAD 的祖先
+            anc = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"],
+                                 cwd=ROOT, capture_output=True)
+            if anc.returncode != 0:
+                print(f"  [FAIL] {name}: commit {sha} 不是当前提交的祖先"
+                      f"（squash/rebase 合并会导致证据不可追溯）")
+                fails += 1
 
     # 3) 正式证据必须从 clean tree 构建（#33）
     if "| 工作树 | clean |" not in text:
