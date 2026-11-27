@@ -19,7 +19,7 @@ fun main() {
     // ---- 样本 1：实测云机 Galaxy A53 ----
     val cloud = Signals(
         propDump = Source("""
-            [persist.radio.vsim.dbg.imei]: [352233722868585]
+            [persist.radio.vsim.dbg.imei]: [490154203237518]   // 合成测试号
             [persist.radio.vsim.msisdn]: [+8615589068424]
             [gsm.version.ril-impl]: [vsim-ril 1.0]
             [persist.sys.fake_sensor]: [0]

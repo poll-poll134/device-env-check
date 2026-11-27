@@ -40,6 +40,8 @@ jobs:
         run: python3 tests/shell_var_check.py
       - name: 样本隐私（无真实设备标识）
         run: python3 tests/fixtures_check.py
+      - name: 仓库明文标识扫描
+        run: python3 tests/repo_id_check.py
       - name: 交付物敏感值扫描（Python 路径）
         run: |
           set -euo pipefail

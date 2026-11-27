@@ -347,7 +347,7 @@ def main():
     a("```kotlin")
     a('// 1. 虚拟 SIM —— 一条 getprop 就够')
     a('runtimeExec("getprop gsm.version.ril-impl")          // "vsim-ril 1.0"')
-    a('runtimeExec("getprop persist.radio.vsim.dbg.imei")   // "869843217277238"')
+    a('runtimeExec("getprop persist.radio.vsim.dbg.imei")   // "490154203237518"')
     a("")
     a("// 2. 容器挂载")
     a('File("/proc/self/mounts").readText().contains("lxcfs")')
