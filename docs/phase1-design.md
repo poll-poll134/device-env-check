@@ -69,10 +69,22 @@
 
 `HIT/MISS/INFO` 保留为展示层：`HIT↔FAIL`、`MISS↔PASS`、`INFO↔UNKNOWN 或 NOT_APPLICABLE`。
 
-`INFO` 必须再细分，否则"没判定"和"不需要判定"会被混为一谈：
+### INFO 的语义细分
 
-- 因"真机同样出现"而 INFO 的（H02/N01/S04 类）→ `NOT_APPLICABLE`
-- 因"无法判定"而 INFO 的（I08/ATT02 类）→ `UNKNOWN`
+`INFO` 不再是一个笼统状态，按**原因码**区分（写入 `docs/check-mapping.json` 的 `info_reason`）：
+
+| 原因码 | 含义 | 运行时显示 |
+|---|---|---|
+| `non_discriminative` | 真机同样出现，无判别力 | `UNKNOWN`（保留实测值） |
+| `insufficient_evidence` | 现有手段无法判定 | `UNKNOWN` |
+| `legacy_downgraded` | 语义被纠正/降级 | `UNKNOWN` |
+| `permission_denied` | 权限不足 | `UNKNOWN` |
+
+**`NOT_APPLICABLE` 只用于设备确实不具备该能力或前置条件不成立**（例如设备无相机时的 `CAM01`），
+不得用于弱信号。已移除的判据（`H02`）不参与运行状态映射。
+
+因此：`N01`（私网地址）、`S04`（包数量）属于 `non_discriminative`，运行时仍照常判定，
+只是不计入环境评分，**不是** `NOT_APPLICABLE`。
 
 ## 3. 设备画像
 
@@ -159,65 +171,70 @@
 
 处置口径：**保留**（语义清晰、有判别力）、**降级**（保留但不计分/仅作证据）、**合并**（与其他项重叠）、**改造**（并入多来源矩阵）、**移除**（无判别力）。
 
+<!-- STATS:BEGIN -->
 | 处置 | 数量 |
 |---|---|
-| 保留 | 30 |
-| 降级 | 9 |
-| 合并 | 3 |
-| 改造 | 2 |
-| 移除 | 1 |
+| keep | 30 |
+| downgrade | 9 |
+| merge | 3 |
+| transform | 3 |
+| remove | 1 |
+| **合计** | **46** |
+<!-- STATS:END -->
 
 <details>
 <summary>完整映射表（46 行）</summary>
 
-| ID | 原类别 | 检测点 | Phase 1 归类 | 处置 |
-|---|---|---|---|---|
-| `K01` | 容器 / 命名空间 | lxcfs 挂载对 App 可见 | 环境/容器 | 保留 |
-| `K02` | 容器 / 命名空间 | cgroup 暴露 systemd 宿主机 | 环境/容器 | 保留 |
-| `K03` | 容器 / 命名空间 | 累计深度睡眠时长（elapsedRealtime - uptimeMillis，仅记录） | 证据/低置信 | 降级 |
-| `K04` | 容器 / 命名空间 | /proc/device-tree 对 App 可读 | 环境/容器 | 保留 |
-| `K05` | 容器 / 命名空间 | /proc/version 对 App 可读 | 环境/容器 | 保留 |
-| `K06` | 容器 / 命名空间 | /dev 目录可枚举 | 环境/容器 | 保留 |
-| `K07` | 容器 / 命名空间 | /proc/bus/input/devices 可读 | 环境/容器 | 保留 |
-| `K08` | 容器 / 命名空间 | /sys/class/thermal 可读 | 证据/低置信 | 降级 |
-| `K09` | 容器 / 命名空间 | uname() 系统调用暴露宿主内核与主机名 | 环境/容器 | 保留 |
-| `I01` | 身份 / 属性 | fingerprint 版本与 RELEASE 不符 | 环境/身份 | 保留 |
-| `I02` | 身份 / 属性 | Build.DISPLAY 带 test-keys 但 TAGS=release-keys | 环境/身份 | 保留 |
-| `I03` | 身份 / 属性 | 安全补丁晚于构建日期 | 环境/身份 | 保留 |
-| `I04` | 身份 / 属性 | OTA 指向内网地址 | 环境/身份 | 保留 |
-| `I05` | 身份 / 属性 | 虚拟 SIM 属性泄漏（vsim） | 环境/身份 | 保留 |
-| `I06` | 身份 / 属性 | RIL 实现名自带 vsim | 环境/身份 | 保留 |
-| `I07` | 身份 / 属性 | App 可直接读到 vsim IMEI | 环境/身份 | 保留 |
-| `I08` | 身份 / 属性 | board.platform 与 SOC_MODEL 不属于同一代 | 环境/身份 | 合并 |
-| `I09` | 身份 / 属性 | first_api_level 被改成 34 | 证据/低置信 | 降级 |
-| `I10` | 身份 / 属性 | 存在名为 fake_sensor 的属性 | 环境/身份 | 保留 |
-| `I11` | 身份 / 属性 | display 属性与 framebuffer 分辨率矛盾 | 环境/显示 | 改造 |
-| `H01` | 硬件档案 | CPU 拓扑与宣称 SoC 不符 | 环境/身份 | 保留 |
-| `H02` | 硬件档案 | 显示设备名为通用中文串 | 证据/低置信 | 移除 |
-| `H03` | 硬件档案 | 所有相机分辨率都低于 2MP | 环境/硬件 | 保留 |
-| `H04` | 硬件档案 | 传感器列表存在重复项 | 环境/硬件 | 合并 |
-| `H05` | 硬件档案 | 无马达但宣称有指纹/NFC | 环境/硬件 | 保留 |
-| `H06` | 硬件档案 | 厂商私有 feature 泄漏（rockchip=true） | 环境/身份 | 保留 |
-| `H07` | 硬件档案 | GL 渲染器厂商与 SoC 厂商不一致 | 环境/硬件 | 保留 |
-| `R01` | 硬件档案 | Widevine 声称支持但实为不可用 | 未分类 | 待定 |
-| `B01` | 行为层 | 传感器吞吐/方差不像真实 MEMS | 证据/低置信 | 降级 |
-| `H09` | 硬件档案 | 传感器 vendor 全部相同（非真实器件型号） | 环境/硬件 | 合并 |
-| `CAM01` | 行为层 | 相机两帧字节相同 / 画面纯色（假相机） | 环境/行为 | 降级 |
-| `RG01` | 区域一致性 | SIM 国家与系统时区不符 | 环境/区域 | 改造 |
-| `RG02` | 区域一致性 | 语言区域与系统时区不符 | 证据/低置信 | 降级 |
-| `ATT01` | 设备证明 | KeyStore 证明缺失或非硬件级 | 环境/证明 | 保留 |
-| `ATT02` | 设备证明 | 证明链签发者非可信硬件根 | 证据/低置信 | 降级 |
-| `SI01` | 系统 / 软件栈 | 构建为 test-keys | 环境/完整性 | 保留 |
-| `SI02` | 系统 / 软件栈 | 本机 Frida 端口开放 | 环境/完整性 | 保留 |
-| `SI03` | 系统 / 软件栈 | 可见 hook / 多开相关包 | 环境/完整性 | 保留 |
-| `SI04` | 系统 / 软件栈 | 存在模拟器相关属性 | 环境/完整性 | 保留 |
-| `N01` | 网络 / 外设 | wlan0 使用容器私网地址 | 证据/低置信 | 降级 |
-| `N02` | 网络 / 外设 | 蓝牙名是耳机型号 | 环境/外设 | 保留 |
-| `N03` | 网络 / 外设 | 系统包可见 Launcher3（非厂商桌面） | 环境/镜像 | 保留 |
-| `S01` | 系统 / 软件栈 | NikGapps 刷机痕迹 | 环境/镜像 | 保留 |
-| `S02` | 系统 / 软件栈 | su 二进制对 App 可见 | 环境/完整性 | 保留 |
-| `S03` | 系统 / 软件栈 | 云机控制端 App 可见 | 环境/镜像 | 保留 |
-| `S04` | 系统 / 软件栈 | 系统包数量远低于目标机型 | 证据/低置信 | 降级 |
+<!-- MAPPING:BEGIN -->
+| ID | 原类别 | 检测点 | Phase 1 归类 | 处置 | 原因 / 目标 |
+|---|---|---|---|---|---|
+| `K01` | 容器 / 命名空间 | lxcfs 挂载对 App 可见 | 环境/容器 | keep | — |
+| `K02` | 容器 / 命名空间 | cgroup 暴露 systemd 宿主机 | 环境/容器 | keep | — |
+| `K03` | 容器 / 命名空间 | 累计深度睡眠时长（elapsedRealtime - uptimeMillis，仅记录） | 证据/低置信 | downgrade | legacy_downgraded |
+| `K04` | 容器 / 命名空间 | /proc/device-tree 对 App 可读 | 环境/容器 | keep | — |
+| `K05` | 容器 / 命名空间 | /proc/version 对 App 可读 | 环境/容器 | keep | — |
+| `K06` | 容器 / 命名空间 | /dev 目录可枚举 | 环境/容器 | keep | — |
+| `K07` | 容器 / 命名空间 | /proc/bus/input/devices 可读 | 环境/容器 | keep | — |
+| `K08` | 容器 / 命名空间 | /sys/class/thermal 可读 | 证据/低置信 | downgrade | insufficient_evidence |
+| `K09` | 容器 / 命名空间 | uname() 系统调用暴露宿主内核与主机名 | 环境/容器 | keep | — |
+| `I01` | 身份 / 属性 | fingerprint 版本与 RELEASE 不符 | 环境/身份 | keep | — |
+| `I02` | 身份 / 属性 | Build.DISPLAY 带 test-keys 但 TAGS=release-keys | 环境/身份 | keep | — |
+| `I03` | 身份 / 属性 | 安全补丁晚于构建日期 | 环境/身份 | keep | — |
+| `I04` | 身份 / 属性 | OTA 指向内网地址 | 环境/身份 | keep | — |
+| `I05` | 身份 / 属性 | 虚拟 SIM 属性泄漏（vsim） | 环境/身份 | keep | — |
+| `I06` | 身份 / 属性 | RIL 实现名自带 vsim | 环境/身份 | keep | — |
+| `I07` | 身份 / 属性 | App 可直接读到 vsim IMEI | 环境/身份 | keep | — |
+| `I08` | 身份 / 属性 | board.platform 与 SOC_MODEL 不属于同一代 | 环境/身份 | merge | H01 |
+| `I09` | 身份 / 属性 | first_api_level 被改成 34 | 证据/低置信 | downgrade | non_discriminative |
+| `I10` | 身份 / 属性 | 存在名为 fake_sensor 的属性 | 环境/身份 | keep | — |
+| `I11` | 身份 / 属性 | display 属性与 framebuffer 分辨率矛盾 | 环境/显示 | transform | 显示一致性矩阵 |
+| `H01` | 硬件档案 | CPU 拓扑与宣称 SoC 不符 | 环境/身份 | keep | — |
+| `H02` | 硬件档案 | 显示设备名为通用中文串 | — | remove | non_discriminative |
+| `H03` | 硬件档案 | 所有相机分辨率都低于 2MP | 环境/硬件 | keep | — |
+| `H04` | 硬件档案 | 传感器列表存在重复项 | 环境/硬件 | merge | 硬件组 |
+| `H05` | 硬件档案 | 无马达但宣称有指纹/NFC | 环境/硬件 | keep | — |
+| `H06` | 硬件档案 | 厂商私有 feature 泄漏（rockchip=true） | 环境/身份 | keep | — |
+| `H07` | 硬件档案 | GL 渲染器厂商与 SoC 厂商不一致 | 环境/硬件 | keep | — |
+| `R01` | 硬件档案 | Widevine 声称支持但实为不可用 | 能力/DRM | transform | 能力验证阶段（延期） |
+| `B01` | 行为层 | 传感器吞吐/方差不像真实 MEMS | 证据/低置信 | downgrade | insufficient_evidence |
+| `H09` | 硬件档案 | 传感器 vendor 全部相同（非真实器件型号） | 环境/硬件 | merge | 硬件组 |
+| `CAM01` | 行为层 | 相机两帧字节相同 / 画面纯色（假相机） | 环境/行为 | downgrade | insufficient_evidence |
+| `RG01` | 区域一致性 | SIM 国家与系统时区不符 | 环境/区域 | transform | 区域一致性矩阵 |
+| `RG02` | 区域一致性 | 语言区域与系统时区不符 | 证据/低置信 | downgrade | non_discriminative |
+| `ATT01` | 设备证明 | KeyStore 证明缺失或非硬件级 | 环境/证明 | keep | — |
+| `ATT02` | 设备证明 | 证明链签发者非可信硬件根 | 证据/低置信 | downgrade | insufficient_evidence |
+| `SI01` | 系统 / 软件栈 | 构建为 test-keys | 环境/完整性 | keep | — |
+| `SI02` | 系统 / 软件栈 | 本机 Frida 端口开放 | 环境/完整性 | keep | — |
+| `SI03` | 系统 / 软件栈 | 可见 hook / 多开相关包 | 环境/完整性 | keep | — |
+| `SI04` | 系统 / 软件栈 | 存在模拟器相关属性 | 环境/完整性 | keep | — |
+| `N01` | 网络 / 外设 | wlan0 使用容器私网地址 | 证据/低置信 | downgrade | non_discriminative |
+| `N02` | 网络 / 外设 | 蓝牙名是耳机型号 | 环境/外设 | keep | — |
+| `N03` | 网络 / 外设 | 系统包可见 Launcher3（非厂商桌面） | 环境/镜像 | keep | — |
+| `S01` | 系统 / 软件栈 | NikGapps 刷机痕迹 | 环境/镜像 | keep | — |
+| `S02` | 系统 / 软件栈 | su 二进制对 App 可见 | 环境/完整性 | keep | — |
+| `S03` | 系统 / 软件栈 | 云机控制端 App 可见 | 环境/镜像 | keep | — |
+| `S04` | 系统 / 软件栈 | 系统包数量远低于目标机型 | 证据/低置信 | downgrade | non_discriminative |
+<!-- MAPPING:END -->
 
 </details>
 

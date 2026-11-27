@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""证据完整性校验：文档记录与入库原始数据、git 历史必须一致"""
+import glob
+import hashlib
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+fails = 0
+docs = sorted(glob.glob(os.path.join(ROOT, "docs/evidence/*.md")))
+if not docs:
+    print("[FAIL] 没有任何证据文档")
+    sys.exit(1)
+
+for p in docs:
+    text = open(p, encoding="utf-8").read()
+    name = os.path.basename(p)
+
+    # 1) 原始数据文件必须存在且 SHA-256 与记录一致
+    m = re.search(r"入库副本：`docs/evidence/data/([^`]+)`", text)
+    h = re.search(r"入库副本：`docs/evidence/data/[^`]+`\n- 大小：\d+ 字节\n- SHA-256：`([0-9a-f]{64})`", text)
+    if not m or not h:
+        print(f"  [FAIL] {name}: 缺少原始数据记录")
+        fails += 1
+        continue
+    data_path = os.path.join(ROOT, "docs/evidence/data", m.group(1))
+    if not os.path.exists(data_path):
+        print(f"  [FAIL] {name}: 数据文件缺失 {m.group(1)}")
+        fails += 1
+        continue
+    actual = hashlib.sha256(open(data_path, "rb").read()).hexdigest()
+    if actual != h.group(1):
+        print(f"  [FAIL] {name}: SHA-256 不符（记录 {h.group(1)[:16]}，实际 {actual[:16]}）")
+        fails += 1
+
+    # 2) commit 必须存在于当前仓库历史
+    c = re.search(r"代码 commit \| `([0-9a-f]{6,40})`", text)
+    if not c:
+        print(f"  [FAIL] {name}: 缺少 commit")
+        fails += 1
+    else:
+        r = subprocess.run(["git", "cat-file", "-e", c.group(1)], cwd=ROOT,
+                           capture_output=True)
+        if r.returncode != 0:
+            print(f"  [FAIL] {name}: commit {c.group(1)} 不在仓库历史中")
+            fails += 1
+
+    # 3) 关键字段齐备
+    for field in ("APK SHA-256", "探针版本", "规则集", "相对指数"):
+        if field not in text:
+            print(f"  [FAIL] {name}: 缺少字段 {field}")
+            fails += 1
+
+if fails:
+    print(f"[FAIL] {fails} 项证据问题")
+    sys.exit(1)
+print(f"[PASS] {len(docs)} 份证据完整（哈希、commit、字段）")
