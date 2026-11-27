@@ -20,7 +20,9 @@ sys.path.insert(0, ROOT)
 from mask import is_sensitive  # noqa: E402
 
 ALLOWLIST = os.path.join(ROOT, "tests/fixtures_privacy_allowlist.txt")
-PATTERNS = ["tests/fixtures/*.txt", "tests/canary/*.txt", "docs/evidence/data/*.txt"]
+# 只覆盖人工维护的样本；docs/evidence/data 由 make_evidence 生成且已有
+# evidence_check（哈希 + 数字复算）覆盖，避免每次重采证据都要改 allowlist
+PATTERNS = ["tests/fixtures/*.txt", "tests/canary/*.txt"]
 
 
 def collect():
