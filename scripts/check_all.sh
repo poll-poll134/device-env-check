@@ -42,6 +42,7 @@ step "Shell 变量" python3 tests/shell_var_check.py
 step "证据完整性" python3 tests/evidence_check.py
 step "样本隐私" python3 tests/fixtures_check.py
 step "明文标识扫描" python3 tests/repo_id_check.py
+step "解析鲁棒性" python3 tests/robustness_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh
