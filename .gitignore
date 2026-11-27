@@ -21,3 +21,16 @@ DeviceCheck_副本.apk
 
 # 归档（体积大且非当前流程）
 archive/legacy-adb/probe/su_bin
+
+# 授权与密钥：永不入库
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+.secrets/
+auth.json
+credentials.json
+token.json
