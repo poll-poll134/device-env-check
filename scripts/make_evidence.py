@@ -91,6 +91,7 @@ def main():
     # 证据副本要求"可复算"：影响判定的敏感字段用合成合法值替代，其余掩码。
     # 掩码会破坏 I07 的 14~16 位数字判定，导致记录值无法复算。
     import mask
+    import re as _re
     SYNTH = {
         "G_persist_radio_vsim_dbg_imei": "490154203237518",
         "G_persist_radio_vsim_imei": "490154203237518",
@@ -108,8 +109,19 @@ def main():
         if "=" in line:
             k, v = line.split("=", 1)
             k = k.strip()
-            if k in SYNTH and v.strip() not in ("", "ABSENT") and not v.strip().startswith("ERR"):
-                line = f"{k}={SYNTH[k]}"
+            # I07 用 14~16 位数字判断 IMEI 是否可读：对这几个键必须"判定保持"——
+            # 原值是合法数字才换成合成号；占位值（0/unknown 等）保持掩码，
+            # 否则 MISS 会被变成 HIT，证据数字就无法由原始数据复算。
+            # 其余字段不参与判定，按原规则替换即可。
+            IMEI_KEYS = {"G_persist_radio_vsim_dbg_imei", "G_persist_radio_vsim_imei"}
+            if k in SYNTH:
+                if k in IMEI_KEYS:
+                    if _re.fullmatch(r"\d{14,16}", v.strip()):
+                        line = f"{k}={SYNTH[k]}"
+                    else:
+                        line = mask.mask_line(line)
+                elif v.strip() not in ("", "ABSENT") and not v.strip().startswith("ERR"):
+                    line = f"{k}={SYNTH[k]}"
             else:
                 line = mask.mask_line(line)
         out_lines.append(line)
