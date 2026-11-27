@@ -1,21 +1,39 @@
 # B1 设计：统一结果模型与设备画像
 
 > 依据：`docs/product-vision.md`、Issue #35（长期方向）、#24（技术演进路线）。
-> 状态：**设计待评审**，本文档不包含实现。
+> 状态：**设计待复审**（已按 PR #37 评审意见修订）。本文档不含实现。
 
 ## 1. 目标
 
-把当前"判据行 + 报告"的输出，升级为**统一、版本化、机器可读**的测试结果模型，并引入设备画像。
+把当前"判据行 + 报告"的输出，升级为统一、版本化、机器可读的测试结果模型，并引入设备画像。
 
-B1 不新增检测能力，不改变任何判据语义。它解决的是长期资产问题：
+B1 不新增检测能力，不改变判据语义。它解决的是长期资产问题：
 
-- 同一个结论能被 CLI、App、Gate、报告、CI 一致消费
-- 功能测试（后续阶段）与环境判据共用外壳，但**结论链分离**
+- 同一结论能被 CLI、App、Gate、报告、CI 一致消费
+- 功能测试（后续阶段）与环境判据共用外壳，但**两条结论链的语义字段不同**
 - 历史结果可比较，规则变化不静默污染旧数据
 
-## 2. 数据结构
+## 2. 结果记录
 
-### 2.1 测试结果记录（`tests[]`）
+### 2.1 外层统一，结果字段按 chain 区分
+
+不把"环境发现"表达成"测试失败"。两条链共用执行外壳，结果字段分开：
+
+| 字段 | 环境链 | 能力链（后续） |
+|---|---|---|
+| `execution_status` | `COMPLETED` / `UNKNOWN` / `NOT_APPLICABLE` / `NOT_RUN` | 同左 |
+| `finding` | `HIT` / `MISS` / `INFO` | — |
+| `outcome` | — | `PASS` / `FAIL` |
+
+- `execution_status` 只回答"这次执行有没有得到结果"
+- `finding` 表达环境判据的结论（命中/未命中/低判别力）
+- `outcome` 表达功能测试是否通过
+- **`HIT` 不等于测试失败**，报告与消费者不得把两者混用
+
+兼容：保留 `legacy_verdict`（`HIT/MISS/INFO`），由 `execution_status + finding` 派生，
+仅用于旧报告与旧消费者过渡，不是新模型的唯一语义。
+
+### 2.2 记录结构
 
 ```json
 {
@@ -24,97 +42,124 @@ B1 不新增检测能力，不改变任何判据语义。它解决的是长期�
   "chain": "environment",
   "category": "environment/identity",
   "purpose": "系统属性是否残留虚拟 SIM 标识",
-  "status": "FAIL",
+  "execution_status": "COMPLETED",
+  "finding": "HIT",
   "legacy_verdict": "HIT",
-  "info_reason": null,
-  "applicable": true,
+  "rule_info_reason": null,
+  "result_reason": null,
+  "collection_status": "OK",
   "permission_state": "granted",
-  "sources": [
-    {"name": "getprop", "value": "count=75", "status": "OK"}
-  ],
-  "evidence": {"count": 75, "sample": "persist.radio.vsim.dbg.imei=3522…"},
+  "applicable": true,
+  "sources": ["getprop"],
+  "evidence": {"kind": "count", "count": 75, "digest": "sha256:8f3c…"},
   "failure_stage": null,
   "error_code": null,
-  "duration_ms": null,
-  "timeout_ms": null
+  "duration_ms": 12,
+  "timeout_ms": 1500
 }
 ```
 
-字段约束：
+### 2.3 两类 reason 必须分开
 
-| 字段 | 必填 | 说明 |
-|---|---|---|
-| `test_id` | 是 | 与 `score.CHECKS` 一一对应 |
-| `test_version` | 是 | 单条判据语义版本，初始全为 1 |
-| `chain` | 是 | `environment` / `capability`（B1 只产出 environment） |
-| `status` | 是 | 五态语义见 2.3 |
-| `legacy_verdict` | 环境链必填 | `HIT/MISS/INFO`，保留展示层兼容 |
-| `info_reason` | `status=UNKNOWN` 时 | 原因码，见 2.4 |
-| `sources` | 是 | 至少一项，记录来源与读取状态 |
-| `evidence` | 否 | 结构化摘要，禁止放未脱敏原值 |
+| 字段 | 来源 | 取值 | 含义 |
+|---|---|---|---|
+| `rule_info_reason` | `docs/check-mapping.json` | `non_discriminative` / `insufficient_evidence` / `legacy_downgraded` / `permission_denied` | **规则治理元数据**：这条判据为什么不计分 |
+| `result_reason` | 本次执行 | `permission_denied` / `source_missing` / `timeout` / `parse_error` / `insufficient_evidence` / `not_supported` | **本次为什么没得出结果** |
 
-### 2.2 设备画像（`device_profile`）
+禁止把静态 `rule_info_reason` 复制进每次运行结果——"规则判别力弱"与"这次没采到数据"是不同事实。
+
+### 2.4 sources 使用注册表
+
+避免每条 test 自造来源名称：
+
+- 新增 `docs/sources.json`：`source_id → {name, kind(prop/file/native/api/service), description}`
+- `tests[].sources` 只存 `source_id` 列表
+- 采集状态记在结果记录上（`collection_status`），不散落在 sources 里
+- 需要区分截断/超时时，用 `collection_status` 的取值表达（`OK` / `TRUNCATED` / `TIMEOUT` / `DENIED` / `MISSING`）
+
+### 2.5 evidence 不允许出现原始敏感值
+
+- `evidence` 只放：计数、布尔、枚举、字段存在性、脱敏摘要（如 `3522*********85`）或不可逆摘要
+- 需要原始值时用 `evidence_ref` 指向受控存储，不进入 `tests[]`
+- 脱敏仍由 `mask.py` / `Sensitive.kt` 统一执行，`tests[]` 接受同一套 canary 扫描
+
+### 2.6 test_version 规则
+
+- 单条判据的 `test_version` 从 1 开始
+- 递增条件：该判据的判定语义、阈值、适用条件或 evidence 结构变化
+- 不递增：仅改动依赖它的辅助函数但如果语义等价、或仅输出格式变化
+- 与规则指纹的关系：全局 `ruleset.fingerprint` 仍覆盖全部判据与执行语义；
+  `test_version` 提供**单条判据级**的变更标识，便于历史结果逐条比较
+- 实现时 `test_version` 参与指纹计算（改版本号即改指纹，旧基线自动失效）
+
+## 3. 设备画像
+
+### 3.1 只存观察事实，字段为「值 + 来源 + 状态」
 
 ```json
 {
   "identity": {
-    "manufacturer": "samsung", "brand": "samsung", "model": "SM-A5360",
-    "device": "a53x", "board": "universal8825", "hardware": "s5e8825",
-    "soc_claimed": "unknown", "soc_observed": "universal8825"
+    "model":     {"value": "SM-A5360", "source": "Build.MODEL", "status": "OK"},
+    "soc_claimed": {"value": null, "source": "Build.SOC_MODEL", "status": "UNKNOWN"}
   },
   "system": {
-    "android": "14", "sdk": 34, "build_id": "UP1A…",
-    "tags": "release-keys", "security_patch": "2026-10-05"
+    "android": {"value": "14", "source": "Build.VERSION.RELEASE", "status": "OK"},
+    "security_patch": {"value": "2026-10-05", "source": "ro.build.version.security_patch", "status": "OK"}
   },
-  "runtime": {"abis": ["arm64-v8a"], "selinux": "u:r:untrusted_app:s0", "uid": 10098},
-  "collector": {"probe_version": "1.5.0", "ruleset": "1.1.0", "fingerprint": "39e2274d…"},
-  "environment": {"kind": "container", "evidence": ["lxcfs", "cgroup-systemd"]}
+  "runtime": {
+    "selinux": {"value": "u:r:untrusted_app:s0", "source": "/proc/self/attr/current", "status": "OK"}
+  },
+  "collector": {
+    "probe_version": {"value": "1.5.0", "source": "probe", "status": "OK"},
+    "ruleset": {"value": "1.1.0", "source": "score", "status": "OK"},
+    "fingerprint": {"value": "39e2274d…", "source": "score", "status": "OK"}
+  }
 }
 ```
 
-画像只描述"看到了什么"，不做判定；`environment.kind` 仅供参考，**不进入评分**。
+字段状态取值：`OK` / `UNKNOWN` / `NOT_COLLECTED` / `DENIED` / `NOT_SUPPORTED`。
 
-### 2.3 状态语义
+**不要求 value 非空。** 不同 Android 版本、SoC、厂商策略下，SOC/Kernel/Vendor 确实可能读不到；
+不允许填 `unknown` 字符串或猜测值来"凑完整"。校验的是**字段对象与状态存在且取值合法**。
 
-| status | 含义 | 计入环境评分 |
-|---|---|---|
-| `PASS` | 执行完成，未命中 | 否（计入分母） |
-| `FAIL` | 执行完成，命中 | 是 |
-| `UNKNOWN` | 采集失败/权限不足/证据不足 | 否（不计分母） |
-| `NOT_APPLICABLE` | 设备不具备该能力或前置条件不成立 | 否（不计分母） |
-| `NOT_RUN` | 本次未执行 | 否（不计分母） |
+### 3.2 推断结果独立存放
 
-环境判据的 `legacy_verdict` 映射：`HIT↔FAIL`、`MISS↔PASS`、`INFO↔UNKNOWN`。
-**`INFO` 不映射 `NOT_APPLICABLE`**（已由 `tests/doc_rules_check.py` 强制）。
+画像不承担判定。派生结论放到独立字段：
 
-### 2.4 原因码
+```json
+{
+  "environment_assessment": {
+    "kind_hint": "container",
+    "confidence": "medium",
+    "rule_version": "1.1.0",
+    "evidence": ["lxcfs_mount", "cgroup_systemd"]
+  }
+}
+```
 
-沿用 `docs/check-mapping.json` 的 `info_reason`：
-`non_discriminative` / `insufficient_evidence` / `legacy_downgraded` / `permission_denied`。
+- 明确标注为**派生结果**，不是观察事实
+- 携带规则版本、置信度与证据引用
+- 不进入评分，不影响 `tests[]`
 
-## 3. 兼容与迁移
+## 4. 兼容与迁移
 
-### 3.1 输出兼容
+### 4.1 输出兼容
 
-`score-zero.json` 新增 `tests[]` 与 `device_profile`，**保留** `rows[]` 与既有汇总字段。
+`score-zero.json` 新增 `tests[]`、`device_profile`、`environment_assessment`，**保留** `rows[]` 与既有汇总字段。
 
-- 旧消费者（`report_doc.py`、`validate.py`、App）不受影响
+- 旧消费者不受影响
 - 新消费者只读 `tests[]`
-- 删除 `rows[]` 放到 B4 判据治理，届时升主版本
+- 删除 `rows[]` 放到 B4，届时升主版本
 
-### 3.2 规则版本
+### 4.2 规则版本
 
-B1 **不改判据语义**，因此：
+B1 不改判据语义：
 
 - `RULESET_VERSION` 保持 `1.1.0`
-- 规则指纹不变（`tests[]` 是输出层，不进入指纹）
-- 基线无需重采
+- 若引入 `test_version` 到指纹计算，指纹会变化 → 需重采基线；这是可接受的（实现前会在 Issue 中确认）
+- 若为保持指纹不变而不把 `test_version` 纳入指纹，则单条语义变化会漏检——**不建议**
 
-若实现过程中发现必须改语义，则单独提 Issue，走规则版本升级流程。
-
-### 3.3 报告分区
-
-`report_doc.py` 输出调整为三段：
+### 4.3 报告分区
 
 ```
 ## 环境判据（计分）
@@ -122,69 +167,78 @@ B1 **不改判据语义**，因此：
 ## 数据质量（采集覆盖度、UNKNOWN/NOT_APPLICABLE 数量、证据缺口）
 ```
 
-环境段内容与现有报告一致，避免读者迁移成本。
+环境段内容与现有报告一致。
 
-### 3.4 Kotlin 侧
+### 4.4 Kotlin 侧
 
-App 端 `Scorer.kt` 暂不改结构（仍输出旧结构给 UI）。
+App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 
-- B1 只要求 `tests/parity.sh` 继续通过（判据结论一致）
-- App 输出 `tests[]` 排到 B3，避免一次改两端
+- B1 只要求 `tests/parity.sh` 继续通过
+- App 输出 `tests[]` 排到 B3
 
-## 4. 复用与成本
+## 5. 复用与成本
 
 | 现有资产 | B1 如何处理 |
 |---|---|
-| `score.evaluate()` | 唯一判定入口，扩展为同时产出 `tests[]` |
+| `score.evaluate()` | 唯一判定入口，扩展为同时产出 `tests[]` + `device_profile` |
 | `report_doc.py` | 增加分段，不重写 |
-| `validate.py` | 新增校验（见 5），复用现有框架 |
-| `scripts/sync_docs.py` | 复用；映射增加 `chain` 字段 |
-| `tests/parity.sh` | 不变（比对判据结论） |
-| `evidence` 流水线 | 不变 |
+| `validate.py` | 新增校验（见 6），复用现有框架 |
+| `scripts/sync_docs.py` | 复用；新增 `docs/sources.json` 校验 |
+| `tests/parity.sh` | 不变 |
+| evidence 流水线 | 不变 |
 
-工作量估算（不含评审）：
+工作量：
 
 | 子任务 | 内容 | 预估 |
 |---|---|---|
-| B1a | `evaluate()` 产出 `tests[]` + `device_profile` | 1 天 |
-| B1b | 报告三段式 + 模板 | 0.5 天 |
-| B1c | `validate.py` 4 项新校验 + CI | 0.5 天 |
-| B1d | 文档、样例 JSON、回归 | 0.5 天 |
+| B1a | `evaluate()` 产出 `tests[]` / `device_profile` / `sources.json` | 1.5 天 |
+| B1b | 报告三段式 | 0.5 天 |
+| B1c | `validate.py` 新校验 + CI | 0.5 天 |
+| B1d | 文档、样例 JSON、回归、基线重采 | 0.5 天 |
 
-引依赖：**无新增**。
+依赖：**无新增外部依赖**。
 
-## 5. 验收标准
+## 6. 验收标准
 
-1. 同一份样本：`tests[]` 46 条，`rows[]` 46 条，逐项 `status ↔ legacy_verdict` 可映射
-2. `device_profile` 必填字段齐全，且只含已采集数据（不新增采集）
-3. 报告三段式渲染正确，环境段行数与 `tests[]` 中 `chain=environment` 数量一致
-4. `validate.py` 新增校验全过：
-   - V15 `tests[]` ID 集合 == `CHECKS`
-   - V16 `status ↔ legacy_verdict` 映射一致
-   - V17 报告分段与 `chain` 分布一致
-   - V18 `device_profile` 必填字段非空
-5. 现有 parity / canary / 指纹 / Gate / 证据流水线**不回归**
-6. 真实设备证据：两台设备各跑一次，`tests[]` 与旧结论逐项一致
+1. 同一份样本：`tests[]` 46 条，`rows[]` 46 条，`test_id` 一一对应
+2. `legacy_verdict` 可由 `execution_status + finding` 派生且双向一致
+3. 环境链记录不出现 `outcome` 字段；能力链记录不出现 `finding` 字段
+4. `rule_info_reason` 与 `result_reason` 不互相污染：静态映射值不得出现在本次运行结果里
+5. `sources` 中的 `source_id` 全部存在于 `docs/sources.json`
+6. `tests[].evidence` 通过 canary 扫描，无明文敏感值
+7. `device_profile` 每个必填字段是对象且 status 合法；**不校验 value 非空**
+8. `environment_assessment` 存在时带 `rule_version` 与 `evidence`，且不进入评分
+9. 报告三段式渲染正确，环境段行数 == `chain=environment` 的数量
+10. `validate.py` 新增校验全过：
+    - V15 `tests[]` ID 集合 == `CHECKS`
+    - V16 `legacy_verdict` 可派生且一致
+    - V17 报告分段与 `chain` 分布一致
+    - V18 `device_profile` 字段对象与状态合法（不校验值非空）
+    - V19 `sources` 引用均存在于注册表
+    - V20 `tests[].evidence` 无明文敏感值
+11. 现有 parity / canary / 指纹 / Gate / 证据流水线不回归
+12. 真实设备证据：两台设备各跑一次，`tests[]` 与旧结论逐项一致
 
-## 6. 风险与回滚
+## 7. 风险与回滚
 
 | 风险 | 处理 |
 |---|---|
-| `tests[]` 与 `rows[]` 双份数据不一致 | V16 强制校验；两者由同一 `evaluate()` 产出 |
-| 报告读者迁移成本 | 环境段保持现有结构，只加标题 |
-| 后续 B2 来源矩阵与 `sources` 字段冲突 | `sources` 设计为数组，B2 直接扩展，不改结构 |
+| 双份数据不一致 | V16 强制派生一致性；两者同一 `evaluate()` 产出 |
+| `test_version` 纳入指纹导致基线失效 | 实现前确认；失效则按流程重采，不做"假兼容" |
+| 报告读者迁移成本 | 环境段保持现有结构 |
+| sources 注册表膨胀 | 只登记实际使用的来源；新增来源需同时更新注册表 |
 
-回滚：`tests[]` 为新增字段，回滚只需停止读取，不影响既有输出。
+回滚：新增字段，回滚只需停止读取。
 
-## 7. 不在 B1 范围
+## 8. 不在 B1 范围
 
-- 不实现能力测试（B3 之后）
-- 不实现来源矩阵（B2）
-- 不清理判据（B4）
-- 不改 Kotlin 输出结构
+- 能力测试实现（B3 之后）
+- 来源矩阵（B2）
+- 判据清理（B4）
+- Kotlin 输出结构调整
 
-## 8. 待确认
+## 9. 待确认
 
-1. `rows[]` 保留到 B4 再删，是否同意
-2. `device_profile.environment.kind` 是否需要（它容易诱导"自动判云机"，可先不输出）
-3. 报告三段的顺序与环境段是否保持现状
+1. `test_version` 是否纳入全局指纹（我倾向**纳入**，代价是基线重采一次）
+2. `environment_assessment` 的 `kind_hint` 是否在 B1 就输出，还是只留 schema 不产生值
+3. 报告三段的顺序是否按「环境判据 → 能力矩阵 → 数据质量」
