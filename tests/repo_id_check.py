@@ -18,7 +18,11 @@ SYNTHETIC = {"***REMOVED***", "310150123456789", "89860012345678901234",
 SKIP_PREFIX = ("archive/", "docs/evidence/data/", "tests/fixtures/", "tests/canary/")
 TEXT_EXT = (".md", ".txt", ".kt", ".java", ".py", ".sh", ".json", ".yml", ".yaml")
 
-files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
+# 必须用 -z：默认配置下 git 会给非 ASCII 文件名加引号并转义，
+# 导致中文文件名无法通过后缀判断而被跳过（CI 环境即默认配置）
+out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT,
+                     capture_output=True, text=True).stdout
+files = [f for f in out.split("\0") if f]
 pattern = re.compile(r"(?<!\d)(\d{14,16})(?!\d)")
 fails = 0
 for rel in files:
