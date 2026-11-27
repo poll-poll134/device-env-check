@@ -171,8 +171,12 @@ CPU 拓扑                      = 4×A76 + 4×A55（宣称 2+6）
 
 ## 路线图
 
-Phase 1 设计与实施计划见 [docs/phase1-design.md](docs/phase1-design.md)：
-统一测试结果模型、设备画像、身份多观察面一致性、能力 smoke 测试，以及现有 46 项判据到新功能域的完整映射。
+Phase 1 设计与实施计划见 [docs/phase1-design.md](docs/phase1-design.md)。
+
+Phase 1 的目标是**先把测试体系做可信**（规则指纹、双实现一致性、交付脱敏、CI 门禁、真实设备证据），
+而不是扩充检测项数量。Camera/Sensor/Codec/GPU 能力测试已明确移出 Phase 1。
+
+真实设备复测记录见 `docs/evidence/`。
 
 ## 目录
 

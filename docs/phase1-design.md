@@ -1,54 +1,55 @@
-# Phase 1 设计：统一结果模型与能力验证
+# Phase 1 设计：先把测试体系做可信
 
-> 对应 Issue #24。本文件只定义 Phase 1 的范围、模型、映射与批次计划；
-> 不包含 Phase 2/3 的运行时质量与矩阵化内容。
+> 对应 Issue #24（已按评审意见修订）。
+> 本版**移除了原 Phase 1 中的 Camera/Sensor/Codec/GPU 能力测试**，改为在测试体系可信之后再评估。
+> 修订理由见第 8 节。
+
+## 0. 目标定位
+
+要建的是一套**能发现工程问题**的工程工具，不是一套"看起来检测项很多"的工具。
+
+因此 Phase 1 的验收标准不是"新增了多少检测点"，而是：
+
+- 每一条结论都能追溯到原始证据；
+- 同一份输入，两套实现给出同一结论；
+- 规则一改，旧结论自动失效而不是悄悄沿用；
+- 交付物默认不含明文标识；
+- 真实设备上跑得出、跑得稳、失败能定位到阶段。
+
+**检测项数量不是 KPI。**
 
 ## 1. 产品边界
 
-本仓输出**两条互不替代的结论链**：
+本仓输出两条互不替代的结论链：
 
 | 结论链 | 回答的问题 | 计分 |
 |---|---|---|
 | 环境画像 / 一致性检测 | 设备对 App 暴露的身份、硬件、系统、网络、权限是否自洽 | 有（仅经真机基线验证的判据） |
-| 功能能力 / 兼容性验证 | 声明的能力是否真实可用，典型操作是否成功 | 无（另一张能力矩阵） |
+| 功能能力 / 兼容性验证 | 声明的能力是否真实可用 | 无（Phase 1 不建设，见第 8 节） |
 
 硬约束：
 
-- 环境异常**不自动等于**功能失败；功能不可用**不自动等于**云机。
-- 无法从普通 App 进程验证的能力，标 `UNKNOWN` 或 `NOT_APPLICABLE`，不得伪装成已通过。
+- 环境异常不自动等于功能失败；功能不可用不自动等于云机。
+- 缺失与权限拒绝只作为证据缺口，**不得**当作矛盾证据。
 - 不承诺绕过 Play Integrity、硬件 Key Attestation、DRM 或任何服务端认证。
-- 缺失/权限拒绝**不作为矛盾证据**，只作为证据缺口。
 
 ## 2. 统一测试结果模型
 
-每个测试点输出一条记录（JSON 可序列化），环境判据与功能测试共用同一外壳、不同 `signal_kind`。
+每个测试点输出一条记录，环境判据与（未来的）功能测试共用同一外壳。
 
 ```json
 {
-  "test_id": "CAM_OPEN",
-  "category": "capability/camera",
+  "test_id": "I05",
+  "category": "environment/identity",
   "test_version": 1,
-  "purpose": "声明的相机是否真的能打开并出帧",
-  "method": "Camera2 open + acquire 2 frames",
-  "applicable": true,
-  "status": "PASS",
+  "signal_kind": "environment",
+  "status": "FAIL",
   "permission_state": "granted",
-  "sources": [
-    {"name": "PackageManager.hasSystemFeature", "value": "camera=2", "status": "OK"},
-    {"name": "CameraManager.getCameraIdList", "value": "0,1", "status": "OK"},
-    {"name": "Camera2.onImageAvailable", "value": "2 frames, bytes 399768/399768", "status": "OK"}
-  ],
-  "evidence": {"frames": 2, "identical": false, "lum_std": 0.00, "open_ms": 320},
-  "duration_ms": 1820,
-  "timeout_ms": 5000,
+  "sources": [{"name": "getprop 扫描", "value": "count=75", "status": "OK"}],
+  "evidence": {"count": 75},
+  "duration_ms": null,
   "failure_stage": null,
-  "error_code": null,
-  "signal_kind": "capability",
-  "device_profile": {
-    "android": "14", "sdk": 34, "soc_claimed": "Exynos 1280",
-    "soc_observed": "universal8825", "kernel": "6.1.115",
-    "vendor": "samsung", "probe_version": "1.5.0", "ruleset": "1.1.0"
-  }
+  "error_code": null
 }
 ```
 
@@ -56,219 +57,221 @@
 
 | status | 含义 | 是否计入环境评分 |
 |---|---|---|
-| `PASS` | 测试执行完成且符合预期 | 环境判据：未命中；能力测试：能力可用 |
-| `FAIL` | 测试执行完成且不符合预期 | 环境判据：命中；能力测试：能力异常 |
-| `UNKNOWN` | 采集失败/权限不足/证据不足，无法判定 | **不计** |
-| `NOT_APPLICABLE` | 设备本不具备该能力（如无 NFC） | **不计** |
-| `NOT_RUN` | 未执行（超时、前置条件不满足） | **不计** |
+| `PASS` | 执行完成且符合预期 | 未命中 |
+| `FAIL` | 执行完成且不符合预期 | 命中 |
+| `UNKNOWN` | 采集失败/权限不足/证据不足 | 不计 |
+| `NOT_APPLICABLE` | 设备本不具备该能力 | 不计 |
+| `NOT_RUN` | 未执行 | 不计 |
 
-`signal_kind` 取值：`environment`（参与环境评分）、`capability`（只进能力矩阵）、`both`（同一证据两用，但分数只算环境侧）、`neither`（诊断信息）。
+`signal_kind`：`environment` / `capability` / `both` / `neither`。Phase 1 只产出 `environment` 与 `neither`。
 
 ### 与旧模型的关系
 
-现有 `HIT/MISS/INFO` 保留给红蓝判据，作为环境判据的**展示层**：
+`HIT/MISS/INFO` 保留为展示层：`HIT↔FAIL`、`MISS↔PASS`、`INFO↔UNKNOWN 或 NOT_APPLICABLE`。
 
-- `HIT` ↔ `FAIL(signal_kind=environment)`
-- `MISS` ↔ `PASS(signal_kind=environment)`
-- `INFO` ↔ `UNKNOWN` 或 `NOT_APPLICABLE`
+`INFO` 必须再细分，否则"没判定"和"不需要判定"会被混为一谈：
 
-迁移期两套并存，`score.py` 输出新增 `tests[]` 数组，旧 `rows[]` 保留兼容，直至 Phase 2。
+- 因"真机同样出现"而 INFO 的（H02/N01/S04 类）→ `NOT_APPLICABLE`
+- 因"无法判定"而 INFO 的（I08/ATT02 类）→ `UNKNOWN`
 
 ## 3. 设备画像
 
-每次运行生成一份 `device_profile`，写入 score JSON 并随报告归档：
+每次运行生成 `device_profile`，写入 score JSON：
 
 - 身份：manufacturer/brand/model/device/product/board/hardware/fingerprint/soc
-- 系统：android/sdk/build_id/tags/security_patch/kernel（如可读）
-- 运行面：ABI 列表、SELinux、uid、页大小
+- 系统：android/sdk/build_id/tags/security_patch
+- 运行面：ABI、SELinux、uid
 - 采集面：probe_version、ruleset version+fingerprint、采集时间
-- 能力面：相机/传感器/编解码/GL 的声明摘要（详细证据留在 tests[]）
 
-画像只描述“看到了什么”，不做判定。
+画像只描述"看到了什么"，不做判定。
 
-## 4. 身份多观察面一致性（Phase 1 核心）
+## 4. 身份多观察面一致性（Phase 1 核心之一）
 
-同一字段从多个来源读取，**冲突才追责，缺失只记录**：
+同一字段跨来源读取，**冲突才追责，缺失只记录**：
 
 | 字段 | 来源 |
 |---|---|
-| 机型/品牌 | `Build.*`、`ro.product.*`、`ro.build.fingerprint` 解析 |
+| 机型/品牌 | `Build.*`、`ro.product.*`、fingerprint 解析 |
 | SoC | `Build.SOC_MODEL`、`ro.board.platform`、`ro.soc.*`、CPU part 拓扑 |
-| 显示 | `Display` API、`WindowMetrics`、`persist.sys.display.*`、framebuffer 实际尺寸 |
-| 内核 | `uname()` 原生调用、`/proc/version`（若可读） |
-| ABI | `Build.SUPPORTED_ABIS`、`getauxval`/原生、`/proc/cpuinfo` |
+| 显示 | `Display` API、`WindowMetrics`、`persist.sys.display.*` |
+| 内核 | `uname()` 原生、`/proc/version`（若可读） |
+| ABI | `Build.SUPPORTED_ABIS`、原生、`/proc/cpuinfo` |
 
-输出 `source_matrix[field][source] = {value, status}`，并对每个字段给出：
+输出 `source_matrix[field][source] = {value, status}`，每个字段给出：
 
 - `consistent`：所有可用来源一致
 - `conflict`：至少两个可用来源矛盾（列出冲突链）
 - `insufficient`：可用来源 < 2
 
-只有 `conflict` 才产生环境判据命中；`insufficient` 不计。
+只有 `conflict` 命中判据；`insufficient` 记为 `UNKNOWN`。
 
-## 5. 能力验证 smoke tests（Phase 1）
+这是"发现工程问题"最直接的形态：**能指出是哪两个来源、各自报了什么，而不是给一个 HIT。**
 
-每项都按「声明 → 可发现 → 可调用 → 实际完成」四层记录：
+## 5. 测试体系可信度（Phase 1 核心之二）
 
-| 能力 | 声明 | 可发现 | 可调用 | 实际完成 |
-|---|---|---|---|---|
-| Camera | hasSystemFeature / 数量 | getIdList / characteristics | open / createCaptureSession | 连续 2 帧，字节与亮度变化 |
-| Sensor | getSensorList | 类型/vendor/version/wakeup | registerListener | 采样数/时间戳单调性/抖动 |
-| Codec | media_codec 列表 | 硬件加速标识 | createDecoderByType | 短片段编解码成功与耗时 |
-| GPU | GL renderer/version | GL 扩展与常量 | EGL 初始化 / 离屏渲染 | 像素哈希 + caps 哈希 |
+这一节是 Phase 1 的重点，比增加检测项更重要。
 
-失败时必须区分：`无权限` / `不支持` / `被占用` / `打开失败` / `出帧超时` / `内容异常`。
-这些失败原因写入 `failure_stage`，不能一律记为 FAIL。
+### 5.1 规则指纹与基线版本
 
-## 6. 网络 / SIM / 权限的适用性
+- 指纹覆盖：判据 ID、语义源码、**依赖的辅助函数与全局常量**、INFO/HARD/CATS 归类、规则版本。
+- score JSON、报告、基线都记录 `ruleset{version,fingerprint}` 与 `probe.version`。
+- 基线指纹不符 → 不参与统计，报告中单列原因；输入结果指纹不符 → 直接拒绝比较。
+- 回归：改语义指纹必变、改注释指纹不变（`tests/fingerprint_test.py`）。
 
-- 权限状态单独记录（`granted/denied/not_declared/restricted`），权限拒绝对应 `UNKNOWN`。
-- 无 SIM、飞行模式、无网络 → 对应测试 `NOT_APPLICABLE`，**不得**判为矛盾。
-- 区域：SIM 国家、网络国家、Locale、时区**分别记录**；不再用简单国家-时区映射直接判异常（RG01 改造）。
+### 5.2 双实现一致性
 
-## 7. 现有 46 项 → 新功能域映射
+- Python（CLI）与 Kotlin（App）判定逐项一致，覆盖 6 类样本：云机/真机/未知 SoC/字段缺失/ERR/阈值边界。
+- 比对项：ID 集合、逐项 verdict、计分分母、命中数、指数。
+- 变异测试证明门禁有效：改坏一条判据，parity 必须失败。
 
-处置口径：**保留**（语义清晰、有判别力）、**降级**（保留但不计分/低置信）、**合并**（与其他项重叠）、**改造**（并入能力 smoke 或多来源矩阵）、**移除**（无判别力）。
+### 5.3 脱敏与交付物安全
 
-统计：
+- 统一键表（Python/Kotlin 同一份规则），覆盖 IMEI/IMSI/ICCID/MSISDN/序列号/AndroidID/蓝牙 MAC/OAID。
+- 交付物全路径扫描：报告正文、原始数据、summary、App 导出 ZIP 内容。
+- canary 测试写入唯一合成值，断言任何交付路径都不出现原值；两端脱敏结果逐字段对拍。
+- 样本使用**合成但格式合法**的值，保证脱敏后可复算。
+
+### 5.4 CI 门禁
+
+每次 push 执行：
+
+| 任务 | 内容 |
+|---|---|
+| 报告一致性 | 生成报告 + `validate.py` 全量校验（20+ 项） |
+| 规则指纹回归 | 语义变化必被捕获 |
+| 双实现 parity | 6 类样本逐项比对 |
+| 变异测试 | 改坏判据必须被 parity 捕获 |
+| 脱敏 canary | 全交付路径无明文、两端一致 |
+| Gate 自测 | 纯 JVM 运行（不依赖 Android SDK） |
+
+### 5.5 真实设备证据
+
+每次涉及采集层或判据层的改动，产出 `docs/evidence/<日期>-<设备>.md`：
+
+- commit SHA、APK variant、签名证书摘要、debuggable、build-tools 版本
+- 探针版本、规则版本与指纹
+- 设备/系统版本、结果摘要、校验状态
+- 脱敏原始数据入库（`docs/evidence/data/`）并给 SHA-256
+
+无法取得真实设备证据的项目标记"待现场验证"，不以 fixture 冒充。
+
+## 6. 现有 46 项 → Phase 1 归类
+
+处置口径：**保留**（语义清晰、有判别力）、**降级**（保留但不计分/仅作证据）、**合并**（与其他项重叠）、**改造**（并入多来源矩阵）、**移除**（无判别力）。
 
 | 处置 | 数量 |
 |---|---|
-| 保留 | 27 |
-| 降级 | 8 |
-| 改造 | 8 |
-| 合并 | 1 |
+| 保留 | 30 |
+| 降级 | 9 |
+| 合并 | 3 |
+| 改造 | 2 |
 | 移除 | 1 |
 
 <details>
 <summary>完整映射表（46 行）</summary>
 
-| ID | 原类别 | 检测点 | 新功能域 | 处置 | 说明 |
-|---|---|---|---|---|---|
-| `K01` | 容器 / 命名空间 | lxcfs 挂载对 App 可见 | 环境画像/容器 | 保留 | lxcfs 挂载是强信号 |
-| `K02` | 容器 / 命名空间 | cgroup 暴露 systemd 宿主机 | 环境画像/容器 | 保留 | cgroup systemd 暴露宿主 |
-| `K03` | 容器 / 命名空间 | 累计深度睡眠时长（elapsedRealtime - uptimeMillis，仅记录） | 环境信号/低置信 | 降级 | 深度睡眠差值非时钟异常，仅记录 |
-| `K04` | 容器 / 命名空间 | /proc/device-tree 对 App 可读 | 环境画像/容器 | 保留 | device-tree 可读性 |
-| `K05` | 容器 / 命名空间 | /proc/version 对 App 可读 | 环境画像/容器 | 保留 | /proc/version 可读性 |
-| `K06` | 容器 / 命名空间 | /dev 目录可枚举 | 环境画像/容器 | 保留 | /dev 枚举范围 |
-| `K07` | 容器 / 命名空间 | /proc/bus/input/devices 可读 | 环境画像/容器 | 保留 | input devices 可读性 |
-| `K08` | 容器 / 命名空间 | /sys/class/thermal 可读 | 环境信号/低置信 | 降级 | thermal 可读性取决于厂商策略 |
-| `K09` | 容器 / 命名空间 | uname() 系统调用暴露宿主内核与主机名 | 环境画像/容器 | 保留 | uname 暴露宿主内核 |
-| `I01` | 身份 / 属性 | fingerprint 版本与 RELEASE 不符 | 环境画像/身份 | 保留 | 指纹内部自洽 |
-| `I02` | 身份 / 属性 | Build.DISPLAY 带 test-keys 但 TAGS=release-keys | 环境画像/身份 | 保留 | test-keys 与 TAGS 矛盾 |
-| `I03` | 身份 / 属性 | 安全补丁晚于构建日期 | 环境画像/身份 | 保留 | 补丁晚于构建 |
-| `I04` | 身份 / 属性 | OTA 指向内网地址 | 环境画像/身份 | 保留 | OTA 指向内网 |
-| `I05` | 身份 / 属性 | 虚拟 SIM 属性泄漏（vsim） | 环境画像/身份 | 保留 | vsim 属性泄漏 |
-| `I06` | 身份 / 属性 | RIL 实现名自带 vsim | 环境画像/身份 | 保留 | RIL 名自带 vsim |
-| `I07` | 身份 / 属性 | App 可直接读到 vsim IMEI | 环境画像/身份 | 保留 | vsim IMEI 可读 |
-| `I08` | 身份 / 属性 | board.platform 与 SOC_MODEL 不属于同一代 | 环境画像/身份 | 合并 | 与 H01 重叠，并入 SoC 一致性矩阵 |
-| `I09` | 身份 / 属性 | first_api_level 被改成 34 | 环境信号/低置信 | 降级 | 新机型同样为 34 |
-| `I10` | 身份 / 属性 | 存在名为 fake_sensor 的属性 | 环境画像/身份 | 保留 | fake_sensor 属性 |
-| `I11` | 身份 / 属性 | display 属性与 framebuffer 分辨率矛盾 | 环境画像/显示 | 改造 | 改为多来源显示一致性矩阵 |
-| `H01` | 硬件档案 | CPU 拓扑与宣称 SoC 不符 | 环境画像/身份 | 保留 | CPU 拓扑 vs 宣称 SoC（查表） |
-| `H02` | 硬件档案 | 显示设备名为通用中文串 | 环境信号/低置信 | 移除 | 真机同值，无判别力 |
-| `H03` | 硬件档案 | 所有相机分辨率都低于 2MP | 能力验证/相机 | 改造 | 并入相机能力 smoke（声明 vs 实际） |
-| `H04` | 硬件档案 | 传感器列表存在重复项 | 能力验证/传感器 | 改造 | 并入传感器声明一致性 |
-| `H05` | 硬件档案 | 无马达但宣称有指纹/NFC | 能力验证/外设 | 改造 | 改为振动/指纹声明 vs 可调用 |
-| `H06` | 硬件档案 | 厂商私有 feature 泄漏（rockchip=true） | 环境画像/身份 | 保留 | 厂商私有 feature |
-| `H07` | 硬件档案 | GL 渲染器厂商与 SoC 厂商不一致 | 能力验证/GPU | 改造 | 并入 GPU 能力 + 身份一致性 |
-| `R01` | 硬件档案 | Widevine 声称支持但实为不可用 | 未分类 | 待定 |  |
-| `B01` | 行为层 | 传感器吞吐/方差不像真实 MEMS | 能力验证/传感器 | 降级 | 采样不稳定，已 INFO |
-| `H09` | 硬件档案 | 传感器 vendor 全部相同（非真实器件型号） | 能力验证/传感器 | 改造 | 并入传感器 vendor 一致性 |
-| `CAM01` | 行为层 | 相机两帧字节相同 / 画面纯色（假相机） | 能力验证/相机 | 改造 | 升级为出帧/超时/帧变化 smoke |
-| `RG01` | 区域一致性 | SIM 国家与系统时区不符 | 环境画像/区域 | 改造 | 多来源记录，不做简单国家映射 |
-| `RG02` | 区域一致性 | 语言区域与系统时区不符 | 环境信号/低置信 | 降级 | 中英混用属常见 |
-| `ATT01` | 设备证明 | KeyStore 证明缺失或非硬件级 | 环境画像/证明 | 保留 | 证明链存在性 |
-| `ATT02` | 设备证明 | 证明链签发者非可信硬件根 | 环境信号/低置信 | 降级 | 编码无法可靠解析 |
-| `SI01` | 系统 / 软件栈 | 构建为 test-keys | 环境画像/完整性 | 保留 | test-keys 构建 |
-| `SI02` | 系统 / 软件栈 | 本机 Frida 端口开放 | 环境画像/完整性 | 保留 | Frida 端口 |
-| `SI03` | 系统 / 软件栈 | 可见 hook / 多开相关包 | 环境画像/完整性 | 保留 | hook/多开包 |
-| `SI04` | 系统 / 软件栈 | 存在模拟器相关属性 | 环境画像/完整性 | 保留 | 模拟器属性 |
-| `N01` | 网络 / 外设 | wlan0 使用容器私网地址 | 环境信号/网络 | 降级 | 真机也可能私网 |
-| `N02` | 网络 / 外设 | 蓝牙名是耳机型号 | 环境画像/外设 | 保留 | 蓝牙名异常 |
-| `N03` | 网络 / 外设 | 系统包可见 Launcher3（非厂商桌面） | 环境画像/镜像 | 保留 | Launcher3 残留 |
-| `S01` | 系统 / 软件栈 | NikGapps 刷机痕迹 | 环境画像/镜像 | 保留 | NikGapps 痕迹 |
-| `S02` | 系统 / 软件栈 | su 二进制对 App 可见 | 环境画像/完整性 | 保留 | su 可见 |
-| `S03` | 系统 / 软件栈 | 云机控制端 App 可见 | 环境画像/镜像 | 保留 | 云机控制端可见 |
-| `S04` | 系统 / 软件栈 | 系统包数量远低于目标机型 | 环境信号/镜像 | 降级 | 包可见性受限 |
+| ID | 原类别 | 检测点 | Phase 1 归类 | 处置 |
+|---|---|---|---|---|
+| `K01` | 容器 / 命名空间 | lxcfs 挂载对 App 可见 | 环境/容器 | 保留 |
+| `K02` | 容器 / 命名空间 | cgroup 暴露 systemd 宿主机 | 环境/容器 | 保留 |
+| `K03` | 容器 / 命名空间 | 累计深度睡眠时长（elapsedRealtime - uptimeMillis，仅记录） | 证据/低置信 | 降级 |
+| `K04` | 容器 / 命名空间 | /proc/device-tree 对 App 可读 | 环境/容器 | 保留 |
+| `K05` | 容器 / 命名空间 | /proc/version 对 App 可读 | 环境/容器 | 保留 |
+| `K06` | 容器 / 命名空间 | /dev 目录可枚举 | 环境/容器 | 保留 |
+| `K07` | 容器 / 命名空间 | /proc/bus/input/devices 可读 | 环境/容器 | 保留 |
+| `K08` | 容器 / 命名空间 | /sys/class/thermal 可读 | 证据/低置信 | 降级 |
+| `K09` | 容器 / 命名空间 | uname() 系统调用暴露宿主内核与主机名 | 环境/容器 | 保留 |
+| `I01` | 身份 / 属性 | fingerprint 版本与 RELEASE 不符 | 环境/身份 | 保留 |
+| `I02` | 身份 / 属性 | Build.DISPLAY 带 test-keys 但 TAGS=release-keys | 环境/身份 | 保留 |
+| `I03` | 身份 / 属性 | 安全补丁晚于构建日期 | 环境/身份 | 保留 |
+| `I04` | 身份 / 属性 | OTA 指向内网地址 | 环境/身份 | 保留 |
+| `I05` | 身份 / 属性 | 虚拟 SIM 属性泄漏（vsim） | 环境/身份 | 保留 |
+| `I06` | 身份 / 属性 | RIL 实现名自带 vsim | 环境/身份 | 保留 |
+| `I07` | 身份 / 属性 | App 可直接读到 vsim IMEI | 环境/身份 | 保留 |
+| `I08` | 身份 / 属性 | board.platform 与 SOC_MODEL 不属于同一代 | 环境/身份 | 合并 |
+| `I09` | 身份 / 属性 | first_api_level 被改成 34 | 证据/低置信 | 降级 |
+| `I10` | 身份 / 属性 | 存在名为 fake_sensor 的属性 | 环境/身份 | 保留 |
+| `I11` | 身份 / 属性 | display 属性与 framebuffer 分辨率矛盾 | 环境/显示 | 改造 |
+| `H01` | 硬件档案 | CPU 拓扑与宣称 SoC 不符 | 环境/身份 | 保留 |
+| `H02` | 硬件档案 | 显示设备名为通用中文串 | 证据/低置信 | 移除 |
+| `H03` | 硬件档案 | 所有相机分辨率都低于 2MP | 环境/硬件 | 保留 |
+| `H04` | 硬件档案 | 传感器列表存在重复项 | 环境/硬件 | 合并 |
+| `H05` | 硬件档案 | 无马达但宣称有指纹/NFC | 环境/硬件 | 保留 |
+| `H06` | 硬件档案 | 厂商私有 feature 泄漏（rockchip=true） | 环境/身份 | 保留 |
+| `H07` | 硬件档案 | GL 渲染器厂商与 SoC 厂商不一致 | 环境/硬件 | 保留 |
+| `R01` | 硬件档案 | Widevine 声称支持但实为不可用 | 未分类 | 待定 |
+| `B01` | 行为层 | 传感器吞吐/方差不像真实 MEMS | 证据/低置信 | 降级 |
+| `H09` | 硬件档案 | 传感器 vendor 全部相同（非真实器件型号） | 环境/硬件 | 合并 |
+| `CAM01` | 行为层 | 相机两帧字节相同 / 画面纯色（假相机） | 环境/行为 | 降级 |
+| `RG01` | 区域一致性 | SIM 国家与系统时区不符 | 环境/区域 | 改造 |
+| `RG02` | 区域一致性 | 语言区域与系统时区不符 | 证据/低置信 | 降级 |
+| `ATT01` | 设备证明 | KeyStore 证明缺失或非硬件级 | 环境/证明 | 保留 |
+| `ATT02` | 设备证明 | 证明链签发者非可信硬件根 | 证据/低置信 | 降级 |
+| `SI01` | 系统 / 软件栈 | 构建为 test-keys | 环境/完整性 | 保留 |
+| `SI02` | 系统 / 软件栈 | 本机 Frida 端口开放 | 环境/完整性 | 保留 |
+| `SI03` | 系统 / 软件栈 | 可见 hook / 多开相关包 | 环境/完整性 | 保留 |
+| `SI04` | 系统 / 软件栈 | 存在模拟器相关属性 | 环境/完整性 | 保留 |
+| `N01` | 网络 / 外设 | wlan0 使用容器私网地址 | 证据/低置信 | 降级 |
+| `N02` | 网络 / 外设 | 蓝牙名是耳机型号 | 环境/外设 | 保留 |
+| `N03` | 网络 / 外设 | 系统包可见 Launcher3（非厂商桌面） | 环境/镜像 | 保留 |
+| `S01` | 系统 / 软件栈 | NikGapps 刷机痕迹 | 环境/镜像 | 保留 |
+| `S02` | 系统 / 软件栈 | su 二进制对 App 可见 | 环境/完整性 | 保留 |
+| `S03` | 系统 / 软件栈 | 云机控制端 App 可见 | 环境/镜像 | 保留 |
+| `S04` | 系统 / 软件栈 | 系统包数量远低于目标机型 | 证据/低置信 | 降级 |
 
 </details>
 
-### 需要重点处理的判据
+### 重点处理项
 
-- **I08 ↔ H01**：都表达“宣称 SoC 与实际不符”，I08 无对照表、H01 有查表。Phase 1 合并为 `IDENT_SOC_MATRIX`，I08 降级为矩阵中的一个来源。
-- **H02**：真机与云机取值相同，无判别力 → 移除。
-- **H03/H04/H05/H07/H09**：当前是“读特征值猜真假”，改为“声明 vs 实际能力”的分层结论，原判据保留为其中一层。
-- **CAM01**：从“两帧字节比较”升级为完整相机 smoke，字节比较只作为最后一层。
+- **I08 ↔ H01**：都表达"宣称 SoC 与实际不符"。合并为 SoC 一致性矩阵，I08 作为矩阵中的一个来源。
+- **H02**：真机与云机同值，无判别力 → 移除。
+- **H04 / H09**：传感器内部一致性，合并进硬件组，不作为独立判据。
 - **I11**：单点比较改为显示多来源矩阵。
-- **RG01**：简单国家-时区映射容易误伤（跨境卡/漫游），改为多来源记录 + 冲突才提示。
+- **RG01**：国家-时区简单映射易误伤跨境卡/漫游，改为多来源记录，冲突才提示。
+- **K03 / CAM01 / B01 / RG02 等 9 项**：证据不足或受环境影响，降级为 `evidence_only`，不参与计分。
 
-## 8. 实施批次
+## 7. 批次计划
 
-小批次推进，每批独立可验收，不一次性堆完。
+| 批次 | 内容 | 状态 |
+|---|---|---|
+| **B0** | 缺陷修复：#18–#22、#25、#26 | 已完成 |
+| **B1** | 结果模型与画像：`tests[]`、`device_profile`、报告分段、validate 新校验 | 待开工 |
+| **B2** | 身份多观察面矩阵：来源矩阵 + `consistent/conflict/insufficient` | 待开工 |
+| **B3** | 测试体系加固：证据流水线、基线管理、CI 矩阵补全 | 待开工 |
+| **B4** | 判据清理：按第 6 节执行合并/降级/移除，规则升 2.0 | 待开工 |
+| **B5** | 真实设备矩阵：Android × SoC × 分支，标记未测组合 | 待开工 |
 
-### B0 前置修复（必须先做）
+每批独立验收，不并行堆叠。
 
-对应 Issue #18–#23，这些是正确性问题，会污染 Phase 1 的结论：
+## 8. 明确暂缓：能力测试
 
-| Issue | 修复内容 |
-|---|---|
-| #18 | Gate 的 procfs 读取改为读到 EOF（`File.length()` 对 procfs 返回 0），并加重试与上限 |
-| #19 | 规则指纹纳入辅助函数与全局常量；并校验输入 score JSON 自身的指纹 |
-| #20 | 脱敏 `tail=0` 修复、两端一致；补 OAID/序列号等字段 |
-| #21 | CI 增加 Gate 自测；脱敏检查覆盖真实 JSON 与 App 导出路径 |
-| #22 | release 构建不再依赖本机 debug keystore；校验器与构建器统一 Build Tools 探测 |
-| #23 | 补真实设备复测记录（一加 + 云机），带 commit SHA 与原始数据摘要 |
+原设计中 Phase 1 包含 Camera/Sensor/Codec/GPU 的"声明 vs 实际"能力测试。**本版移出 Phase 1，暂不启动。**
 
-验收：CI 全绿且上述每项的回归测试能在失败时准确定位。
+理由：
 
-### B1 结果模型与画像
+1. **成本结构不对**：能力测试要处理权限、占用、超时、硬件差异，代码量与维护面远大于现有判据集合，但它回答的是"设备能不能用"，不是"设备是不是云机"。
+2. **当前短板不在能力测试**：现有测试体系自身还有可改进处（指纹覆盖、基线版本、证据可复现、脱敏完整性），这些不修，新增能力测试只会扩大不可信面。
+3. **容易变成"看起来检测很多"**：能力测试天然条目多，但每条的判别力需要真机矩阵校准，现阶段没有足够真机样本。
+4. **与主结论链无关**：能力结论不能计入环境评分，先建会增加报告复杂度而不增加结论可信度。
 
-- `score.py` 输出 `tests[]` + `device_profile`，旧 `rows[]` 保留。
-- `report_doc.py` 分两段：环境判据 / 能力矩阵，互不污染。
-- 旧判据全部映射到 `tests[]`，`signal_kind=environment`。
+重新评估的条件（满足后再立项）：
 
-验收：同一份样本生成的报告中，环境段与能力段条目数可对上；`validate.py` 校验两段不重叠。
-
-### B2 身份多观察面矩阵
-
-- 采集层新增 Build/props/native/display 四类来源。
-- 输出 `source_matrix` 与 `consistent/conflict/insufficient`。
-- 合并 I08 → 矩阵来源；I11 改造为显示矩阵。
-
-验收：真机样本 `conflict=0`；构造样本能稳定复现特定字段冲突。
-
-### B3 能力 smoke（Camera / Sensor / Codec / GPU）
-
-- 四类能力按四层状态采集，失败原因分层。
-- 能力结论只进能力矩阵，不影响环境分数。
-
-验收：无权限样本 → `UNKNOWN`；无相机设备 → `NOT_APPLICABLE`；真机全部 `PASS`；云机可稳定复现相机/传感器异常。
-
-### B4 网络 / SIM / 权限适用性
-
-- SIM/网络/区域多来源记录与 `NOT_APPLICABLE` 处理。
-- RG01 改造为冲突提示，不再单点判异常。
-
-验收：无 SIM、飞行模式、双卡、代理场景各有样本。
-
-### B5 判据清理
-
-- 按映射表执行：移除 H02、合并 I08、降级 8 项、改造 8 项。
-- 规则版本升到 2.0，基线需重采（旧基线归档）。
-
-验收：判据总数与映射表一致；重采基线后真机误报仍为 0。
+- B1–B4 完成，测试体系有稳定的门禁与证据流水线；
+- 至少 3 台不同 SoC 的真机基线；
+- 明确 capacidad 矩阵的使用方（谁看这个结论、用来做什么决定）。
 
 ## 9. 本阶段不做
 
 - 不增加几十条静态字符串判据。
 - 不把弱信号（私网 IP、包数量、时区）升级为硬指标。
 - 不以环境分数代替兼容性结论。
-- 不做通用 UI 自动化或性能实验室。
+- **不做 Camera/Sensor/Codec/GPU 能力测试**（见第 8 节）。
+- 不做运行时行为测试（生命周期、后台恢复、WebView）。
+- 不做容器隔离与多实例资源测试。
 - 不宣称能从 App 侧证明硬件真实性。
 
 ## 10. 成本与维护
 
-- B1/B2 改动集中在 `score.py` / `report_doc.py` / 探针采集，复用现有规则版本与校验体系。
-- B3 新增能力测试模块，独立于判据，失败不影响环境评分。
-- 不引入新语言或框架；Kotlin/Python 双实现一致性仍由 `tests/parity.sh` 守护。
+- B1/B2 改动集中在 `score.py` / `report_doc.py` / 探针采集。
+- 不引入新语言、新框架、新外部依赖。
+- 新增的每个测试都必须能进 CI；进不了 CI 的测试视为未完成。
