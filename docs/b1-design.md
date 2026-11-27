@@ -242,3 +242,130 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 1. `test_version` 是否纳入全局指纹（我倾向**纳入**，代价是基线重采一次）
 2. `environment_assessment` 的 `kind_hint` 是否在 B1 就输出，还是只留 schema 不产生值
 3. 报告三段的顺序是否按「环境判据 → 能力矩阵 → 数据质量」
+
+## 10. 示例记录（覆盖全部状态）
+
+以下取自当前 46 条判据的真实形态，用来说明字段组合。`legacy_verdict` 仅作过渡。
+
+### 10.1 命中（环境链）
+
+```json
+{"test_id":"I05","test_version":1,"chain":"environment","category":"environment/identity",
+ "execution_status":"COMPLETED","finding":"HIT","legacy_verdict":"HIT",
+ "rule_info_reason":null,"result_reason":null,"collection_status":"OK",
+ "permission_state":"granted","applicable":true,"sources":["prop"],
+ "evidence":{"kind":"count","count":75},"duration_ms":12}
+```
+
+### 10.2 未命中（环境链）
+
+```json
+{"test_id":"K01","test_version":1,"chain":"environment","category":"environment/container",
+ "execution_status":"COMPLETED","finding":"MISS","legacy_verdict":"MISS",
+ "rule_info_reason":null,"result_reason":null,"collection_status":"OK",
+ "permission_state":"granted","applicable":true,"sources":["proc.mounts"],
+ "evidence":{"kind":"count","count":0},"duration_ms":3}
+```
+
+### 10.3 低判别力 / 规则降级（INFO）
+
+```json
+{"test_id":"K03","test_version":1,"chain":"environment","category":"environment/container",
+ "execution_status":"COMPLETED","finding":"INFO","legacy_verdict":"INFO",
+ "rule_info_reason":"legacy_downgraded","result_reason":null,"collection_status":"OK",
+ "permission_state":"granted","applicable":true,"sources":["api.clock"],
+ "evidence":{"kind":"duration","elapsed_days":107,"uptime_days":47}}
+```
+
+### 10.4 本次无结果（UNKNOWN）
+
+```json
+{"test_id":"CAM01","test_version":1,"chain":"environment","category":"environment/behavior",
+ "execution_status":"UNKNOWN","finding":null,"legacy_verdict":"INFO",
+ "rule_info_reason":null,"result_reason":"permission_denied","collection_status":"DENIED",
+ "permission_state":"denied","applicable":true,"sources":["api.camera2"],
+ "evidence":{"kind":"none"},"duration_ms":0}
+```
+
+### 10.5 设备不具备能力（NOT_APPLICABLE）
+
+```json
+{"test_id":"CAM01","test_version":1,"chain":"environment","category":"environment/behavior",
+ "execution_status":"NOT_APPLICABLE","finding":null,"legacy_verdict":"INFO",
+ "rule_info_reason":null,"result_reason":"not_supported","collection_status":"OK",
+ "permission_state":"granted","applicable":false,"sources":["api.camera2"],
+ "evidence":{"kind":"absence","reason":"no_camera"}}
+```
+
+### 10.6 采集异常（UNKNOWN）
+
+```json
+{"test_id":"H01","test_version":1,"chain":"environment","category":"environment/identity",
+ "execution_status":"UNKNOWN","finding":null,"legacy_verdict":"INFO",
+ "rule_info_reason":null,"result_reason":"source_missing","collection_status":"MISSING",
+ "permission_state":"granted","applicable":true,"sources":["proc.cpuinfo"],
+ "evidence":{"kind":"none"},"error_code":"ENOENT"}
+```
+
+### 10.7 与旧 INFO 的对应关系
+
+当前 11 条 `INFO` 判据的映射：
+
+| test_id | rule_info_reason |
+|---|---|
+| K03 | `legacy_downgraded` |
+| K08 / R01 / ATT02 / B01 | `insufficient_evidence` |
+| I09 / S04 / N01 / RG02 | `non_discriminative` |
+| I08 | `superseded`（待 B4 合并到 H01，`target` 指向 H01） |
+| H02 | 已列入 `remove`，B1 仍在 `rows[]` 中呈现；`rule_info_reason` 用 `non_discriminative` |
+
+> `superseded` 是本次设计新增的原因码：用于"已被其他判据取代"的过渡状态。
+> 实现时需同步加入 `scripts/sync_docs.py` 的允许集与映射条目。
+
+## 11. sources 注册表提案
+
+`docs/sources.json` 只登记**实际使用的来源**，供 `tests[].sources` 引用：
+
+| source_id | kind | 对应采集 |
+|---|---|---|
+| `prop` | prop | `getprop` |
+| `proc.mounts` / `proc.cgroup` / `proc.cpuinfo` | file | `/proc/*` |
+| `proc.version` / `proc.devicetree` | file | 可读性取决于内核配置 |
+| `proc.input` | file | `/proc/bus/input/devices` |
+| `sys.thermal` | file | `/sys/class/thermal` |
+| `fs.dev` | dir | `/dev` 枚举 |
+| `native.uname` / `native.getdents` | native | Native svc 调用 |
+| `api.build` | api | `Build.*` |
+| `api.settings` | api | `Settings.Secure` |
+| `api.pkgmanager` | api | 包与 feature 查询 |
+| `api.camera2` / `api.sensor` / `api.audio` | api | 硬件管理接口 |
+| `api.codec` / `api.gles` / `api.webview` | api | 能力枚举 |
+| `api.keystore` | api | 证明链 |
+| `api.clock` | api | 运行时时钟 |
+| `api.battery` | api | 电池粘性广播 |
+| `net.loopback` | net | 回环端口探测 |
+
+新增来源必须同时更新注册表；`tests[].sources` 只允许引用已登记项。
+
+## 12. 迁移映射表
+
+| 旧 `verdict` | 新 `execution_status` | 新 `finding` | 说明 |
+|---|---|---|---|
+| `HIT` | `COMPLETED` | `HIT` | 判据命中 |
+| `MISS` | `COMPLETED` | `MISS` | 判据未命中 |
+| `INFO` | `COMPLETED` | `INFO` | 必须带 `rule_info_reason` |
+| （采集异常/超时/权限） | `UNKNOWN` | `null` | 带 `result_reason` |
+| （设备无该能力） | `NOT_APPLICABLE` | `null` | 带 `result_reason=not_supported` |
+| （本次未执行） | `NOT_RUN` | `null` | 保留位 |
+
+旧 `rows[]` 与新 `tests[]` 由同一 `evaluate()` 产出，禁止两边分别计算。
+
+## 13. 三个待确认问题的建议默认值
+
+| 问题 | 建议 | 理由 |
+|---|---|---|
+| `test_version` 是否纳入全局指纹 | **纳入** | 单条判据语义变化的可追溯性优先；代价是基线重采一次，设备都在手边，成本低 |
+| `environment_assessment.kind_hint` | **B1 只留 schema，不产生值** | 一旦产生值容易被下游当"自动判云机"，与两条结论链分离原则冲突 |
+| 报告三段顺序 | **环境判据 → 能力矩阵（占位）→ 数据质量** | 环境段与现有报告结构一致，迁移成本最低 |
+
+若你同意以上默认值，我按此实现；不同意请指出，我改设计。
