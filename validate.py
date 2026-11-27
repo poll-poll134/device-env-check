@@ -185,20 +185,21 @@ def main():
     readme = a.readme or "README.md"
     if os.path.exists(readme):
         try:
-            from score import CHECKS
+            from score import CHECKS, CATS
             import collections
             real = collections.Counter(c[1] for c in CHECKS)
-            name2cat = {"容器 / 命名空间": "K", "身份 / 属性": "I", "硬件档案": "H",
-                        "区域一致性": "R", "设备证明": "A", "系统完整性": "S",
-                        "行为层": "B", "网络 / 外设": "N"}
             txt = open(readme, encoding="utf-8").read()
             bad = []
-            for label, code in name2cat.items():
+            # 维度名与数量都取自 score.CATS，避免多处手写
+            for code, label in CATS.items():
                 m = re.search(r"\|\s*" + re.escape(label) + r"\s*\|\s*(\d+)\s*\|", txt)
                 if not m:
                     bad.append(f"{label} 未找到")
                 elif int(m.group(1)) != real.get(code, 0):
                     bad.append(f"{label} README {m.group(1)} / 实际 {real.get(code, 0)}")
+            total_m = re.search(r"覆盖 (\d+) 个维度", txt)
+            if total_m and int(total_m.group(1)) != len(CATS):
+                bad.append(f"维度总数 README {total_m.group(1)} / 实际 {len(CATS)}")
             ok(not bad, "V14", "README 维度计数与 score.py 一致" +
                ("" if not bad else "（" + "；".join(bad) + "）"))
         except Exception as e:
