@@ -34,3 +34,13 @@ archive/legacy-adb/probe/su_bin
 auth.json
 credentials.json
 token.json
+
+# 生成的报告与原始采集数据（含设备标识，按需本地生成）
+原始数据.txt
+红蓝对抗报告.md
+判别力报告.md
+横向对照.md
+纵向跟踪.md
+
+# 二进制：改用 GitHub Release 附件
+DeviceCheck.apk

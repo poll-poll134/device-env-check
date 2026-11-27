@@ -58,9 +58,29 @@ fun main() {
     val (s4, _) = CloudPhoneGate.score(fpOnly, "14", "someone/rom/device:12/ID/INC:user/release-keys")
     check("仅指纹不自洽 -> CLEAN（避免误伤刷机用户）", CloudPhoneGate.levelOf(s4) == Level.CLEAN, "score=$s4")
 
-    // ---- 样本 5：空数据 ----
-    val (s5, _) = CloudPhoneGate.score(Signals(), "", "")
-    check("空数据 -> CLEAN", CloudPhoneGate.levelOf(s5) == Level.CLEAN)
+    // ---- 样本 5：空数据 → 不可判定，绝不能是 CLEAN ----
+    val cov5 = coverageOf(Signals())
+    check("空数据采集不可用", !cov5.usable, cov5.toString())
+    check("空数据覆盖度 0", cov5.percent == 0, "coverage=${cov5.percent}")
+
+    // ---- 样本 6：主证据源缺失 → UNKNOWN ----
+    val partial = Signals(propDump = "", cpuinfo = "processor: 0", mounts = "/dev x", cgroup = "0::/")
+    check("无 propDump 不可用", !coverageOf(partial).usable)
+
+    // ---- 样本 7：采集完整但无异常 → 才允许 CLEAN ----
+    val full = Signals(
+        propDump = "[ro.build.version.release]: [14]\n[ro.product.model]: [PJA110]",
+        cpuinfo = "processor\t: 0", mounts = "/dev/block/dm-0 / ext4 ro 0 0", cgroup = "5:freezer:/"
+    )
+    val covFull = coverageOf(full)
+    check("完整采集可用", covFull.usable, covFull.toString())
+    check("完整采集覆盖度 100", covFull.percent == 100, "coverage=${covFull.percent}")
+
+    // ---- 样本 8：覆盖度不足时不给 CLEAN ----
+    val thin = Signals(propDump = "[ro.build.version.release]: [14]", cpuinfo = "", mounts = "", cgroup = "")
+    val covThin = coverageOf(thin)
+    check("仅 propDump 覆盖 50", covThin.percent == 50, "coverage=${covThin.percent}")
+    check("覆盖 50 < 门槛", 50 < MIN_COVERAGE_FOR_CLEAN)
 
     // ---- 边界 ----
     check("阈值 99 -> SUSPECT", CloudPhoneGate.levelOf(99) == Level.SUSPECT)

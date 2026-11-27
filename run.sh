@@ -178,7 +178,7 @@ if [ -f "$OUT/report.md" ] && [ -f "$OUT/score-zero.json" ]; then
   else
     echo "    [校验失败] 报告未通过一致性检查："
     grep -E "^  FAIL|校验未通过" "$OUT/validate.log" | sed 's/^/      /'
-    RC=1
+    RC=3     # 3 = 报告一致性失败（流程问题，不是设备问题）
   fi
 fi
 

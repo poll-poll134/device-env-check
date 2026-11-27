@@ -6,7 +6,7 @@
 
 ## 判据
 
-46 项采集、36 项计分，覆盖 7 个维度：
+46 项采集、34 项计分，覆盖 7 个维度：
 
 | 维度 | 项数 | 例子 |
 |---|---|---|
@@ -14,8 +14,8 @@
 | 身份 / 属性 | 11 | `vsim-ril`、虚拟 SIM 属性、内网 OTA、补丁日期矛盾 |
 | 硬件档案 | 9 | CPU 拓扑与宣称 SoC 不符、相机全 720p、无马达但有指纹 |
 | 区域一致性 | 2 | SIM 归属国与系统时区不符 |
-| 设备证明 | 3 | KeyStore 证明链缺失或非硬件级 |
-| 系统完整性 | 7 | test-keys、Frida 端口、hook 包、模拟器属性 |
+| 设备证明 | 2 | KeyStore 证明链缺失或非硬件级 |
+| 系统完整性 | 8 | test-keys、Frida 端口、hook 包、模拟器属性 |
 | 行为层 | 2 | 传感器采样特征、相机帧是否逐帧变化 |
 | 网络 / 外设 | 3 | wlan0 私网地址、蓝牙名是耳机型号 |
 
@@ -35,6 +35,8 @@
 | `N01` 172.x 私网 | 真机也可能落在该网段 |
 | `B01` 传感器方差 | 真机采样数不稳定，复跑会翻转 |
 | `K08` thermal 可读 | 能否读取取决于厂商策略 |
+| `H01` CPU 拓扑 | 只对已核实的 SoC 判定；认不出宿主平台时返回 `INFO` |
+| `K03` 深度睡眠差值 | 该差值反映休眠时长，不是时钟异常 |
 
 ## 用法
 
@@ -67,7 +69,21 @@ export ADB_SERIAL=1.2.3.4:5555
 纵向跟踪.md         同设备时间序列 + 逐条判据稳定性
 ```
 
-`validate.py` 会对报告做 18 项一致性校验，包括**从原始数据重算全部判定**并逐条比对。
+`validate.py` 会对报告做 20 项一致性校验，包括**从原始数据重算全部判定**并逐条比对。
+
+## 双实现一致性
+
+App 侧判定在 Kotlin（`apk/src/.../Scorer.kt`），命令行侧在 Python（`score.py`）。
+两者必须逐项给出相同判定，否则视为 bug：
+
+```bash
+./tests/parity.sh        # 同一份样本分别喂给两侧，逐项比对
+```
+
+样本在 `tests/fixtures/`（已脱敏）。CI 在每次 push 时同时跑：
+
+- `python-checks`：生成报告 + `validate.py` 全量校验
+- `parity`：编译 Kotlin 侧，与 Python 侧逐项比对
 
 ## 结果示例
 
@@ -75,15 +91,15 @@ export ADB_SERIAL=1.2.3.4:5555
 
 | 设备 | 计分 | 命中 | 相对指数 |
 |---|---|---|---|
-| 云机（RK3588S + LXC，伪装 SM-A5360） | 36 | 15 | 58 |
-| 真机（OnePlus PJA110，Android 16） | 36 | 0 | 100 |
+| 云机（RK3588S + LXC，伪装 SM-A5360） | 34 | 13 | 61 |
+| 真机（OnePlus PJA110，Android 16） | 34 | 0 | 100 |
 
 云机上确认存在的证据：
 
 ```
 gsm.version.ril-impl         = vsim-ril 1.0
 persist.radio.vsim.*         = 75 条
-persist.radio.vsim.dbg.imei  = ***REMOVED***
+persist.radio.vsim.dbg.imei  = 3522**********5（脱敏）
 persist.sys.fake_sensor      = 0
 CPU 拓扑                      = 4×A76 + 4×A55（宣称 2+6）
 安全补丁 2026-10-05 vs 构建 2023-11-27
@@ -119,4 +135,7 @@ compare_multi.py    判别力报告
 matrix.py           横向对照
 trend.py            纵向跟踪
 validate.py         报告一致性校验
+tests/parity.sh     双实现（Kotlin / Python）判定比对
+tests/fixtures/     脱敏样本数据
+.github/workflows/  CI
 ```
