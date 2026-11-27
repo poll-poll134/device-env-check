@@ -1,0 +1,31 @@
+---MNT---
+mnt:[4026533171]
+---LXC---
+0
+---VER---
+Linux version 4.14.186-24748047 (build@android) (gcc) #1 SMP
+---UNAME---
+4.14.186-24748047
+---DT---
+Rockchip RK3588S EVB4 LP4X V10 Board---INPUT---
+3
+---CGROUP---
+7:freezer:/
+6:schedtune:/
+5:cpuset:/
+---THERMAL---
+soc-thermal
+---SU---
+NONE
+---DEVCOUNT---
+707
+---DEV---
+__properties__ ashmem binder binderfs blkio block boringssl btrfs-control cgroup_info compass console cpu_dma_latency cpu_variant:arm cpu_variant:arm64 cpuset crypto ddk_ver device-mapper dm-0 dm-1 dm-2 dm-3 dm-4 dm-5 dm-6 dm-7 dm-user dma_heap dri event-log-tags fd fscklogs full fuse gpiochip0 gpiochip1 gpiochip2 gpiochip3 gpiochip4 gpiochip5 gyrosensor humidity hwbinder hwrng i2c-0 i2c-2 i2c-3 i2c-4 i2c-5 i2c-6 i2c-7 i2c-8 iio:device0 input kmsg lightsensor loop-control loop0 loop1 loop10 loop100 loop101 loop102 loop103 loop104 loop105 loop106 loop107 loop108 loop109 loop11 loop110 loop111 loop112 loop113 loop114 loop115 loop116 loop117 loop118 loop119 loop12 loop120 loop121 loop122 loop123 loop124 loop125 loop126 loop127 loop128 loop129 loop13 loop130 loop131 loop132 loop133 loop134 loop135 loop136 loop137 loop138 loop139 loop14 loop140 loop141 loop142 loop143 loop144 loop145 loop146 loop147 loop148 loop149 loop15 loop150 loop151 loop152 loop153 loop154 loop155 loop156 loop157 loop158 loop159 loop16 loop160 loop161 loop162 loop163 loop164 loop165 loop166 loop167 loop168 loop169 loop17 loop170 loop171 loop172 loop173 loop174 loop175 loop176 loop177 loop178 loop179 loop18 loop180 loop181 loop182 loop183 loop184 loop185 loop186 loop187 loop188 loop189 loop19 loop190 loop191 loop192 loop193 loop194 loop195 loop196 loop197 loop198 loop199 loop2 loop20 loop200 loop201 loop202 loop203 loop204 loop205 loop206 loop207 loop208 loop209 loop21 loop210 loop211 loop212 loop213 loop214 loop215 loop216 loop217 loop218 loop219 loop22 loop220 loop221 loop222 loop223 loop224 loop225 loop226 loop227 loop228 loop229 loop23 loop230 loop231 loop232 loop233 loop234 loop235 loop236 loop237 loop238 loop239 loop24 loop240 loop241 loop242 loop243 loop244 loop245 loop246 loop247 loop248 loop249 loop25 loop250 loop251 loop252 loop253 loop254 loop255 loop256 loop257 loop258 loop259 loop26 loop260 loop261 loop262 loop263 loop264 loop265 loop266 loop267 loop268 loop269 loop27 loop270 loop271 loop272 loop273 loop274 loop275 loop276 loop277 loop278 loop279 loop28 loop280 loop281 loop282 loop283 loop284 loop285 loop286 loop287 loop288 loop289 loop29 loop290 loop291 loop292 loop293 loop294 loop295 loop296 loop297 loop298 loop299 loop3 loop30 loop300 loop301 loop302 loop303 loop304 loop305 loop306 loop307 loop308 loop309 loop31 loop310 loop311 loop312 loop313 loop314 loop315 loop316 loop317 loop318 loop319 loop32 loop320 loop321 loop322 loop323 loop324 loop325 loop326 loop327 loop328 loop329 loop33 loop330 loop331 loop332 loop333 loop334 loop335 loop336 loop337 loop338 loop339 loop34 loop340 loop341 loop342 loop343 loop344 loop345 loop346 loop347 loop348 loop349 loop35 loop350 loop351 loop352 loop353 loop354 loop355 loop356 loop357 loop358 loop359 loop36 loop360 loop361 loop362 loop363 loop364 loop365 loop366 loop367 loop368 loop369 loop37 loop370 loop371 loop372 loop373 loop374 loop375 loop376 loop377 loop378 loop379 loop38 loop380 loop381 loop382 loop383 loop384 loop385 loop386 loop387 loop388 loop389 loop39 loop390 loop391 loop392 loop393 loop394 loop395 loop396 loop397 loop398 loop399 loop4 loop40 loop400 loop401 loop402 loop403 loop404 loop405 loop406 loop407 loop408 loop409 loop41 loop410 loop411 loop412 loop413 loop414 loop415 loop416 loop417 loop418 loop419 loop42 loop420 loop421 loop422 loop423 loop424 loop425 loop426 loop427 loop428 loop429 loop43 loop430 loop431 loop432 loop433 loop434 loop435 loop436 loop437 loop438 loop439 loop44 loop440 loop441 loop442 loop443 loop444 loop445 loop446 loop447 loop448 loop449 loop45 loop450 loop451 loop452 loop453 loop454 loop455 loop456 loop457 loop458 loop459 loop46 loop460 loop461 loop462 loop463 loop464 loop465 loop466 loop467 loop468 loop469 loop47 loop470 loop471 loop472 loop473 loop474 loop475 loop476 loop477 loop478 loop479 loop48 loop480 loop481 loop482 loop483 loop484 loop485 loop486 loop487 loop488 loop489 loop49 loop490 loop491 loop492 loop493 loop494 loop495 loop496 loop497 loop498 loop499 loop5 loop50 loop500 loop501 loop502 loop503 loop504 loop505 loop506 loop507 loop508 loop509 loop51 loop510 loop511 loop52 loop53 loop54 loop55 loop56 loop57 loop58 loop59 loop6 loop60 loop61 loop62 loop63 loop64 loop65 loop66 loop67 loop68 loop69 loop7 loop70 loop71 loop72 loop73 loop74 loop75 loop76 loop77 loop78 loop79 loop8 loop80 loop81 loop82 loop83 loop84 loop85 loop86 loop87 loop88 loop89 loop9 loop90 loop91 loop92 loop93 loop94 loop95 loop96 loop97 loop98 loop99 mali0 mapper mem memcg mma8452_daemon mpp_service mqueue msm-aac net null old_root pctx port ppp pressure psensor ptmx ptp0 pts ram0 random rfkill rga rmk rtc0 sc0 shm snd socket stderr stdin stdout step sw_sync sys tee0 teepriv0 temperature tty tty0 tty1 tty10 tty11 tty12 tty13 tty14 tty15 tty16 tty17 tty18 tty19 tty2 tty20 tty21 tty22 tty23 tty24 tty25 tty26 tty27 tty28 tty29 tty3 tty30 tty31 tty32 tty33 tty34 tty35 tty36 tty37 tty38 tty39 tty4 tty40 tty41 tty42 tty43 tty44 tty45 tty46 tty47 tty48 tty49 tty5 tty50 tty51 tty52 tty53 tty54 tty55 tty56 tty57 tty58 tty59 tty6 tty60 tty61 tty62 tty63 tty7 tty8 tty9 ttyFIQ0 tun ubi_ctrl uhid uinput urandom usbmon0 vcs vcs1 vcs2 vcs3 vcs4 vcs5 vcs6 vcsa vcsa1 vcsa2 vcsa3 vcsa4 vcsa5 vcsa6 vcsu vcsu1 vcsu2 vcsu3 vcsu4 vcsu5 vcsu6 vehicle vendor_storage vndbinder watchdog watchdog0 zero zram0 ---PRIVAPP---
+38
+---PERMS---
+30
+---PROPREL---
+14
+---PROPGPU---
+Adreno (TM) 618
+---END---

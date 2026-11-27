@@ -1,0 +1,448 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+score.py —— 解析探针 APK 的输出，给出云机健壮度评分
+
+用法:
+    python3 score.py <probe.txt> [--json out.json] [--md out.md]
+
+判定:
+    HIT   红队命中（App 零权限即可检出云机 / 自相矛盾）  -> 蓝队失守
+    MISS  蓝队守住（App 读不到，或本身正常）
+    INFO  仅记录，不参与评分（需人工判读）
+
+评分: 健壮度 = MISS / (HIT + MISS) * 100
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+
+G, R, Y, DIM, B, CY, RST = "\033[32m", "\033[31m", "\033[33m", "\033[2m", "\033[1m", "\033[36m", "\033[0m"
+if not sys.stdout.isatty():
+    G = R = Y = DIM = B = CY = RST = ""
+
+CATS = {
+    "K": "容器 / 命名空间",
+    "I": "身份 / 属性",
+    "H": "硬件档案",
+    "N": "网络 / 外设",
+    "S": "系统 / 软件栈",
+    "B": "行为层",
+    "R": "区域一致性",
+    "A": "设备证明",
+}
+
+# 分层：HARD = 无需真机基线即可判定；HEUR = 启发式，需对照组；INFO = 只记录不计分
+HARD = {"K01", "K02", "K09", "I05", "I06", "I07", "I10", "H01"}
+INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT02", "B01"}
+
+CHECKS = []  # (id, cat, name, verdict_fn, detail_fn)
+
+
+def chk(cid, cat, name, verdict, detail=None):
+    CHECKS.append((cid, cat, name, verdict, detail or (lambda kv: "")))
+
+
+def is_err(v):
+    return v is None or v.startswith("ERR:") or v == ""
+
+
+def num(v, default=0):
+    try:
+        return int(re.sub(r"[^0-9-]", "", v))
+    except Exception:
+        return default
+
+
+# ---------------- K 容器 ----------------
+chk("K01", "K", "lxcfs 挂载对 App 可见",
+    lambda kv: num(kv.get("F_MOUNTS_LXC_COUNT")) > 0,
+    lambda kv: kv.get("F_MOUNTS_LXC_SAMPLE", "")[:90])
+
+chk("K02", "K", "cgroup 暴露 systemd 宿主机",
+    lambda kv: kv.get("F_CGROUP_SYSTEMD") == "YES",
+    lambda kv: kv.get("F_CGROUP_HEAD", ""))
+
+chk("K03", "K", "时钟偏差（elapsedRealtime vs uptimeMillis）",
+    lambda kv: (num(kv.get("T_ELAPSED_MS")) - num(kv.get("T_UPTIME_MS"))) > 30 * 86400 * 1000,
+    lambda kv: "elapsed=%.1fd uptime=%.1fd delta=%.1fd" % (
+        num(kv.get("T_ELAPSED_MS")) / 86400e3,
+        num(kv.get("T_UPTIME_MS")) / 86400e3,
+        (num(kv.get("T_ELAPSED_MS")) - num(kv.get("T_UPTIME_MS"))) / 86400e3))
+
+chk("K04", "K", "/proc/device-tree 对 App 可读",
+    lambda kv: not is_err(kv.get("F_DT_MODEL", "ERR:")),
+    lambda kv: kv.get("F_DT_MODEL", ""))
+
+chk("K05", "K", "/proc/version 对 App 可读",
+    lambda kv: not is_err(kv.get("F_PROC_VERSION", "ERR:")),
+    lambda kv: kv.get("F_PROC_VERSION", "")[:70])
+
+chk("K06", "K", "/dev 目录可枚举",
+    lambda kv: not is_err(kv.get("F_DEV_COUNT", "ERR:")),
+    lambda kv: "count=%s board_nodes=%s" % (kv.get("F_DEV_COUNT"), kv.get("F_DEV_BOARD_NODES", "")))
+
+chk("K07", "K", "/proc/bus/input/devices 可读",
+    lambda kv: not is_err(kv.get("F_INPUT_READ", "ERR:")),
+    lambda kv: kv.get("F_INPUT_READ", "")[:70])
+
+chk("K08", "K", "/sys/class/thermal 可读",
+    lambda kv: not is_err(kv.get("F_THERMAL_TYPE", "ERR:")),
+    lambda kv: kv.get("F_THERMAL_TYPE", ""))
+
+# ---------------- I 身份 / 属性 ----------------
+chk("K09", "K", "uname() 系统调用暴露宿主内核与主机名",
+    lambda kv: (lambda u: not is_err(u) and bool(re.search(r"_[0-9a-f]{8}-[0-9a-f]{4}", u)))(kv.get("N_UNAME", "ERR:")),
+    lambda kv: (kv.get("N_UNAME", "") or "")[:90])
+
+chk("I01", "I", "fingerprint 版本与 RELEASE 不符",
+    lambda kv: kv.get("B_FP_SELF_CONSISTENT") == "MISMATCH",
+    lambda kv: "%s  vs RELEASE=%s" % (kv.get("B_FINGERPRINT", ""), kv.get("B_RELEASE")))
+
+chk("I02", "I", "Build.DISPLAY 带 test-keys 但 TAGS=release-keys",
+    lambda kv: "test-keys" in kv.get("B_DISPLAY", "") and "release-keys" in kv.get("B_TAGS", ""),
+    lambda kv: "DISPLAY=%s TAGS=%s" % (kv.get("B_DISPLAY"), kv.get("B_TAGS")))
+
+chk("I03", "I", "安全补丁晚于构建日期",
+    lambda kv: (lambda pd, bd: pd and bd and pd[:4] > bd[-4:])(kv.get("G_ro_build_version_security_patch", ""),
+                                                              kv.get("G_ro_build_date", "")),
+    lambda kv: "patch=%s build=%s" % (kv.get("G_ro_build_version_security_patch"),
+                                      kv.get("G_ro_build_date")))
+
+chk("I04", "I", "OTA 指向内网地址",
+    lambda kv: bool(re.search(r"(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|127\.0\.0\.1)", kv.get("G_ro_product_ota_host", ""))),
+    lambda kv: kv.get("G_ro_product_ota_host", ""))
+
+chk("I05", "I", "虚拟 SIM 属性泄漏（vsim）",
+    lambda kv: num(kv.get("G_VSIM_PROP_COUNT")) > 0,
+    lambda kv: "count=%s" % kv.get("G_VSIM_PROP_COUNT"))
+
+chk("I06", "I", "RIL 实现名自带 vsim",
+    lambda kv: "vsim" in kv.get("G_gsm_version_ril-impl", "").lower(),
+    lambda kv: kv.get("G_gsm_version_ril-impl", ""))
+
+chk("I07", "I", "App 可直接读到 vsim IMEI",
+    lambda kv: bool(re.fullmatch(r"\d{14,16}", (kv.get("G_persist_radio_vsim_dbg_imei") or "").strip() or "-")),
+    lambda kv: kv.get("G_persist_radio_vsim_dbg_imei", ""))
+
+chk("I08", "I", "board.platform 与 SOC_MODEL 不属于同一代",
+    lambda kv: (lambda p, m: bool(p) and bool(m) and p.replace("sm", "")[:2] != m.replace("SM", "").replace("QTI", "")[:2])(
+        kv.get("G_ro_board_platform", "").lower(), kv.get("B_SOC_MODEL", "")),
+    lambda kv: "board=%s SOC_MODEL=%s" % (kv.get("G_ro_board_platform"), kv.get("B_SOC_MODEL")))
+
+chk("I09", "I", "first_api_level 被改成 34",
+    lambda kv: kv.get("G_ro_product_first_api_level") == "34",
+    lambda kv: "first_api_level=%s SDK=%s" % (kv.get("G_ro_product_first_api_level"), kv.get("B_SDK")))
+
+chk("I10", "I", "存在名为 fake_sensor 的属性",
+    lambda kv: kv.get("G_persist_sys_fake_sensor", "ABSENT") != "ABSENT",
+    lambda kv: "persist.sys.fake_sensor=%s" % (kv.get("G_persist_sys_fake_sensor"),))
+
+def _disp_mismatch(kv):
+    w, h = kv.get("G_persist_sys_display_width", ""), kv.get("G_persist_sys_display_height", "")
+    r = kv.get("G_persist_vendor_resolution_main", "")
+    if not (w.isdigit() and h.isdigit() and r):
+        return False
+    return r.split("@")[0] != "%sx%s" % (w, h)
+
+
+chk("I11", "I", "display 属性与 framebuffer 分辨率矛盾",
+    _disp_mismatch,
+    lambda kv: "%sx%s vs %s" % (kv.get("G_persist_sys_display_width"),
+                                kv.get("G_persist_sys_display_height"),
+                                kv.get("G_persist_vendor_resolution_main")))
+
+# ---------------- H 硬件 ----------------
+chk("H01", "H", "CPU 拓扑与宣称 SoC 不符（4 大核 A76 + 4 小核 A55）",
+    lambda kv: (lambda p: p.count("0xd0b") == 4 and p.count("0xd05") == 4)(kv.get("F_CPU_PARTS", "")),
+    lambda kv: "%s cores=%s" % (kv.get("F_CPU_PARTS"), kv.get("F_CPU_CORES")))
+
+chk("H02", "H", "显示设备名为通用中文串",
+    lambda kv: any(x in kv.get("D_NAME", "") for x in ("内置屏幕", "内置", "屏幕")),
+    lambda kv: "%s  %s" % (kv.get("D_NAME"), kv.get("D_MODE")))
+
+chk("H03", "H", "所有相机分辨率都低于 2MP",
+    lambda kv: (lambda m: bool(m) and all(int(x) < 1920 for x in m))(re.findall(r"px=(\d+)x", kv.get("CAM_IDS", ""))),
+    lambda kv: "count=%s %s" % (kv.get("CAM_COUNT"), kv.get("CAM_IDS", "")[:80]))
+
+chk("H04", "H", "传感器列表存在重复项",
+    lambda kv: (lambda s: len(s) != len(set(s)))(_sen_names(kv.get("SEN_LIST", ""))),
+    lambda kv: "count=%s %s" % (kv.get("SEN_COUNT"), kv.get("SEN_LIST", "")[:80]))
+
+chk("H05", "H", "无马达但宣称有指纹/NFC",
+    lambda kv: kv.get("V_HAS_VIBRATOR", "").lower() == "false" and "fingerprint=true" in kv.get("P_FEATURES", ""),
+    lambda kv: "hasVibrator=%s fingerprint=%s" % (
+        kv.get("V_HAS_VIBRATOR"),
+        "fingerprint=true" in kv.get("P_FEATURES", "")))
+
+def _feat(kv, needle):
+    for tok in kv.get("P_FEATURES", "").split():
+        if needle in tok.lower():
+            return tok
+    return ""
+
+
+chk("H06", "H", "厂商私有 feature 泄漏（rockchip=true）",
+    lambda kv: _feat(kv, "rockchip").endswith("=true"),
+    lambda kv: _feat(kv, "rockchip"))
+
+chk("H07", "H", "GL 渲染器厂商与 SoC 厂商不一致",
+    lambda kv: (lambda r, m: ("adreno" in r.lower() and "qti" not in m.lower() and "sm" not in m.lower()) or
+                ("mali" in r.lower() and ("qti" in m.lower() or "sm" in m.lower())))(
+        kv.get("G_RENDERER", ""), kv.get("B_SOC_MODEL", "")),
+    lambda kv: "%s | SOC=%s" % (kv.get("G_RENDERER", "")[:40], kv.get("B_SOC_MODEL")))
+
+# ---------------- N 网络 / 外设 ----------------
+chk("R01", "H", "Widevine 声称支持但实为不可用",
+    lambda kv: kv.get("R_WIDEVINE") == "true" and kv.get("R_WV_LEVEL", "").startswith("ERR"),
+    lambda kv: "isCryptoSchemeSupported=%s / new MediaDrm=%s" % (
+        kv.get("R_WIDEVINE"), kv.get("R_WV_LEVEL", "")[:70]))
+
+chk("B01", "B", "传感器吞吐/方差不像真实 MEMS",
+    lambda kv: (lambda t: bool(t) and (lambda m: m and (int(m.group(1)) < 15 or float(m.group(2)) < 0.0005))(
+        re.search(r"accel_n=(\d+) accel_std=([0-9.]+)", t)))(kv.get("M_SENSOR_NOISE", "")),
+    lambda kv: kv.get("M_SENSOR_NOISE", "")[:90])
+
+chk("H09", "H", "传感器 vendor 全部相同（非真实器件型号）",
+    lambda kv: (lambda v: len(v) >= 3 and len(set(v)) == 1)(_sen_vendors(kv.get("SEN_LIST", ""))),
+    lambda kv: "vendors=" + ",".join(sorted(set(_sen_vendors(kv.get("SEN_LIST", ""))))[:4]))
+
+chk("CAM01", "B", "相机两帧字节相同 / 画面纯色（假相机）",
+    lambda kv: (lambda t: "identical=true" in t or
+                (lambda m: bool(m) and float(m.group(1)) < 0.01)(re.search(r"lum_std=([0-9.]+)", t)))(
+        kv.get("CAM_FRAMES", "")),
+    lambda kv: kv.get("CAM_FRAMES", "")[:80])
+
+def _tz_ok(country, tz):
+    if not country or not tz:
+        return True
+    country, tz = country.upper(), tz
+    if country == "CN":
+        return tz.startswith(("Asia/Shanghai", "Asia/Chongqing", "Asia/Urumqi",
+                              "Asia/Harbin", "Asia/Taipei", "Asia/Hong_Kong",
+                              "Asia/Macau", "PRC"))
+    if country == "US":
+        return tz.startswith("America/") or tz.startswith("Pacific/Honolulu")
+    if country in ("GB", "DE", "FR", "IT", "ES", "NL", "PL", "SE"):
+        return tz.startswith("Europe/")
+    if country in ("JP", "KR", "SG", "MY", "TH", "VN", "PH", "ID", "IN"):
+        return tz.startswith("Asia/")
+    return True
+
+
+chk("RG01", "R", "SIM 国家与系统时区不符",
+    lambda kv: not _tz_ok(kv.get("RG_SIM_COUNTRY", ""), kv.get("RG_TZ", "")),
+    lambda kv: "sim=%s tz=%s locale=%s" % (kv.get("RG_SIM_COUNTRY"), kv.get("RG_TZ"),
+                                           kv.get("RG_LOCALE")))
+
+chk("RG02", "R", "语言区域与系统时区不符",
+    lambda kv: not _tz_ok(kv.get("RG_LOCALE_COUNTRY", ""), kv.get("RG_TZ", "")),
+    lambda kv: "locale=%s/%s tz=%s" % (kv.get("RG_LOCALE_COUNTRY"), kv.get("RG_LOCALE"),
+                                       kv.get("RG_TZ")))
+
+# 设备证明
+chk("ATT01", "A", "KeyStore 证明缺失或非硬件级",
+    lambda kv: (lambda t: bool(t) and (("ext=False" in t) or ("chain=0" in t) or
+                                       ("chain=1 " in t)))(kv.get("ATT_RESULT", "")),
+    lambda kv: kv.get("ATT_RESULT", "")[:80])
+
+chk("ATT02", "A", "证明链签发者非可信硬件根",
+    lambda kv: (lambda t: "issuer=" in t and not any(
+        x in t for x in ("Attestation", "StrongBox", "Keymaster", "TEE")))(kv.get("ATT_RESULT", "")),
+    lambda kv: kv.get("ATT_RESULT", "")[:80])
+
+# 系统完整性
+chk("SI01", "S", "构建为 test-keys",
+    lambda kv: "test-keys" in kv.get("SI_TAGS", ""),
+    lambda kv: "tags=%s" % kv.get("SI_TAGS"))
+
+chk("SI02", "S", "本机 Frida 端口开放",
+    lambda kv: kv.get("SI_FRIDA_27042") == "open" or kv.get("SI_FRIDA_27043") == "open",
+    lambda kv: "27042=%s 27043=%s" % (kv.get("SI_FRIDA_27042"), kv.get("SI_FRIDA_27043")))
+
+chk("SI03", "S", "可见 hook / 多开相关包",
+    lambda kv: kv.get("SI_HOOK_PKGS", "none") != "none",
+    lambda kv: kv.get("SI_HOOK_PKGS", "")[:70])
+
+chk("SI04", "S", "存在模拟器相关属性",
+    lambda kv: kv.get("SI_EMU_PROPS") == "YES",
+    lambda kv: "emulator_props=%s" % kv.get("SI_EMU_PROPS"))
+
+chk("N01", "N", "wlan0 使用容器私网地址",
+    lambda kv: bool(re.search(r"\b172\.(1[6-9]|2\d|3[01])\.\d+\.\d+", kv.get("N_LINK_ADDR", "")))
+                and "wlan0" in kv.get("N_LINK_ADDR", ""),
+    lambda kv: kv.get("N_LINK_ADDR", ""))
+
+chk("N02", "N", "蓝牙名是耳机型号",
+    lambda kv: bool(re.search(r"WF-|AirPods|Buds|FreeBuds|耳机|WH-", kv.get("S_BT_NAME", ""), re.I)),
+    lambda kv: kv.get("S_BT_NAME", ""))
+
+chk("N03", "N", "系统包可见 Launcher3（非厂商桌面）",
+    lambda kv: "launcher3" in kv.get("F_PRIVAPP_LAUNCHER", "").lower(),
+    lambda kv: kv.get("F_PRIVAPP_LAUNCHER", ""))
+
+# ---------------- S 系统 ----------------
+chk("S01", "S", "NikGapps 刷机痕迹",
+    lambda kv: num(kv.get("F_PERMS_NIKGAPPS")) > 0,
+    lambda kv: "files=%s" % kv.get("F_PERMS_NIKGAPPS"))
+
+chk("S02", "S", "su 二进制对 App 可见",
+    lambda kv: any(kv.get(k) == "YES" for k in ("F_SU_SYSTEM_XBIN", "F_SU_SYSTEM_BIN", "F_SU_SBIN", "F_SU_SUPERUSER")),
+    lambda kv: "xbin=%s bin=%s" % (kv.get("F_SU_SYSTEM_XBIN"), kv.get("F_SU_SYSTEM_BIN")))
+
+chk("S03", "S", "云机控制端 App 可见",
+    lambda kv: kv.get("P_HAS_CLOUDPHONE", "no").startswith("YES"),
+    lambda kv: kv.get("P_HAS_CLOUDPHONE", ""))
+
+chk("S04", "S", "系统包数量远低于目标机型",
+    lambda kv: num(kv.get("P_PKG_COUNT")) > 0 and num(kv.get("P_PKG_COUNT")) < 200,
+    lambda kv: "packages=%s features=%s" % (kv.get("P_PKG_COUNT"), kv.get("P_FEATURE_COUNT")))
+
+
+def _sen_names(s):
+    out = []
+    for part in s.split("|"):
+        part = part.strip()
+        if not part:
+            continue
+        nm = part.split("  ")[0].strip()   # 保留 "type/名称"，去掉 Wakeup 后缀
+        if nm:
+            out.append(nm)
+    return out
+
+
+def _sen_vendors(s):
+    out = []
+    for part in s.split("|"):
+        if "@" in part:
+            v = part.rsplit("@", 1)[1].strip()
+            if v:
+                out.append(v)
+    return out
+
+
+def parse(path):
+    kv = {}
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if "=" not in line or line.startswith("==="):
+                continue
+            k, _, v = line.partition("=")
+            kv[k.strip()] = v.strip()
+    return kv
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("probe")
+    ap.add_argument("--camera")
+    ap.add_argument("--json")
+    ap.add_argument("--md")
+    a = ap.parse_args()
+
+    if not os.path.exists(a.probe):
+        print(f"{R}找不到探针输出: {a.probe}{RST}")
+        return 2
+    kv = parse(a.probe)
+    if a.camera and os.path.exists(a.camera):
+        for line in open(a.camera, encoding="utf-8", errors="replace"):
+            if line.startswith("CAM_FRAMES="):
+                kv["CAM_FRAMES"] = line.split("=", 1)[1].strip()
+    if not kv.get("B_MODEL"):
+        print(f"{R}文件里没有有效数据（B_MODEL 缺失），探针可能没跑起来{RST}")
+        return 2
+
+    rows = []
+    for cid, cat, name, fn, df in CHECKS:
+        try:
+            hit = bool(fn(kv))
+            verdict = "HIT" if hit else "MISS"
+        except Exception as e:
+            verdict, hit = "INFO", None
+        if cid == "CAM01":
+            cam = kv.get("CAM_FRAMES", "")
+            if cam.startswith("ERR") or "no-frame" in cam or "no-camera" in cam or "timeout" in cam or "failed" in cam:
+                verdict, hit = "INFO", None
+        rows.append((cid, cat, name, verdict, df(kv)))
+
+    rows = [r if r[0] not in INFO else (r[0], r[1], r[2], "INFO", r[4]) for r in rows]
+    scored = [r for r in rows if r[3] in ("HIT", "MISS")]
+    hits = sum(1 for r in scored if r[3] == "HIT")
+    total = len(scored)
+    score = (total - hits) / total * 100 if total else 0.0
+
+    h_rows = [r for r in scored if r[0] in HARD]
+    h_hit = sum(1 for r in h_rows if r[3] == "HIT")
+    e_rows = [r for r in scored if r[0] not in HARD]
+    e_hit = sum(1 for r in e_rows if r[3] == "HIT")
+
+    print(f"\n{B}{'='*78}{RST}")
+    print(f"{B} 探针评分 · {kv.get('B_MANUFACTURER','?')} {kv.get('B_MODEL','?')}"
+          f"  (uid={kv.get('PROBE_UID','?')}){RST}")
+    print(f"{B}{'='*78}{RST}")
+    print(f"  身份: {kv.get('B_BRAND')}/{kv.get('B_MODEL')}/{kv.get('B_DEVICE')}"
+          f"  Android {kv.get('B_RELEASE')} (SDK {kv.get('B_SDK')})")
+    print(f"  探针: {kv.get('PROBE_SELINUX','?')}")
+    rows_total = len(rows)
+    print(f"\n  采集 {rows_total} 项 / 计分 {total}    {R}命中 {hits}{RST}    {G}未命中 {total-hits}{RST}    "
+          f"相对指数 {R if score < 60 else Y if score < 85 else G}{score:.1f}/100{RST}")
+    print(f"    {B}硬指标{RST}（无需基线，足以判定） {R}{h_hit}{RST}/{len(h_rows)}"
+          f"    {DIM}启发式{RST}（未校准，需真机对照） {e_hit}/{len(e_rows)}")
+
+    print(f"\n{B}  按类别{RST}")
+    for cat, cname in CATS.items():
+        sub = [r for r in scored if r[1] == cat]
+        if not sub:
+            continue
+        h = sum(1 for r in sub if r[3] == "HIT")
+        bar = "█" * h + "·" * (len(sub) - h)
+        color = R if h else G
+        print(f"    {cname:<18s} {h}/{len(sub)}  {color}{bar}{RST}")
+
+    print(f"\n{B}  命中明细{RST}")
+    for cid, cat, name, verdict, detail in rows:
+        if verdict == "HIT":
+            print(f"    {R}✗{RST} {cid} {name}")
+            if detail:
+                print(f"        {DIM}{detail}{RST}")
+
+    kept = [r for r in scored if r[3] == "MISS"]
+    if kept:
+        print(f"\n{B}  蓝队守住{RST}")
+        for cid, cat, name, _, detail in kept:
+            print(f"    {G}✓{RST} {cid} {name}")
+
+    if a.json:
+        os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
+        with open(a.json, "w", encoding="utf-8") as f:
+            json.dump(dict(at=time.strftime("%Y-%m-%dT%H:%M:%S"),
+                           model=kv.get("B_MODEL"), brand=kv.get("B_BRAND"),
+                           uid=kv.get("PROBE_UID"), score=round(score, 1),
+                           rows_total=len(rows),
+                           hard_hit=h_hit, hard_total=len(h_rows),
+                           heur_hit=e_hit, heur_total=len(e_rows),
+                           hit=hits, total=total,
+                           rows=[dict(id=r[0], cat=r[1], name=r[2], verdict=r[3], detail=r[4]) for r in rows],
+                           raw=kv), f, ensure_ascii=False, indent=1)
+
+    if a.md:
+        with open(a.md, "w", encoding="utf-8") as f:
+            f.write(f"# 探针评分 · {kv.get('B_BRAND')} {kv.get('B_MODEL')}\n\n")
+            f.write(f"- 时间：{time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+            f.write(f"- 探针 UID：{kv.get('PROBE_UID')}　SELinux：`{kv.get('PROBE_SELINUX')}`\n")
+            f.write(f"- 健壮度：**{score:.1f}/100**（{total} 项，命中 {hits}）\n\n")
+            f.write("| ID | 类别 | 检测点 | 结论 | 实测 |\n|---|---|---|---|---|\n")
+            for cid, cat, name, verdict, detail in rows:
+                f.write(f"| {cid} | {CATS.get(cat,cat)} | {name} | {verdict} | `{detail[:80]}` |\n")
+
+    print(f"\n{DIM}  {'已写入 ' + a.json if a.json else ''} {' ' + a.md if a.md else ''}{RST}\n")
+    return 0 if score >= 85 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

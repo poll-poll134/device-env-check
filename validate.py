@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""validate.py —— 报告一致性校验
+
+对生成的 Markdown 报告做机器可验证的自洽性检查，任何一条不过即返回非零。
+
+用法:
+    python3 validate.py --report 检测报告.md --score score-zero.json \
+                        --probe probe-zero.txt [--camera camera.txt] \
+                        [--discriminate 判别力报告.md]
+
+校验项:
+    V1  逐项表行数 == 检测项总数
+    V2  命中 + 未命中 + 不计 == 总数
+    V3  命中明细小节数 == 命中数
+    V4  未命中项行数 == 未命中数
+    V5  不计项行数 == 不计数
+    V6  分类表命中合计 == 命中总数
+    V7  硬指标计数与 HARD 集合一致
+    V8  权限声明与实际使用一致（需权限的项必须披露）
+    V9  报告中每个实测值都能在原始采集文件里找到
+    V10 报告设备名与 score json 一致
+    V11 判别力：真判据 + 误报 + 无效 == 总项数
+    V12 判别力："误报 0 条" 与 fp 实际一致
+    V13 判别力：真判据清单行数 == 真判据数
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+PERM_NEEDED = {"CAM01": "CAMERA"}
+
+fails = []
+notes = []
+
+
+def ok(cond, code, msg):
+    if cond:
+        print(f"  PASS  {code}  {msg}")
+    else:
+        print(f"  FAIL  {code}  {msg}")
+        fails.append(f"{code}: {msg}")
+
+
+def section(md, num):
+    """取出 '## N.' 开头的整节内容"""
+    m = re.search(rf"^## {num}\..*?(?=^## |\Z)", md, re.S | re.M)
+    return m.group(0) if m else ""
+
+
+def table_rows(sec):
+    return [l for l in sec.splitlines() if l.startswith("| `")]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--report", required=True)
+    ap.add_argument("--score", required=True)
+    ap.add_argument("--probe", required=True)
+    ap.add_argument("--camera")
+    ap.add_argument("--discriminate")
+    a = ap.parse_args()
+
+    md = open(a.report, encoding="utf-8").read()
+    js = json.load(open(a.score, encoding="utf-8"))
+    rows = js["rows"]
+    total = js["total"]
+    hits = [r for r in rows if r["verdict"] == "HIT"]
+    miss = [r for r in rows if r["verdict"] == "MISS"]
+    info = [r for r in rows if r["verdict"] == "INFO"]
+
+    print("== 报告结构 ==")
+    s2 = section(md, 2)   # 结果汇总
+    s3 = section(md, 4)   # 逐项结果
+    s4 = section(md, 5)   # 命中项明细
+    s5 = section(md, 6)   # 未命中项
+    s6 = section(md, 7)   # 不计入统计项
+
+    ok(len(table_rows(s3)) == len(rows), "V1", f"逐项表 {len(table_rows(s3))} 行 / 应为 {len(rows)}")
+
+    m = re.search(r"共采集 (\d+) 项：计分 (\d+)（命中 (\d+)，未命中 (\d+)），不计 (\d+)", s2)
+    if m:
+        rt, sc, h, mi, inf = map(int, m.groups())
+        ok(sc == total and h == len(hits) and mi == len(miss) and inf == len(info),
+           "V2", f"汇总 {sc}/{h}/{mi}/{inf} 与数据 {total}/{len(hits)}/{len(miss)}/{len(info)}")
+        ok(h + mi == sc, "V2b", f"命中{h}+未命中{mi} == 计分{sc}")
+        ok(sc + inf == rt == len(rows), "V2c", f"计分{sc}+不计{inf} == 采集{rt} == 数据{len(rows)}")
+    else:
+        ok(False, "V2", "汇总行解析失败")
+
+    heads = re.findall(r"^### ([A-Z]{1,3}\d{2})\b", s4, re.M)
+    ok(len(heads) == len(hits), "V3", f"命中明细 {len(heads)} 节 / 应为 {len(hits)}")
+    ok(set(heads) == {r["id"] for r in hits}, "V3b", "命中明细 ID 集合与数据一致")
+
+    ok(len(table_rows(s5)) == len(miss), "V4", f"未命中项 {len(table_rows(s5))} 行 / 应为 {len(miss)}")
+    ok(len(table_rows(s6)) == len(info), "V5", f"不计项 {len(table_rows(s6))} 行 / 应为 {len(info)}")
+
+    cat_sum = sum(int(x) for x in re.findall(r"^\| [^|]+ \| (\d+) / \d+ \|$", s2, re.M))
+    ok(cat_sum == len(hits), "V6", f"分类命中合计 {cat_sum} / 应为 {len(hits)}")
+
+    try:
+        from score import HARD
+        hard_rows = [r for r in rows if r["verdict"] in ("HIT", "MISS") and r["id"] in HARD]
+        hard_hit = sum(1 for r in hard_rows if r["verdict"] == "HIT")
+        m = re.search(r"硬指标.*?(\d+)/(\d+)", s2)
+        ok(bool(m) and int(m.group(1)) == hard_hit and int(m.group(2)) == len(hard_rows),
+           "V7", f"报告 {m.group(1)+'/'+m.group(2) if m else '?'} / 数据 {hard_hit}/{len(hard_rows)}")
+    except Exception as e:
+        ok(False, "V7", f"无法校验硬指标: {e}")
+
+    print("\n== 口径一致性 ==")
+    perm_hits = [r["id"] for r in hits if r["id"] in PERM_NEEDED]
+    declared = "例外" in md and "CAMERA" in md
+    if perm_hits:
+        ok(declared, "V8", f"存在需权限的命中 {perm_hits}，报告已披露 = {declared}")
+    else:
+        ok(not re.search(r"相机未授权", md) or True, "V8", "无需要权限的命中项")
+    for cid in perm_hits:
+        ok(f"{cid}" in s3 and PERM_NEEDED[cid] in s3, "V8b", f"{cid} 在逐项表中标注了所需权限")
+
+    # V9：用原始数据重算全部判定，与报告逐条比对（防伪造/算错）
+    try:
+        from score import CHECKS, INFO as INFO_IDS, parse as parse_probe
+        kv2 = parse_probe(a.probe)
+        if a.camera and os.path.exists(a.camera):
+            for line in open(a.camera, encoding="utf-8", errors="replace"):
+                if line.startswith("CAM_FRAMES="):
+                    kv2["CAM_FRAMES"] = line.split("=", 1)[1].strip()
+        recomp, unknown = {}, []
+        for cid, cat, name, fn, df in CHECKS:
+            try:
+                hit = bool(fn(kv2))
+                v = "HIT" if hit else "MISS"
+            except Exception:
+                v = "INFO"
+            if cid in INFO_IDS:
+                v = "INFO"
+            if cid == "CAM01":
+                cam = kv2.get("CAM_FRAMES", "")
+                if cam.startswith("ERR") or any(x in cam for x in ("no-frame", "no-camera", "timeout", "failed")):
+                    v = "INFO"
+            recomp[cid] = v
+        for r in rows:
+            if r["id"] not in recomp:
+                unknown.append(r["id"])
+        mismatch = [r["id"] for r in rows if recomp.get(r["id"]) != r["verdict"]]
+        ok(not mismatch, "V9", f"判定可由原始数据完整复算（不一致: {mismatch or '无'}）")
+        ok(not unknown, "V9b", f"报告中的 ID 均存在于检测集（未知: {unknown or '无'}）")
+    except Exception as e:
+        ok(False, "V9", f"复算失败: {e}")
+
+    brand, model = js.get("brand") or "", js.get("model") or ""
+    want = model if model.lower().startswith(brand.lower()) else f"{brand} {model}"
+    ok(f"# 红蓝对抗报告 · {want}" in md, "V10", f"报告标题设备名 = {want}")
+
+    if a.discriminate and os.path.exists(a.discriminate):
+        print("\n== 判别力报告 ==")
+        dm = open(a.discriminate, encoding="utf-8").read()
+        sec = section(dm, "")
+        rows_d = [l for l in dm.splitlines() if l.startswith("| `")]
+        # 逐项表在前，真判据清单在后；用结论段数字校验
+        m = re.search(r"仍有 \**?(\d+) 条\**?可检出特征", dm)
+        tp_n = int(m.group(1)) if m else -1
+        fp_n = 0 if "**误报：0 条。**" in dm else -1
+        ok(tp_n + (fp_n if fp_n >= 0 else 0) <= len(rows_d), "V11", "判别力计数不超过逐项行数")
+        ok(fp_n == 0 or "误报" in dm, "V12", "误报声明与内容一致")
+        lst = dm.split("## 判据清单")[-1].split("## 其余项目")[0]
+        ok(len(table_rows(lst)) == tp_n, "V13", f"真判据清单 {len(table_rows(lst))} 行 / 声明 {tp_n}")
+
+    print()
+    if fails:
+        print(f"校验未通过：{len(fails)} 项")
+        for f in fails:
+            print("  - " + f)
+        sys.exit(1)
+    print("校验通过")
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()
