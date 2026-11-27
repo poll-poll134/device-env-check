@@ -59,6 +59,8 @@ def main():
     ap.add_argument("--slug", required=True)
     ap.add_argument("--title", required=True)
     ap.add_argument("--env", required=True)
+    ap.add_argument("--allow-dirty", action="store_true",
+                    help="允许从有未提交改动的工作树生成证据（会标记为不可复现）")
     a = ap.parse_args()
 
     run = os.path.join(ROOT, a.run)
@@ -70,6 +72,12 @@ def main():
     j = json.load(open(score_json, encoding="utf-8"))
     commit = sh("git rev-parse --short HEAD")
     dirty = sh("git status --porcelain")
+    if dirty and not a.allow_dirty:
+        print("[FAIL] 工作树有未提交改动，正式证据必须从 clean tree 构建。")
+        print("       先提交源码，再用该 commit 构建、复测、生成证据。")
+        print("       临时排查可加 --allow-dirty（会被标记为不可复现证据）。")
+        return 2
+    diff_hash = sh("git diff HEAD | shasum -a 256 | cut -d' ' -f1") if dirty else "clean"
     apk_sha = sha256_file(apk)
     verify = sh(f"bash apk/verify_apk.sh {os.path.relpath(apk, ROOT)} "
                 f"{'release' if 'release' in os.path.basename(apk) else 'dev'}")
@@ -95,7 +103,9 @@ def main():
         "",
         "| 项 | 值 |",
         "|---|---|",
-        f"| 代码 commit | `{commit}`{'（工作树有未提交改动）' if dirty else '（工作树干净）'} |",
+        f"| 代码 commit | `{commit}` |",
+        f"| 工作树 | {'dirty（不可复现）' if dirty else 'clean'} |",
+        f"| 源码 diff 摘要 | `{diff_hash}` |",
         f"| APK | `{os.path.basename(apk)}` |",
         f"| APK SHA-256 | `{apk_sha}` |",
         f"| build-tools | {build_tools_version(apk)} |",
