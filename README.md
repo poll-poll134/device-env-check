@@ -197,13 +197,19 @@ baselines/          真机基线（对照用）
 run.sh              主流程
 hunt.sh             一条命令封装
 package.sh          出交付包
-score.py            判据定义与评分
+score.py            判据定义与评分（唯一判定入口 evaluate）
 report_doc.py       红蓝报告生成
-compare_multi.py    判别力报告
+compare_multi.py    判别力报告（校验基线规则指纹）
 matrix.py           横向对照
 trend.py            纵向跟踪
 validate.py         报告一致性校验
-tests/parity.sh     双实现（Kotlin / Python）判定比对
+mask.py             统一脱敏策略（与 App 侧 Sensitive.kt 同键表）
+deliver.py          生成脱敏交付数据；--check / --check-json 扫描残留
+scripts/sync_docs.py        从 score.CHECKS 生成 check-mapping.json 与文档数字
+scripts/make_evidence.py    从真实运行生成复测记录（commit/APK/数据哈希均为计算值）
+scripts/check_all.sh        本地一键复现全部 CI 检查
+docs/               产品方向、Phase 1 设计、B1 设计、验收证据、协作约定
+tests/              双实现比对、变异、canary、指纹、文档、证据、Shell 检查
 tests/fixtures/     脱敏样本数据
 .github/workflows/  CI
 ```
