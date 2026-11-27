@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# 本地一键复现 CI 检查
+#
+#   ./scripts/check_all.sh            # 全部检查
+#   ./scripts/check_all.sh --fast     # 跳过需要 Kotlin 编译的项
+#
+# 退出码：0 全过；1 有失败
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+FAST=0
+[ "${1:-}" = "--fast" ] && FAST=1
+KOTLINC="${KOTLINC:-kotlinc}"
+# 常见安装位置兜底（Android Studio 自带的 kotlinc 不在 PATH 里）
+if ! command -v "$KOTLINC" >/dev/null 2>&1; then
+  for cand in \
+    "/Applications/Android Studio.app/Contents/plugins/Kotlin/kotlinc/bin/kotlinc" \
+    "$HOME/Library/Android/sdk/kotlinc/bin/kotlinc"; do
+    [ -x "$cand" ] && KOTLINC="$cand" && break
+  done
+fi
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+fails=0
+
+step() {
+  local name="$1"; shift
+  if "$@" >"$TMP/out.log" 2>&1; then
+    printf '  PASS  %s\n' "$name"
+  else
+    printf '  FAIL  %s\n' "$name"
+    tail -5 "$TMP/out.log" | sed 's/^/        /'
+    fails=$((fails + 1))
+  fi
+}
+
+echo "==> 文档与规则"
+step "文档同步" python3 scripts/sync_docs.py --check
+step "文档状态映射" python3 tests/doc_rules_check.py
+step "规则指纹" python3 tests/fingerprint_test.py
+step "Shell 变量" python3 tests/shell_var_check.py
+step "证据完整性" python3 tests/evidence_check.py
+
+echo "==> 交付与双实现"
+step "双实现 parity" ./tests/parity.sh
+step "变异测试（改坏判据必被发现）" ./tests/mutation_test.sh
+step "交付脱敏 canary" ./tests/canary_test.sh
+
+echo "==> 报告生成与校验"
+FIX=tests/fixtures/probe-cloud-a53.txt
+python3 score.py "$FIX" --json "$TMP/s.json" --md "$TMP/s.md" >/dev/null 2>&1 || true
+python3 report_doc.py "$FIX" "$TMP/s.json" "$TMP/report.md" >/dev/null 2>&1
+python3 score.py tests/fixtures/probe-real-pja110.txt --json "$TMP/b.json" >/dev/null 2>&1 || true
+python3 compare_multi.py "$TMP/s.json" "$TMP/b.json" --out "$TMP/disc.md" >/dev/null 2>&1
+step "报告一致性" python3 validate.py --report "$TMP/report.md" --score "$TMP/s.json" --probe "$FIX" --discriminate "$TMP/disc.md"
+
+echo "==> Gate 纯逻辑自测"
+if [ "$FAST" -eq 1 ]; then
+  echo "  SKIP  已指定 --fast"
+elif command -v "$KOTLINC" >/dev/null 2>&1; then
+  if "$KOTLINC" -include-runtime -d "$TMP/gate.jar" \
+      gate/src/com/yourco/gate/GateCore.kt gate/src/com/yourco/gate/GateSelfTest.kt >"$TMP/kotlinc.log" 2>&1; then
+    step "Gate 自测" java -jar "$TMP/gate.jar"
+  else
+    echo "  FAIL  Gate 编译"; tail -5 "$TMP/kotlinc.log" | sed 's/^/        /'; fails=$((fails + 1))
+  fi
+else
+  if [ -n "${CI:-}" ]; then
+    echo "  FAIL  找不到 kotlinc（CI 必须安装）"; fails=$((fails + 1))
+  else
+    echo "  SKIP  未安装 kotlinc"
+  fi
+fi
+
+echo
+if [ "$fails" -eq 0 ]; then echo "全部检查通过"; exit 0; fi
+echo "$fails 项失败"; exit 1
