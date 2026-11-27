@@ -19,11 +19,10 @@ cd "$ROOT"
 ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 BT="$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1)"
 JAR="$ANDROID_HOME/platforms/android-34/android.jar"
-KS="${KS:-$HOME/.android/debug.keystore}"
+KS="${KS:-$HOME/.android/debug.keystore}"   # 仅 dev 构建使用
 
 [ -x "$BT/aapt2" ] || { echo "找不到 aapt2（ANDROID_HOME=$ANDROID_HOME）"; exit 1; }
 [ -f "$JAR" ]      || { echo "找不到 android.jar: $JAR"; exit 1; }
-[ -f "$KS" ]       || { echo "找不到 debug keystore: $KS"; exit 1; }
 
 cd apk
 rm -rf out && mkdir -p out/classes out/dex
@@ -80,6 +79,7 @@ if [ "$VARIANT" = "release" ]; then
   OUT_NAME="app-release.apk"
 else
   # 开发构建：使用本机 debug keystore，产物明确标注为 dev，不作为正式交付
+  [ -f "$KS" ] || { echo "[FAIL] 开发构建需要 debug keystore：$KS"; exit 2; }
   "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
       --ks-key-alias androiddebugkey --out signed.apk aligned.apk
   OUT_NAME="app-dev.apk"

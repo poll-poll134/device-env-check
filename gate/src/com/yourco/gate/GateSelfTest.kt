@@ -120,6 +120,16 @@ fun main() {
     check("空文件 -> EMPTY", CloudPhoneGate.read(empty.absolutePath).status == Source.Status.EMPTY)
     empty.delete()
 
+    // ---- #18 回归：procfs 的 File.length() 为 0，必须仍能读到内容 ----
+    val procFile = java.io.File("/proc/self/status")
+    if (procFile.exists()) {
+        val pr = CloudPhoneGate.read("/proc/self/status")
+        check("procfs 能读到内容", pr.status == Source.Status.OK && pr.value.isNotEmpty(),
+            "len(${procFile.length()})=${pr.value.length} status=${pr.status}")
+    } else {
+        println("  SKIP  procfs 回归（当前系统无 /proc，仅在 Android/Linux 生效）")
+    }
+
     println()
     println("通过 $pass  失败 $fail")
     if (fail > 0) System.exit(1)
