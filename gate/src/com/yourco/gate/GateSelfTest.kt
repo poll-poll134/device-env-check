@@ -29,9 +29,9 @@ fun main() {
         mounts = Source("/dev/block/dm-0 / ext4 ro 0 0", Source.Status.OK),
         cgroup = Source("7:freezer:/", Source.Status.OK)
     )
-    val (cs, ch) = CloudPhoneGate.score(cloud, "14", "samsung/a53xzh/a53x:14/UP1A.231005.007/A5360ZHU7DWK7:user/release-keys")
+    val (cs, ch) = GateCore.score(cloud, "14", "samsung/a53xzh/a53x:14/UP1A.231005.007/A5360ZHU7DWK7:user/release-keys")
     check("云机得分 >= 100", cs >= 100, "score=$cs")
-    check("云机判定 LIKELY", CloudPhoneGate.levelOf(cs) == Level.LIKELY)
+    check("云机判定 LIKELY", GateCore.levelOf(cs) == Level.LIKELY)
     check("命中 vsim 两条", ch.contains("vsim_props") && ch.contains("vsim_ril"), ch.toString())
 
     // ---- 样本 2：实测真机 OnePlus ----
@@ -44,21 +44,21 @@ fun main() {
         mounts = Source("/dev/block/dm-0 / ext4 ro 0 0", Source.Status.OK),
         cgroup = Source("0::/", Source.Status.OK)
     )
-    val (rs, rh) = CloudPhoneGate.score(real, "16", "OnePlus/PJA110/OP5943L1:16/BP2A.250605.015/T.4668907:user/release-keys")
+    val (rs, rh) = GateCore.score(real, "16", "OnePlus/PJA110/OP5943L1:16/BP2A.250605.015/T.4668907:user/release-keys")
     check("真机得分 0", rs == 0, "score=$rs hits=$rh")
-    check("真机判定 CLEAN", CloudPhoneGate.levelOf(rs) == Level.CLEAN)
+    check("真机判定 CLEAN", GateCore.levelOf(rs) == Level.CLEAN)
 
     // ---- 样本 3：只有 CPU 拓扑 ----
     val cpuOnly = Signals(
         cpuinfo = Source((1..8).joinToString("\n") { "CPU part\t: ${if (it <= 4) "0xd05" else "0xd0b"}" }, Source.Status.OK)
     )
-    val (s3, _) = CloudPhoneGate.score(cpuOnly, "14", "x/y/z:14/ID/INC:user/release-keys")
-    check("仅 CPU 拓扑 -> SUSPECT", CloudPhoneGate.levelOf(s3) == Level.SUSPECT, "score=$s3")
+    val (s3, _) = GateCore.score(cpuOnly, "14", "x/y/z:14/ID/INC:user/release-keys")
+    check("仅 CPU 拓扑 -> SUSPECT", GateCore.levelOf(s3) == Level.SUSPECT, "score=$s3")
 
     // ---- 样本 4：只有指纹不自洽（定制 ROM 可能触发，不应单独定性）----
     val fpOnly = Signals()
-    val (s4, _) = CloudPhoneGate.score(fpOnly, "14", "someone/rom/device:12/ID/INC:user/release-keys")
-    check("仅指纹不自洽 -> CLEAN（避免误伤刷机用户）", CloudPhoneGate.levelOf(s4) == Level.CLEAN, "score=$s4")
+    val (s4, _) = GateCore.score(fpOnly, "14", "someone/rom/device:12/ID/INC:user/release-keys")
+    check("仅指纹不自洽 -> CLEAN（避免误伤刷机用户）", GateCore.levelOf(s4) == Level.CLEAN, "score=$s4")
 
     // ---- 样本 5：空数据 → 不可判定，绝不能是 CLEAN ----
     val cov5 = coverageOf(Signals())
@@ -97,33 +97,56 @@ fun main() {
     check("覆盖 50 < 门槛", 50 < MIN_COVERAGE_FOR_CLEAN)
 
     // ---- 边界 ----
-    check("阈值 99 -> SUSPECT", CloudPhoneGate.levelOf(99) == Level.SUSPECT)
-    check("阈值 100 -> LIKELY", CloudPhoneGate.levelOf(100) == Level.LIKELY)
-    check("阈值 49 -> CLEAN", CloudPhoneGate.levelOf(49) == Level.CLEAN)
+    check("阈值 99 -> SUSPECT", GateCore.levelOf(99) == Level.SUSPECT)
+    check("阈值 100 -> LIKELY", GateCore.levelOf(100) == Level.LIKELY)
+    check("阈值 49 -> CLEAN", GateCore.levelOf(49) == Level.CLEAN)
 
     // ---- 采集可靠性（#13）----
-    val timeout = CloudPhoneGate.exec("/bin/sleep 3", timeoutMs = 200)
+    val timeout = GateCore.exec("/bin/sleep 3", timeoutMs = 200)
     check("子进程超时被终止", timeout.status == Source.Status.TIMEOUT, timeout.toString())
     check("超时耗时受控", timeout.elapsedMs < 1500, "elapsed=${timeout.elapsedMs}")
 
-    val missing = CloudPhoneGate.read("/definitely/not/here/proc")
+    val missing = GateCore.read("/definitely/not/here/proc")
     check("缺失文件 -> MISSING", missing.status == Source.Status.MISSING, missing.toString())
 
     val big = java.io.File.createTempFile("gate-big", ".txt")
     big.writeText("x".repeat(10_000))
-    val capped = CloudPhoneGate.read(big.absolutePath, maxBytes = 1000)
-    check("大文件按上限截断", capped.status == Source.Status.OK && capped.value.length == 1000,
-        "len=${capped.value.length}")
+    val capped = GateCore.read(big.absolutePath, maxBytes = 1000)
+    check("大文件按上限截断", capped.status == Source.Status.TRUNCATED && capped.value.length == 1000,
+        "status=${capped.status} len=${capped.value.length}")
     big.delete()
 
     val empty = java.io.File.createTempFile("gate-empty", ".txt")
-    check("空文件 -> EMPTY", CloudPhoneGate.read(empty.absolutePath).status == Source.Status.EMPTY)
+    check("空文件 -> EMPTY", GateCore.read(empty.absolutePath).status == Source.Status.EMPTY)
     empty.delete()
+
+    // ---- #26 回归：截断必须传递到结论层 ----
+    val bigFile = java.io.File.createTempFile("gate-trunc", ".txt")
+    bigFile.writeText("x".repeat(1500))
+    val trunc = GateCore.read(bigFile.absolutePath, maxBytes = 1000)
+    check("超限文件 -> TRUNCATED", trunc.status == Source.Status.TRUNCATED, trunc.toString())
+    check("截断值长度=上限", trunc.value.length == 1000, "len=${trunc.value.length}")
+
+    val exactFile = java.io.File.createTempFile("gate-exact", ".txt")
+    exactFile.writeText("y".repeat(1000))
+    val exact = GateCore.read(exactFile.absolutePath, maxBytes = 1000)
+    check("恰好等于上限 -> OK 而非截断", exact.status == Source.Status.OK, exact.toString())
+
+    val truncSignals = Signals(
+        propDump = Source("[a]: [b]", Source.Status.TRUNCATED, "输出超限已截断"),
+        cpuinfo = Source("ok", Source.Status.OK),
+        mounts = Source("ok", Source.Status.OK),
+        cgroup = Source("ok", Source.Status.OK)
+    )
+    val covTrunc = coverageOf(truncSignals)
+    check("截断主证据源不可用", !covTrunc.usable, covTrunc.toString())
+    check("截断覆盖度低于完整", covTrunc.percent < 100, "coverage=${covTrunc.percent}")
+    bigFile.delete(); exactFile.delete()
 
     // ---- #18 回归：procfs 的 File.length() 为 0，必须仍能读到内容 ----
     val procFile = java.io.File("/proc/self/status")
     if (procFile.exists()) {
-        val pr = CloudPhoneGate.read("/proc/self/status")
+        val pr = GateCore.read("/proc/self/status")
         check("procfs 能读到内容", pr.status == Source.Status.OK && pr.value.isNotEmpty(),
             "len(${procFile.length()})=${pr.value.length} status=${pr.status}")
     } else {

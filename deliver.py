@@ -33,9 +33,40 @@ def check(paths):
     return 0 if not bad else 1
 
 
+def check_json(paths):
+    """递归扫描 JSON 中所有字符串值，敏感键不得出现明文"""
+    import json
+
+    bad = 0
+
+    def walk(node, key=""):
+        nonlocal bad
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, k)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, key)
+        elif isinstance(node, str):
+            if is_sensitive(key) and node and "*" not in node and not node.startswith("ERR"):
+                print(f"[FAIL] JSON 字段 {key} 含明文：{node[:40]}")
+                bad += 1
+
+    for p in paths:
+        try:
+            walk(json.load(open(p, encoding="utf-8")))
+        except Exception as e:
+            print(f"[FAIL] {p} 不是合法 JSON：{e}")
+            bad += 1
+    print("[PASS] JSON 无明文敏感值" if not bad else f"[FAIL] {bad} 处未脱敏")
+    return 0 if not bad else 1
+
+
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "--check":
         sys.exit(check(sys.argv[2:]))
+    if len(sys.argv) >= 3 and sys.argv[1] == "--check-json":
+        sys.exit(check_json(sys.argv[2:]))
     if len(sys.argv) != 3:
         print(__doc__)
         sys.exit(2)

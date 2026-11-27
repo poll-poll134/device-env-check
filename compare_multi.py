@@ -40,6 +40,15 @@ try:
 except Exception:
     CUR_FP, CUR_VER = (C.get("ruleset") or {}).get("fingerprint"), (C.get("ruleset") or {}).get("version")
 
+# 输入云机结果自身也必须由当前规则生成
+_cfp = (C.get("ruleset") or {}).get("fingerprint")
+if _cfp is None:
+    print("输入 score JSON 未记录规则指纹，无法确认结果与当前规则一致；请重跑检测。")
+    sys.exit(3)
+if CUR_FP and _cfp != CUR_FP:
+    print(f"输入结果由旧规则生成（{_cfp[:8]}），当前规则 {CUR_FP[:8]}；请重跑检测后再比较。")
+    sys.exit(3)
+
 bases, rejected = [], []
 for p in base_ps:
     try:
@@ -226,6 +235,18 @@ other = [i for i in g_info if i not in NO_CARE and i not in CANNOT_TELL]
 no_care = sorted(set(no_care))
 cannot = sorted(set(cannot))
 rest = sorted(set(other + [i for i in g_fp if i not in NO_CARE]))
+
+if g_unc:
+    a(f"### 基线未覆盖（{len(g_unc)} 项）")
+    a("")
+    a("这些判据在云机上命中，但基线缺少有效判定（缺失或为 INFO），**不能认定为真判据**。")
+    a("")
+    a("| ID | 检测点 | 缺失基线 | 实测 |")
+    a("|---|---|---|---|")
+    for i in g_unc:
+        d = (cm[i].get("detail") or "").replace("|", "\\|")[:40]
+        a("| `%s` | %s | %s | `%s` |" % (i, cm[i]["name"], "、".join(unc_map[i]), d))
+    a("")
 
 if no_care:
     a(f"### 不用在意（{len(no_care)} 项）")

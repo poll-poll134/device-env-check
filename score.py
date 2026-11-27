@@ -15,6 +15,7 @@ score.py —— 解析探针 APK 的输出，给出云机健壮度评分
 """
 
 import argparse
+import inspect
 import json
 import os
 import re
@@ -74,26 +75,81 @@ def evaluate(kv):
 
 
 def ruleset_fingerprint():
-    """对判据 ID、语义源码、名称、INFO/HARD 归类的稳定哈希。
+    """规则指纹：覆盖判据语义、其依赖的辅助函数与全局常量。
 
-    只比 ID 集合不够：阈值改动、语义调整都要让指纹变化，从而让旧基线失效。
+    只哈希判据 lambda 源码不够——修改 SOC_CPU_EXPECT、num() 等不会改变 lambda 源码，
+    却会改变判定语义。这里用 AST 收集每条判据引用到的模块级定义，递归纳入哈希。
     """
+    import ast
     import hashlib
-    import inspect
     import json as _json
-    parts = []
-    for cid, cat, name, fn, _df in sorted(CHECKS, key=lambda x: x[0]):
+    import textwrap
+
+    src = open(__file__, encoding="utf-8").read()
+
+    def module_defs():
+        tree = ast.parse(src)
+        defs = {}
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                defs[node.name] = ast.get_source_segment(src, node) or ""
+            elif isinstance(node, ast.Assign):
+                for t in node.targets:
+                    if isinstance(t, ast.Name):
+                        defs[t.id] = ast.get_source_segment(src, node) or ""
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                defs[node.target.id] = ast.get_source_segment(src, node) or ""
+        return defs
+
+    def names_in(code):
         try:
-            src = inspect.getsource(fn)
+            tree = ast.parse(textwrap.dedent(code))
         except Exception:
-            src = ""
-        parts.append({
-            "id": cid, "cat": cat, "name": name,
-            "verdict_src": re.sub(r"\s+", " ", src).strip(),
-            "info": cid in INFO, "hard": cid in HARD,
-        })
-    blob = _json.dumps(parts, sort_keys=True, ensure_ascii=False)
-    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+            return set()
+        out = set()
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Name):
+                out.add(n.id)
+        return out
+
+    try:
+        defs = module_defs()
+
+        def closure(seed_code):
+            """从判据源码出发，递归收集引用到的模块级定义"""
+            seen = {}
+            queue = list(names_in(seed_code))
+            while queue:
+                name = queue.pop()
+                if name in seen or name not in defs:
+                    continue
+                code = defs[name]
+                seen[name] = code
+                queue.extend(names_in(code))
+            return seen
+
+        parts = []
+        for cid, cat, name, fn, _df in sorted(CHECKS, key=lambda x: x[0]):
+            try:
+                fn_src = inspect.getsource(fn)
+            except Exception:
+                fn_src = ""
+            deps = closure(fn_src)
+            parts.append({
+                "id": cid, "cat": cat, "name": name,
+                "verdict_src": re.sub(r"\s+", " ", fn_src).strip(),
+                "deps": {k: re.sub(r"\s+", " ", v).strip() for k, v in sorted(deps.items())},
+                "info": cid in INFO, "hard": cid in HARD,
+            })
+        blob = _json.dumps(
+            {"version": RULESET_VERSION, "checks": parts,
+             "cats": CATS, "info": sorted(INFO), "hard": sorted(HARD)},
+            sort_keys=True, ensure_ascii=False)
+        return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+    except Exception:
+        # 解析失败时回退整文件哈希（宁可频繁失效，也不能漏掉语义变化）
+        blob = src + RULESET_VERSION
+        return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
 
 def soc_string(kv):
