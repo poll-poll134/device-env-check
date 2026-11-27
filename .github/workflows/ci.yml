@@ -36,6 +36,8 @@ jobs:
         run: python3 tests/evidence_check.py
       - name: 设计文档状态映射表述
         run: python3 tests/doc_rules_check.py
+      - name: Shell 变量展开写法
+        run: python3 tests/shell_var_check.py
       - name: 交付物敏感值扫描（Python 路径）
         run: |
           set -euo pipefail

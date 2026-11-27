@@ -21,8 +21,8 @@ BT="$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1)"
 JAR="$ANDROID_HOME/platforms/android-34/android.jar"
 KS="${KS:-$HOME/.android/debug.keystore}"   # 仅 dev 构建使用
 
-[ -x "$BT/aapt2" ] || { echo "找不到 aapt2（ANDROID_HOME=$ANDROID_HOME）"; exit 1; }
-[ -f "$JAR" ]      || { echo "找不到 android.jar: $JAR"; exit 1; }
+[ -x "$BT/aapt2" ] || { echo "找不到 aapt2（ANDROID_HOME=${ANDROID_HOME}）"; exit 1; }
+[ -f "$JAR" ]      || { echo "找不到 android.jar: ${JAR}"; exit 1; }
 
 cd apk
 rm -rf out && mkdir -p out/classes out/dex

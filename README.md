@@ -116,7 +116,8 @@ CI 每次 push 跑三组：报告一致性、双实现一致性 + 变异测试�
 
 ```bash
 ./apk/release.sh
-# 或指定配置：SIGNING_ENV=/path/to/env.sh ./apk/release.sh
+# 默认读取 $XDG_CONFIG_HOME/device-env-check/signing.env
+# 或指定：SIGNING_ENV=/path/to/signing.env ./apk/release.sh
 ```
 
 **签名密钥管理**
