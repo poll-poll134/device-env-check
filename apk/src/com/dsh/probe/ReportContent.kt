@@ -90,7 +90,10 @@ object ReportContent {
             l()
             l("| 项 | 值 |")
             l("|---|---|")
-            fps.forEach { (k, v) -> l("| ${k.removePrefix("FP_")} | `${v.take(80)}` |") }
+            fps.forEach { (k, v) ->
+                // 报告正文也属于交付物，指纹值必须走同一套脱敏
+                l("| ${k.removePrefix("FP_")} | `${Sensitive.maskValue(k, v).take(80)}` |")
+            }
             l()
         }
 
