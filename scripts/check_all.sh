@@ -22,6 +22,7 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 fails=0
+skips=0
 
 step() {
   local name="$1"; shift
@@ -67,7 +68,7 @@ fi
 
 echo "==> Gate 纯逻辑自测"
 if [ "$FAST" -eq 1 ]; then
-  echo "  SKIP  已指定 --fast"
+  echo "  SKIP  已指定 --fast"; skips=$((skips + 1))
 elif command -v "$KOTLINC" >/dev/null 2>&1; then
   if "$KOTLINC" -include-runtime -d "$TMP/gate.jar" \
       gate/src/com/yourco/gate/GateCore.kt gate/src/com/yourco/gate/GateSelfTest.kt >"$TMP/kotlinc.log" 2>&1; then
@@ -79,10 +80,16 @@ else
   if [ -n "${CI:-}" ]; then
     echo "  FAIL  找不到 kotlinc（CI 必须安装）"; fails=$((fails + 1))
   else
-    echo "  SKIP  未安装 kotlinc"
+    echo "  SKIP  未安装 kotlinc"; skips=$((skips + 1))
   fi
 fi
 
 echo
-if [ "$fails" -eq 0 ]; then echo "全部检查通过"; exit 0; fi
+if [ "$skips" -gt 0 ]; then
+  echo "注意：$skips 项被跳过（缺少工具链），跳过的检查不等于通过。"
+fi
+if [ "$fails" -eq 0 ]; then
+  [ "$skips" -eq 0 ] && echo "全部检查通过" || echo "已执行的检查全部通过（有跳过项）"
+  exit 0
+fi
 echo "$fails 项失败"; exit 1
