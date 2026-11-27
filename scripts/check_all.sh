@@ -18,6 +18,9 @@ if ! command -v "$KOTLINC" >/dev/null 2>&1; then
     "$HOME/Library/Android/sdk/kotlinc/bin/kotlinc"; do
     [ -x "$cand" ] && KOTLINC="$cand" && break
   done
+  # 子脚本（parity/mutation/canary）从环境读 KOTLINC，必须导出，否则它们会
+  # 因找不到 kotlinc 而 SKIP，随后被误显示为 PASS
+  export KOTLINC
 fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
