@@ -67,7 +67,11 @@
 
 ### 与旧模型的关系
 
-`HIT/MISS/INFO` 保留为展示层：`HIT↔FAIL`、`MISS↔PASS`、`INFO↔UNKNOWN 或 NOT_APPLICABLE`。
+`HIT/MISS/INFO` 保留为展示层：`HIT↔FAIL`、`MISS↔PASS`、**`INFO↔UNKNOWN`**。
+
+`INFO` 一律映射为 `UNKNOWN`，具体原因由 `info_reason` 区分（见下节）。
+**`INFO` 不得映射为 `NOT_APPLICABLE`**——后者只表示设备不具备该能力，
+判断依据是设备能力事实，不是判据的判别力强弱。
 
 ### INFO 的语义细分
 

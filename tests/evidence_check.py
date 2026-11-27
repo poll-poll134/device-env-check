@@ -48,8 +48,13 @@ for p in docs:
             print(f"  [FAIL] {name}: commit {c.group(1)} 不在仓库历史中")
             fails += 1
 
-    # 3) 关键字段齐备
-    for field in ("APK SHA-256", "探针版本", "规则集", "相对指数"):
+    # 3) 正式证据必须从 clean tree 构建（#33）
+    if "| 工作树 | clean |" not in text:
+        print(f"  [FAIL] {name}: 非 clean tree 构建，不能作为正式证据")
+        fails += 1
+
+    # 4) 关键字段齐备
+    for field in ("APK SHA-256", "探针版本", "规则集", "相对指数", "源码 diff 摘要"):
         if field not in text:
             print(f"  [FAIL] {name}: 缺少字段 {field}")
             fails += 1
