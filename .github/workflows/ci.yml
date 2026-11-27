@@ -49,7 +49,7 @@ jobs:
         run: python3 tests/plaintext_ident_test.py
 
   gate-tests:
-    name: Gate 纯逻辑自测（不依赖 Android）
+    name: Gate 自测（纯逻辑 + 采集 I/O）
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +70,12 @@ jobs:
           /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/gate-tests.jar \
             gate/src/com/yourco/gate/GateCore.kt gate/src/com/yourco/gate/GateSelfTest.kt
           java -jar /tmp/gate-tests.jar
+      - name: Gate 采集 I/O 测试（read/exec）
+        run: |
+          set -euo pipefail
+          /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/gate-io.jar \
+            gate/src/com/yourco/gate/GateCore.kt gate/src/com/yourco/gate/GateIoTest.kt
+          java -jar /tmp/gate-io.jar
 
   kotlin-parity:
     name: 双实现一致性 + 变异测试
