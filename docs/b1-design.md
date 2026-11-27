@@ -218,6 +218,8 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
     - V20 `tests[].evidence` 无明文敏感值
 11. 现有 parity / canary / 指纹 / Gate / 证据流水线不回归
 12. 真实设备证据：两台设备各跑一次，`tests[]` 与旧结论逐项一致
+13. 46 条判据逐条标注"依赖来源"与"来源不可用时是否仍可判定"，可读性判据保持 `MISS`
+14. `h01()` 的动态 INFO 在 `probe-unknown-soc.txt` 上产出 `UNKNOWN + insufficient_evidence`，`legacy_verdict` 仍为 `INFO`
 
 ## 7. 风险与回滚
 
@@ -318,6 +320,7 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 | I09 / S04 / N01 / RG02 | `non_discriminative` |
 | I08 | `superseded`（待 B4 合并到 H01，`target` 指向 H01） |
 | H02 | 已列入 `remove`，B1 仍在 `rows[]` 中呈现；`rule_info_reason` 用 `non_discriminative` |
+| H01 | **动态 INFO**：SoC 未收录/信息缺失/CPU 拓扑缺失时返回 INFO。映射为 `UNKNOWN + insufficient_evidence`，不是静态降级 |
 
 > `superseded` 是本次设计新增的原因码：用于"已被其他判据取代"的过渡状态。
 > 实现时需同步加入 `scripts/sync_docs.py` 的允许集与映射条目。
@@ -354,7 +357,9 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 | `HIT` | `COMPLETED` | `HIT` | 判据命中 |
 | `MISS` | `COMPLETED` | `MISS` | 判据未命中 |
 | `INFO` | `COMPLETED` | `INFO` | 必须带 `rule_info_reason` |
-| （采集异常/超时/权限） | `UNKNOWN` | `null` | 带 `result_reason` |
+| （判定依赖的数据不可用） | `UNKNOWN` | `null` | 带 `result_reason`；如 `h01()` 的 SoC/拓扑缺失 |
+| （读取失败即判定对象） | `COMPLETED` | `MISS` | 如 K04–K07 可读性判据，同时记 `collection_status` |
+| （采集异常/超时，且不影响判定成立） | `COMPLETED` | 按实际 | 记录 `collection_status`，不改变结论 |
 | （设备无该能力） | `NOT_APPLICABLE` | `null` | 带 `result_reason=not_supported` |
 | （本次未执行） | `NOT_RUN` | `null` | 保留位 |
 
