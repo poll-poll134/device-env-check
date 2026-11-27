@@ -38,7 +38,7 @@ OUT="$OUT/"
 
 need="report.md score-zero.json probe-zero.txt discriminate.md"
 for f in $need; do
-  [ -f "$OUT$f" ] || { echo "[FAIL] 缺少 $f，不打包"; rm -f "$SENTINEL"; exit 2; }
+  [ -f "$OUT$f" ] || { echo "[FAIL] 缺少 ${f}，不打包"; rm -f "$SENTINEL"; exit 2; }
   [ "$OUT$f" -nt "$SENTINEL" ] || { echo "[FAIL] $f 不是本次生成，不打包"; rm -f "$SENTINEL"; exit 2; }
 done
 rm -f "$SENTINEL"
