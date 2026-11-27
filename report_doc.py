@@ -4,6 +4,8 @@
 用法: python3 report_doc.py <probe.txt> <score.json> <out.md>
 """
 import json
+
+from mask import mask_text
 import sys
 import time
 

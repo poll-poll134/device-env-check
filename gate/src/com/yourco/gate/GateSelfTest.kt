@@ -18,16 +18,16 @@ fun main() {
 
     // ---- 样本 1：实测云机 Galaxy A53 ----
     val cloud = Signals(
-        propDump = """
+        propDump = Source("""
             [persist.radio.vsim.dbg.imei]: [***REMOVED***]
             [persist.radio.vsim.msisdn]: [***REMOVED***]
             [gsm.version.ril-impl]: [vsim-ril 1.0]
             [persist.sys.fake_sensor]: [0]
             [ro.product.ota.host]: [192.0.2.1:8888]
-        """.trimIndent(),
-        cpuinfo = (1..8).joinToString("\n") { "processor\t: $it\nCPU part\t: ${if (it <= 4) "0xd05" else "0xd0b"}" },
-        mounts = "/dev/block/dm-0 / ext4 ro 0 0",
-        cgroup = "7:freezer:/"
+        """.trimIndent(), Source.Status.OK),
+        cpuinfo = Source((1..8).joinToString("\n") { "processor\t: $it\nCPU part\t: ${if (it <= 4) "0xd05" else "0xd0b"}" }, Source.Status.OK),
+        mounts = Source("/dev/block/dm-0 / ext4 ro 0 0", Source.Status.OK),
+        cgroup = Source("7:freezer:/", Source.Status.OK)
     )
     val (cs, ch) = CloudPhoneGate.score(cloud, "14", "samsung/a53xzh/a53x:14/UP1A.231005.007/A5360ZHU7DWK7:user/release-keys")
     check("云机得分 >= 100", cs >= 100, "score=$cs")
@@ -36,20 +36,22 @@ fun main() {
 
     // ---- 样本 2：实测真机 OnePlus ----
     val real = Signals(
-        propDump = """
+        propDump = Source("""
             [ro.product.ota.host]: []
             [gsm.version.ril-impl]: [Qualcomm RIL 1.0]
-        """.trimIndent(),
-        cpuinfo = (1..8).joinToString("\n") { "processor\t: $it" },
-        mounts = "/dev/block/dm-0 / ext4 ro 0 0",
-        cgroup = "0::/"
+        """.trimIndent(), Source.Status.OK),
+        cpuinfo = Source((1..8).joinToString("\n") { "processor\t: $it" }, Source.Status.OK),
+        mounts = Source("/dev/block/dm-0 / ext4 ro 0 0", Source.Status.OK),
+        cgroup = Source("0::/", Source.Status.OK)
     )
     val (rs, rh) = CloudPhoneGate.score(real, "16", "OnePlus/PJA110/OP5943L1:16/BP2A.250605.015/T.4668907:user/release-keys")
     check("真机得分 0", rs == 0, "score=$rs hits=$rh")
     check("真机判定 CLEAN", CloudPhoneGate.levelOf(rs) == Level.CLEAN)
 
     // ---- 样本 3：只有 CPU 拓扑 ----
-    val cpuOnly = Signals(cpuinfo = (1..8).joinToString("\n") { "CPU part\t: ${if (it <= 4) "0xd05" else "0xd0b"}" })
+    val cpuOnly = Signals(
+        cpuinfo = Source((1..8).joinToString("\n") { "CPU part\t: ${if (it <= 4) "0xd05" else "0xd0b"}" }, Source.Status.OK)
+    )
     val (s3, _) = CloudPhoneGate.score(cpuOnly, "14", "x/y/z:14/ID/INC:user/release-keys")
     check("仅 CPU 拓扑 -> SUSPECT", CloudPhoneGate.levelOf(s3) == Level.SUSPECT, "score=$s3")
 
@@ -64,20 +66,32 @@ fun main() {
     check("空数据覆盖度 0", cov5.percent == 0, "coverage=${cov5.percent}")
 
     // ---- 样本 6：主证据源缺失 → UNKNOWN ----
-    val partial = Signals(propDump = "", cpuinfo = "processor: 0", mounts = "/dev x", cgroup = "0::/")
+    val partial = Signals(
+        propDump = Source("", Source.Status.MISSING, "ENOENT"),
+        cpuinfo = Source("processor: 0", Source.Status.OK),
+        mounts = Source("/dev x", Source.Status.OK),
+        cgroup = Source("0::/", Source.Status.OK)
+    )
     check("无 propDump 不可用", !coverageOf(partial).usable)
 
     // ---- 样本 7：采集完整但无异常 → 才允许 CLEAN ----
     val full = Signals(
-        propDump = "[ro.build.version.release]: [14]\n[ro.product.model]: [PJA110]",
-        cpuinfo = "processor\t: 0", mounts = "/dev/block/dm-0 / ext4 ro 0 0", cgroup = "5:freezer:/"
+        propDump = Source("[ro.build.version.release]: [14]\n[ro.product.model]: [PJA110]", Source.Status.OK),
+        cpuinfo = Source("processor\t: 0", Source.Status.OK),
+        mounts = Source("/dev/block/dm-0 / ext4 ro 0 0", Source.Status.OK),
+        cgroup = Source("5:freezer:/", Source.Status.OK)
     )
     val covFull = coverageOf(full)
     check("完整采集可用", covFull.usable, covFull.toString())
     check("完整采集覆盖度 100", covFull.percent == 100, "coverage=${covFull.percent}")
 
     // ---- 样本 8：覆盖度不足时不给 CLEAN ----
-    val thin = Signals(propDump = "[ro.build.version.release]: [14]", cpuinfo = "", mounts = "", cgroup = "")
+    val thin = Signals(
+        propDump = Source("[ro.build.version.release]: [14]", Source.Status.OK),
+        cpuinfo = Source("", Source.Status.EMPTY),
+        mounts = Source("", Source.Status.EMPTY),
+        cgroup = Source("", Source.Status.EMPTY)
+    )
     val covThin = coverageOf(thin)
     check("仅 propDump 覆盖 50", covThin.percent == 50, "coverage=${covThin.percent}")
     check("覆盖 50 < 门槛", 50 < MIN_COVERAGE_FOR_CLEAN)
@@ -86,6 +100,25 @@ fun main() {
     check("阈值 99 -> SUSPECT", CloudPhoneGate.levelOf(99) == Level.SUSPECT)
     check("阈值 100 -> LIKELY", CloudPhoneGate.levelOf(100) == Level.LIKELY)
     check("阈值 49 -> CLEAN", CloudPhoneGate.levelOf(49) == Level.CLEAN)
+
+    // ---- 采集可靠性（#13）----
+    val timeout = CloudPhoneGate.exec("/bin/sleep 3", timeoutMs = 200)
+    check("子进程超时被终止", timeout.status == Source.Status.TIMEOUT, timeout.toString())
+    check("超时耗时受控", timeout.elapsedMs < 1500, "elapsed=${timeout.elapsedMs}")
+
+    val missing = CloudPhoneGate.read("/definitely/not/here/proc")
+    check("缺失文件 -> MISSING", missing.status == Source.Status.MISSING, missing.toString())
+
+    val big = java.io.File.createTempFile("gate-big", ".txt")
+    big.writeText("x".repeat(10_000))
+    val capped = CloudPhoneGate.read(big.absolutePath, maxBytes = 1000)
+    check("大文件按上限截断", capped.status == Source.Status.OK && capped.value.length == 1000,
+        "len=${capped.value.length}")
+    big.delete()
+
+    val empty = java.io.File.createTempFile("gate-empty", ".txt")
+    check("空文件 -> EMPTY", CloudPhoneGate.read(empty.absolutePath).status == Source.Status.EMPTY)
+    empty.delete()
 
     println()
     println("通过 $pass  失败 $fail")

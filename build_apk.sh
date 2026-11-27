@@ -1,8 +1,20 @@
 #!/usr/bin/env bash
 # build_apk.sh —— 编译探针 APK
 set -euo pipefail
+VARIANT="dev"
+for a in "$@"; do
+  case "$a" in
+    --variant) shift; VARIANT="$1" ;;
+    --variant=*) VARIANT="${a#*=}" ;;
+  esac
+done
+case "$VARIANT" in
+  dev|release) ;;
+  *) echo "用法: ./build_apk.sh [--variant dev|release]"; exit 2 ;;
+esac
 
-cd "$(dirname "$0")"
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
 
 ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 BT="$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1)"
@@ -56,8 +68,24 @@ zip -q -j unsigned.apk dex/classes.dex
 zip -q -r unsigned.apk lib
 "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
 
-echo "[6/6] sign"
-"$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
-    --ks-key-alias androiddebugkey --out signed.apk aligned.apk
+echo "[6/6] sign ($VARIANT)"
+if [ "$VARIANT" = "release" ]; then
+  : "${RELEASE_KEYSTORE:?正式构建需要 RELEASE_KEYSTORE（受控密钥库路径）}"
+  : "${RELEASE_KEY_ALIAS:?正式构建需要 RELEASE_KEY_ALIAS}"
+  : "${RELEASE_STORE_PASS:?正式构建需要 RELEASE_STORE_PASS}"
+  : "${RELEASE_KEY_PASS:?正式构建需要 RELEASE_KEY_PASS}"
+  "$BT/apksigner" sign --ks "$RELEASE_KEYSTORE" --ks-pass "pass:$RELEASE_STORE_PASS" \
+      --key-pass "pass:$RELEASE_KEY_PASS" --ks-key-alias "$RELEASE_KEY_ALIAS" \
+      --out signed.apk aligned.apk
+  OUT_NAME="app-release.apk"
+else
+  # 开发构建：使用本机 debug keystore，产物明确标注为 dev，不作为正式交付
+  "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
+      --ks-key-alias androiddebugkey --out signed.apk aligned.apk
+  OUT_NAME="app-dev.apk"
+fi
 
-echo "OK -> apk/out/signed.apk ($(du -h signed.apk | cut -f1))"
+cp -f signed.apk "$OUT_NAME"
+bash "$ROOT/apk/verify_apk.sh" "$ROOT/apk/out/$OUT_NAME" "$VARIANT" || { echo "[FAIL] APK 安全属性校验未通过"; exit 2; }
+
+echo "OK -> apk/out/${OUT_NAME} ($(du -h "$OUT_NAME" | cut -f1)，${VARIANT})"

@@ -107,8 +107,10 @@ object Report {
         dir.mkdirs()
 
         File(dir, "01-report.md").writeText(render(kv, r), Charsets.UTF_8)
+        // 交付包内的原始数据一律脱敏；完整值不随包发出
+        val masked = Sensitive.maskKv(kv)
         File(dir, "02-raw-data.txt").writeText(
-            kv.entries.joinToString("\n") { "${it.key}=${it.value}" }, Charsets.UTF_8
+            masked.entries.joinToString("\n") { "${it.key}=${it.value}" }, Charsets.UTF_8
         )
         File(dir, "03-summary.txt").writeText(
             "model=${kv["B_MODEL"]}\nscore=${r.score}\nhit=${r.hit}\nscored=${r.scored}\n",

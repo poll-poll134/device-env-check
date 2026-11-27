@@ -34,16 +34,34 @@ except Exception:
     HARD = set()
 
 C = json.load(open(cloud_p, encoding="utf-8"))
-bases = []
+try:
+    from score import RULESET_VERSION, ruleset_fingerprint
+    CUR_FP, CUR_VER = ruleset_fingerprint(), RULESET_VERSION
+except Exception:
+    CUR_FP, CUR_VER = (C.get("ruleset") or {}).get("fingerprint"), (C.get("ruleset") or {}).get("version")
+
+bases, rejected = [], []
 for p in base_ps:
     try:
         d = json.load(open(p, encoding="utf-8"))
-        bases.append((p, d, {x["id"]: x for x in d["rows"]}))
     except Exception as e:
-        print(f"跳过基线 {p}: {e}")
+        rejected.append((p, None, f"无法读取: {e}"))
+        continue
+    rs = d.get("ruleset") or {}
+    fp = rs.get("fingerprint")
+    if fp is None:
+        rejected.append((p, d, "基线未记录规则指纹（旧版本采集）"))
+        continue
+    if fp != CUR_FP:
+        rejected.append((p, d, f"规则指纹不符（基线 {rs.get('version','?')}/{fp[:8]}，当前 {CUR_VER}/{CUR_FP[:8]}）"))
+        continue
+    bases.append((p, d, {x["id"]: x for x in d["rows"]}))
 
 if not bases:
-    print("没有可用基线")
+    print("没有与当前规则版本兼容的真机基线，无法计算判别力。")
+    print("需要重新采集基线：./run.sh --serial <真机> --set-baseline")
+    for p, _d, why in rejected:
+        print(f"  - {p}: {why}")
     sys.exit(2)
 
 def nm(j):
@@ -113,6 +131,20 @@ a("|---|---|")
 a(f"| 目标 | `{nm(C)}`　Android {C.get('raw',{}).get('B_RELEASE','?')} |")
 a(f"| 基线 | {len(bases)} 台真机：" + "、".join(f"`{nm(d)}`" for _, d, _ in bases) + " |")
 a(f"| 生成 | {time.strftime('%Y-%m-%d %H:%M')} |")
+a("")
+a("## 基线状态")
+a("")
+a("| 基线 | 规则版本 | 指纹 | 状态 |")
+a("|---|---|---|---|")
+for p_, d_, m_ in bases:
+    rs = d_.get("ruleset") or {}
+    a(f"| `{nm(d_)}` | {rs.get('version','?')} | `{(rs.get('fingerprint') or '?')[:8]}` | 参与统计 |")
+for p_, d_, why in rejected:
+    rs = (d_ or {}).get("ruleset") or {}
+    label = nm(d_) if d_ else p_
+    a(f"| `{label}` | {rs.get('version','?')} | `{(rs.get('fingerprint') or '?')[:8]}` | 不参与：{why} |")
+a("")
+a(f"当前规则集：{CUR_VER} / `{(CUR_FP or '?')[:8]}`")
 a("")
 a("## 结论")
 a("")
