@@ -1,0 +1,85 @@
+###ID
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:su:s0
+###SELINUX
+Enforcing
+###PROC_VERSION
+Linux version 6.1.115 (yinmingxuan@vc-server1) (aarch64-linux-gcc (GNU Toolchain for the A-profile Architecture 10.3-2021.07 (arm-10.29)) 10.3.1 20210621, GNU ld (GNU Toolchain for the A-profile Architecture 10.3-2021.07 (arm-10.29)) 2.36.1.20210621) #56 SMP Fri Nov 13 10:32:02 CST 2026
+###DT_MODEL
+Rockchip RK3588S EVB4 LP4X V10 Board###DT_COMPAT
+rockchip,rk3588s-evb4-lp4x-v10rockchip,rk3588###DT_SERIAL
+f9d66e17814d98b###MOUNTS_LXC
+4
+###MOUNTS_HEAD
+lxcfs /proc/meminfo fuse.lxcfs rw,nosuid,nodev,relatime,user_id=0,group_id=0,allow_other 0 0
+lxcfs /proc/swaps fuse.lxcfs rw,nosuid,nodev,relatime,user_id=0,group_id=0,allow_other 0 0
+###CGROUP_SYSTEMD
+1
+###INPUT_RK805
+3
+###INPUT_NAMES
+N: Name="rk805 pwrkey"
+N: Name="gsensor"
+N: Name="gyro"
+N: Name="lightsensor-level"
+###THERMAL_TYPE
+soc-thermal
+###THERMAL_TEMP
+34230
+###CMDLINE
+storagemedia=emmc androidboot.storagemedia=emmc androidboot.mode=normal  androidboot.verifiedbootstate=orange android_slotsufix=_b rw rootwait earlycon=uart8250,mmio32,0xfeb50000 console=ttyFIQ0 irqchip.gicv3_pseudo_nmi=0 fsck.repair=yes systemd.unified_cgroup_hierarchy=0 security=selinux net.ifnames=0 androidboot.fwver=ddr-v1.17-3488111f83,bl31-v1.46,bl32-v1.16,uboot-07/01/2025 root=PARTUUID=d5f63744-ff57-4447-c9ee-b98e63e9b69b
+###UPTIME
+14242866.19 1655678.66
+###BTIME
+btime 1781508126
+###CPUINFO_CORES
+8
+###CPUINFO_PART
+CPU part	: 0xd0b
+CPU part	: 0xd05
+###DEV_COUNT
+720
+###DEV_LIST
+__properties__ ashmem binder binderfs blkio block boringssl btrfs-control cgroup_info compass console cpu_dma_latency cpu_variant:arm cpu_variant:arm64 cpuset crypto ddk_ver device-mapper dm-0 dm-1 dm-2 dm-3 dm-4 dm-5 dm-6 dm-7 dm-user dma_heap dri event-log-tags fd fscklogs full fuse gpiochip0 gpiochip1 gpiochip2 gpiochip3 gpiochip4 gpiochip5 gyrosensor humidity hwbinder hwrng i2c-0 i2c-2 i2c-3 i2c-4 i2c-5 i2c-6 i2c-7 i2c-8 iio:device0 input kmsg lightsensor loop-control loop0 loop1 loop10 loop100 loop101 loop102 loop103 loop104 loop105 loop106 loop107 loop108 loop109 loop11 loop110 loop111 loop112 loop113 loop114 loop115 loop116 loop117 loop118 loop119 loop12 loop120 loop121 loop122 loop123 loop124 loop125 loop126 loop127 loop128 loop129 loop13 loop130 loop131 loop132 loop133 loop134 loop135 loop136 loop137 loop138 loop139 loop14 loop140 loop141 loop142 loop143 loop144 loop145 loop146 loop147 loop148 loop149 loop15 loop150 loop151 loop152 loop153 loop154 loop155 loop156 loop157 loop158 loop159 loop16 loop160 loop161 loop162 loop163 loop164 loop165 loop166 loop167 loop168 loop169 loop17 loop170 loop171 loop172 loop173 loop174 loop175 loop176 loop177 loop178 loop179 loop18 loop180 loop181 loop182 loop183 loop184 loop185 loop186 loop187 loop188 loop189 loop19 loop190 loop191 loop192 loop193 loop194 loop195 loop196 loop197 loop198 loop199 loop2 loop20 loop200 loop201 loop202 loop203 loop204 loop205 loop206 loop207 loop208 loop209 loop21 loop210 loop211 loop212 loop213 loop214 loop215 loop216 loop217 loop218 loop219 loop22 loop220 loop221 loop222 loop223 loop224 loop225 loop226 loop227 loop228 loop229 loop23 loop230 loop231 loop232 loop233 loop234 loop235 loop236 loop237 loop238 loop239 loop24 loop240 loop241 loop242 loop243 loop244 loop245 loop246 loop247 loop248 loop249 loop25 loop250 loop251 loop252 loop253 loop254 loop255 loop256 loop257 loop258 loop259 loop26 loop260 loop261 loop262 loop263 loop264 loop265 loop266 loop267 loop268 loop269 loop27 loop270 loop271 loop272 loop273 loop274 loop275 loop276 loop277 loop278 loop279 loop28 loop280 loop281 loop282 loop283 loop284 loop285 loop286 loop287 loop288 loop289 loop29 loop290 loop291 loop292 loop293 loop294 loop295 loop296 loop297 loop298 loop299 loop3 loop30 loop300 loop301 loop302 loop303 loop304 loop305 loop306 loop307 loop308 loop309 loop31 loop310 loop311 loop312 loop313 loop314 loop315 loop316 loop317 loop318 loop319 loop32 loop320 loop321 loop322 loop323 loop324 loop325 loop326 loop327 loop328 loop329 loop33 loop330 loop331 loop332 loop333 loop334 loop335 loop336 loop337 loop338 loop339 loop34 loop340 loop341 loop342 loop343 loop344 loop345 loop346 loop347 loop348 loop349 loop35 loop350 loop351 loop352 loop353 loop354 loop355 loop356 loop357 loop358 loop359 loop36 loop360 loop361 loop362 loop363 loop364 loop365 loop366 loop367 loop368 loop369 loop37 loop370 loop371 loop372 loop373 loop374 loop375 loop376 loop377 loop378 loop379 loop38 loop380 loop381 loop382 loop383 loop384 loop385 loop386 loop387 loop388 loop389 loop39 loop390 loop391 loop392 loop393 loop394 loop395 loop396 loop397 loop398 loop399 loop4 loop40 loop400 loop401 loop402 loop403 loop404 loop405 loop406 loop407 loop408 loop409 loop41 loop410 loop411 loop412 loop413 loop414 loop415 loop416 loop417 loop418 loop419 loop42 loop420 loop421 loop422 loop423 loop424 loop425 loop426 loop427 loop428 loop429 loop43 loop430 loop431 loop432 loop433 loop434 loop435 loop436 loop437 loop438 loop439 loop44 loop440 loop441 loop442 loop443 loop444 loop445 loop446 loop447 loop448 loop449 loop45 loop450 loop451 loop452 loop453 loop454 loop455 loop456 loop457 loop458 loop459 loop46 loop460 loop461 loop462 loop463 loop464 loop465 loop466 loop467 loop468 loop469 loop47 loop470 loop471 loop472 loop473 loop474 loop475 loop476 loop477 loop478 loop479 loop48 loop480 loop481 loop482 loop483 loop484 loop485 loop486 loop487 loop488 loop489 loop49 loop490 loop491 loop492 loop493 loop494 loop495 loop496 loop497 loop498 loop499 loop5 loop50 loop500 loop501 loop502 loop503 loop504 loop505 loop506 loop507 loop508 loop509 loop51 loop510 loop511 loop52 loop53 loop54 loop55 loop56 loop57 loop58 loop59 loop6 loop60 loop61 loop62 loop63 loop64 loop65 loop66 loop67 loop68 loop69 loop7 loop70 loop71 loop72 loop73 loop74 loop75 loop76 loop77 loop78 loop79 loop8 loop80 loop81 loop82 loop83 loop84 loop85 loop86 loop87 loop88 loop89 loop9 loop90 loop91 loop92 loop93 loop94 loop95 loop96 loop97 loop98 loop99 mali0 mapper mem memcg mma8452_daemon mmcblk0 mmcblk0boot0 mmcblk0boot1 mmcblk0p1 mmcblk0p2 mmcblk0p3 mmcblk0p4 mmcblk0p5 mmcblk0p6 mmcblk0p7 mmcblk0p8 mmcblk0p9 mmcblk0rpmb mpp_service mqueue msm-aac net null old_root pctx port ppp pressure psensor ptmx ptp0 pts ram0 random rfkill rga rmk rtc0 sc0 shm snd socket stderr stdin stdout step sw_sync sys tee0 teepriv0 temperature tty tty0 tty1 tty10 tty11 tty12 tty13 tty14 tty15 tty16 tty17 tty18 tty19 tty2 tty20 tty21 tty22 tty23 tty24 tty25 tty26 tty27 tty28 tty29 tty3 tty30 tty31 tty32 tty33 tty34 tty35 tty36 tty37 tty38 tty39 tty4 tty40 tty41 tty42 tty43 tty44 tty45 tty46 tty47 tty48 tty49 tty5 tty50 tty51 tty52 tty53 tty54 tty55 tty56 tty57 tty58 tty59 tty6 tty60 tty61 tty62 tty63 tty7 tty8 tty9 ttyFIQ0 tun ubi_ctrl uhid uinput urandom usbmon0 vcs vcs1 vcs2 vcs3 vcs4 vcs5 vcs6 vcsa vcsa1 vcsa2 vcsa3 vcsa4 vcsa5 vcsa6 vcsu vcsu1 vcsu2 vcsu3 vcsu4 vcsu5 vcsu6 vehicle vendor_storage vndbinder watchdog watchdog0 zero zram0 ###DEV_LOOP
+513
+###DEV_BOARD
+4
+###SU
+-rwxr-xr-x 1 root shell ?  340864 2026-11-25 09:56 /system/xbin/su
+###SU_TEST
+EXISTS
+###PRIVAPP
+BackupRestoreConfirmation BlockedNumberProvider BuiltInPrintService CalendarProvider ContactsProvider CredentialManager CtsShimPrivPrebuilt DeviceAsWebcam DocumentsUI DownloadProvider DownloadProviderUi DynamicSystemInstallationService ExternalStorageProvider FusedLocation GoogleServicesFramework InputDevices IntentResolver Launcher3QuickStep_mp LiveWallpapersPicker LocalTransport ManagedProvisioning MediaProviderLegacy MmsService MtpService NetworkStack NetworkStackNext PackageInstaller ProxyHandler SettingsProvider SharedStorageBackup Shell SoundPicker StatementService TeleService Telecom TelephonyProvider UserDictionaryProvider VpnDialogs ###PERMS
+NikGapps-privapp-permissions-google-p.xml NikGapps-privapp-permissions-google.xml android.software.live_wallpaper.xml android.software.webview.xml android.software.window_magnification.xml android.test.base.xml android.test.mock.xml android.test.runner.xml com.android.adservices.sdksandbox.xml com.android.documentsui.xml com.android.future.usb.accessory.xml com.android.intentresolver.xml com.android.location.provider.xml com.android.media.remotedisplay.xml com.android.mediadrm.signer.xml com.android.networkstack.xml com.android.vending.xml com.google.android.gms.xml com.google.android.maps.xml com.google.android.media.effects.xml javax.obex.xml org.apache.http.legacy.xml platform.xml privapp-permissions-google-product.xml privapp-permissions-google.xml privapp-permissions-platform.xml privapp_allowlist_com.android.adservices.api.xml privapp_allowlist_com.android.providers.media.module.xml split-permissions-google.xml vendor.software.display.xml ###BACKLIGHT
+###SND
+seq timer ###POWER
+ac battery usb ###LEDS
+green-led mmc0:: red-led ###DRI
+card0 card1 renderD128 renderD129 ###GETPROP_RELEASE
+14
+###GETPROP_FP
+samsung/m32xx/m32:12/SP1A.210812.016/M325FVXXU4BVI2:user/release-keys
+###GETPROP_GPU
+Adreno (TM) 618
+###GETPROP_ROCHIP
+mt6769t
+###GETPROP_VSIM
+75
+###GETPROP_VSIM_SAMPLE
+[persist.radio.vsim.dbg.imei]: [***REMOVED***]
+###PM_TEST
+PackageName:com.android.internal.systemui.navbar.gestural_extra_wide_back
+PackageName:com.ps.app.market
+PackageName:com.android.inputdevices
+###DUMPSYS_TEST
+Build configuration: [sf PRESENT_TIME_OFFSET=0 FORCE_HWC_FOR_RBG_TO_YUV=0 MAX_VIRT_DISPLAY_DIM=0 RUNNING_WITHOUT_SYNC_FRAMEWORK=0 NUM_FRAMEBUFFER_SURFACE_BUFFERS=3]
+
+Display identification data:
+###SETTINGS_TEST
+Redmi K30
+###SVC_TEST
+Found 255 services:
+0	DockObserver: []
+###WM_TEST
+Physical size: 720x1280
+Override size: 1080x1920
+###END

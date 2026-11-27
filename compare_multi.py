@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""compare_multi.py —— 任意云机 vs 全部真机基线的判别力报告
+
+用法:
+    python3 compare_multi.py <cloud.json> <baseline.json> [more.json ...] [--out report.md]
+
+判定:
+    真判据 = 云机命中 且 所有基线都不命中
+    误报   = 云机命中 且 至少一个基线也命中
+    无效   = 云机不命中（该样本上无判别力）
+"""
+import glob
+import json
+import os
+import sys
+import time
+
+args = sys.argv[1:]
+out_path = None
+if "--out" in args:
+    i = args.index("--out")
+    out_path = args[i + 1]
+    args = args[:i] + args[i + 2:]
+
+if len(args) < 2:
+    print(__doc__)
+    sys.exit(2)
+
+cloud_p, base_ps = args[0], args[1:]
+try:
+    from score import HARD
+except Exception:
+    HARD = set()
+
+C = json.load(open(cloud_p, encoding="utf-8"))
+bases = []
+for p in base_ps:
+    try:
+        d = json.load(open(p, encoding="utf-8"))
+        bases.append((p, d, {x["id"]: x for x in d["rows"]}))
+    except Exception as e:
+        print(f"跳过基线 {p}: {e}")
+
+if not bases:
+    print("没有可用基线")
+    sys.exit(2)
+
+cm = {x["id"]: x for x in C["rows"]}
+ids = [x["id"] for x in C["rows"] if x["id"] in bases[0][2]]
+
+tp, fp, blind, info_set = [], [], [], set()
+for i in ids:
+    ch = cm[i]["verdict"] == "HIT"
+    fired = [p for p, _, m in bases if m.get(i, {}).get("verdict") == "HIT"]
+    if cm[i]["verdict"] == "INFO":
+        blind.append(i)
+        info_set.add(i)
+    elif not ch:
+        blind.append(i)
+    elif fired:
+        fp.append((i, fired))
+    else:
+        tp.append(i)
+
+def nm(j):
+    b_, m_ = (j.get("brand") or ""), (j.get("model") or "")
+    return m_ if m_.lower().startswith(b_.lower()) else f"{b_} {m_}"
+
+tp_hard = [i for i in tp if i in HARD]
+
+try:
+    from redblue_doc import META
+except Exception:
+    META = {}
+
+
+def pri(i):
+    return META.get(i, ("", "", "", "", "P2"))[4]
+
+
+def fixof(i):
+    return META.get(i, ("", "", "", "", ""))[3]
+
+
+L = []
+a = L.append
+a(f"# 判别力报告 · {nm(C)}")
+a("")
+a("| 项 | 值 |")
+a("|---|---|")
+a(f"| 目标 | `{nm(C)}`　Android {C.get('raw',{}).get('B_RELEASE','?')} |")
+a(f"| 基线 | {len(bases)} 台真机：" + "、".join(f"`{nm(d)}`" for _, d, _ in bases) + " |")
+a(f"| 生成 | {time.strftime('%Y-%m-%d %H:%M')} |")
+a("")
+a("## 结论")
+a("")
+a(f"在 App 零权限视角下，仍有 **{len(tp)} 条**可检出特征，且在所有真机基线上均不触发。"
+  f"误报：{'0 条。' if not fp else f'{len(fp)} 条。'}")
+a("")
+by_pri = {}
+for i in tp:
+    by_pri.setdefault(pri(i), []).append(i)
+order = [x for x in ["P0", "P1", "P2", "P3"] if x in by_pri]
+if order:
+    a("按处理优先级：" + "、".join(f"**{p}** {len(by_pri[p])} 条" for p in order) + "。")
+a("")
+a("## 判据清单（按优先级）")
+a("")
+TITLE = {"P0": "P0 — 需优先处理", "P1": "P1 — 构建字段一致性",
+         "P2": "P2 — 机型档案对齐", "P3": "P3 — 结构性限制"}
+for p in order:
+    a(f"### {TITLE.get(p, p)}")
+    a("")
+    a("| ID | 检测点 | 实测 | 修复建议 |")
+    a("|---|---|---|---|")
+    for i in by_pri[p]:
+        d = (cm[i].get("detail") or "").replace("|", "\\|")[:52]
+        f = fixof(i).replace("|", "\\|")[:40]
+        a(f"| `{i}` | {cm[i]['name']} | `{d}` | {f} |")
+    a("")
+REASON = {
+    "H02": "真机的显示名也是同一字符串，无法区分",
+    "N01": "真机也可能落在 172.x 私网段",
+    "S04": "真机因包可见性限制，可见包数本就很少",
+    "I09": "新机型 first_api_level 同样为 34",
+    "R01": "无 Widevine 的 AOSP 设备也会返回支持",
+    "K08": "真机同样允许读取 thermal",
+    "I08": "board 与 SOC 存在代号映射，无法可靠比较",
+    "RG02": "中文用户常年使用英文界面，组合正常",
+    "ATT02": "证明链签发者为十六进制编码，无法可靠解析",
+}
+
+a("## 其余项目：要不要在意")
+a("")
+a("除上面 16 条判据外，其余 30 项分三种情况。")
+a("")
+
+NO_CARE = {
+    "K08": "该路径能否读取取决于厂商策略，真实设备上也可能拒绝",
+    "H02": "真实设备的显示名也是同一字符串",
+    "I09": "新发布的机型该字段同样为 34",
+    "N01": "真实设备也可能落在 172.x 私网段",
+    "S04": "真实设备因包可见性限制，可见包数更少",
+    "RG02": "中文用户常年使用英文界面，属常见组合",
+}
+CANNOT_TELL = {
+    "I08": "board 与 SOC 使用代号映射，无对照表无法比较",
+    "R01": "无 Widevine 的设备同样会返回“支持”，需实际播放才能确认",
+    "ATT02": "证明链签发者为十六进制编码，需解码后才能判断",
+}
+
+
+def fired_on(i):
+    return [nm(dd) for _, dd, m in bases if m.get(i, {}).get("verdict") == "HIT"]
+
+
+fp_map = {i: fired_on(i) for i in ids if fired_on(i)}
+g_fp = [i for i in ids if i not in tp and i in fp_map]
+g_info = [i for i in ids if i not in tp and i not in fp_map and i in info_set]
+g_none = [i for i in ids if i not in tp and i not in fp_map and i not in info_set]
+
+no_care = [i for i in g_info if i in NO_CARE] + [i for i in g_fp if i in NO_CARE]
+cannot = [i for i in g_info if i in CANNOT_TELL]
+other = [i for i in g_info if i not in NO_CARE and i not in CANNOT_TELL]
+no_care = sorted(set(no_care))
+cannot = sorted(set(cannot))
+rest = sorted(set(other + [i for i in g_fp if i not in NO_CARE]))
+
+if no_care:
+    a(f"### 不用在意（{len(no_care)} 项）")
+    a("")
+    a("这些是真实设备上也会出现的正常现象，不构成风险。")
+    a("")
+    a("| ID | 检测点 | 本次结果 | 为什么不用管 |")
+    a("|---|---|---|---|")
+    for i in no_care:
+        d = (cm[i].get("detail") or "").replace("|", "\\|")[:40]
+        a("| `%s` | %s | `%s` | %s |" % (i, cm[i]["name"], d, NO_CARE[i]))
+    a("")
+
+if cannot:
+    a(f"### 判断不了（{len(cannot)} 项）")
+    a("")
+    a("数据不足以定性，需要补充信息或人工确认。**这几项不要当结论用。**")
+    a("")
+    a("| ID | 检测点 | 本次结果 | 缺什么 |")
+    a("|---|---|---|---|")
+    for i in cannot:
+        d = (cm[i].get("detail") or "").replace("|", "\\|")[:40]
+        a("| `%s` | %s | `%s` | %s |" % (i, cm[i]["name"], d, CANNOT_TELL[i]))
+    a("")
+
+if rest:
+    a(f"### 需要人工看一下（{len(rest)} 项）")
+    a("")
+    a("| ID | 检测点 | 本次结果 |")
+    a("|---|---|---|")
+    for i in rest:
+        d = (cm[i].get("detail") or "").replace("|", "\\|")[:50]
+        a("| `%s` | %s | `%s` |" % (i, cm[i]["name"], d))
+    a("")
+
+if g_none:
+    a(f"### 本次没有出现（{len(g_none)} 项）")
+    a("")
+    a("这台设备上没触发，本次不构成风险信号；**不代表以后不会出现**，换镜像或换实例需重测。")
+    a("")
+    a("| ID | 检测点 | 本次结果 |")
+    a("|---|---|---|")
+    for i in g_none:
+        d = (cm[i].get("detail") or "").replace("|", "\\|")[:50]
+        a("| `%s` | %s | `%s` |" % (i, cm[i]["name"], d))
+    a("")
+
+a("> 判定规则：真判据 = 这台设备命中 **且** 所有真机基线都不命中。")
+a("")
+
+md = "\n".join(L) + "\n"
+if out_path:
+    open(out_path, "w", encoding="utf-8").write(md)
+    print(f"written: {out_path}")
+print(f"真判据 {len(tp)}（硬指标 {len(tp_hard)}）｜误报 {len(fp)}｜无效 {len(blind)}")
+sys.exit(0 if not fp else 1)

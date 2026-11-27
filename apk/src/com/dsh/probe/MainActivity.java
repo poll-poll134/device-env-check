@@ -1,0 +1,1241 @@
+package com.dsh.probe;
+
+import android.app.Activity;
+import android.bluetooth.BluetoothAdapter;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorManager;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraCaptureSession;
+import android.hardware.camera2.CameraDevice;
+import android.hardware.camera2.CameraManager;
+import android.hardware.camera2.CaptureRequest;
+import android.hardware.display.DisplayManager;
+import android.location.Location;
+import android.location.LocationManager;
+import android.media.ImageReader;
+import android.media.MediaDrm;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.wifi.WifiManager;
+import android.opengl.EGL14;
+import android.opengl.EGLConfig;
+import android.opengl.EGLContext;
+import android.opengl.EGLDisplay;
+import android.opengl.EGLSurface;
+import android.opengl.GLES20;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+
+import java.security.KeyPairGenerator;
+import java.security.KeyStore;
+import java.security.cert.Certificate;
+import java.security.cert.X509Certificate;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.telephony.TelephonyManager;
+import android.util.Log;
+import android.view.Display;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.net.NetworkInterface;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+public class MainActivity extends Activity {
+
+    private static final String TAG = "DSHPROBE";
+    private final StringBuilder out = new StringBuilder(16384);
+    private final Object lock = new Object();
+    private static String propCache;
+
+    private interface Get { String get() throws Throwable; }
+
+    private void kv(String k, String v) {
+        synchronized (lock) {
+            out.append(k).append('=').append(v == null ? "null" : v.replace('\n', ' ')).append('\n');
+        }
+    }
+
+    private void safe(String k, Get g) {
+        try {
+            String v = g.get();
+            kv(k, v);
+        } catch (Throwable t) {
+            kv(k, "ERR:" + t.getClass().getSimpleName() + ":" + trim(t.getMessage()));
+        }
+    }
+
+    private static String trim(String s) {
+        if (s == null) return "";
+        s = s.replace('\n', ' ');
+        return s.length() > 140 ? s.substring(0, 140) : s;
+    }
+
+    private String readFile(String path) {
+        try (FileInputStream fis = new FileInputStream(path);
+             BufferedReader br = new BufferedReader(new InputStreamReader(fis))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            int n = 0;
+            while ((line = br.readLine()) != null && n++ < 400) {
+                sb.append(line).append('\n');
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName() + ":" + trim(t.getMessage());
+        }
+    }
+
+    private String readTrim(String path) {
+        String s = readFile(path);
+        if (s.startsWith("ERR:")) return s;
+        return s.replace("\u0000", "").trim();
+    }
+
+    private String ls(String path) {
+        try {
+            File d = new File(path);
+            String[] a = d.list();
+            if (a == null) return "ERR:null";
+            return String.valueOf(a.length) + "|" + String.join(" ", a);
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName();
+        }
+    }
+
+    private String count(String path) {
+        try {
+            String[] a = new File(path).list();
+            return a == null ? "ERR:null" : String.valueOf(a.length);
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName();
+        }
+    }
+
+    private String has(String path) {
+        try { return new File(path).exists() ? "YES" : "no"; }
+        catch (Throwable t) { return "ERR:" + t.getClass().getSimpleName(); }
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        sInst = this;
+        boolean auto = getIntent() != null && getIntent().getBooleanExtra("auto", false);
+        if (auto) {
+            beginProbe();
+        } else {
+            setContentView(Ui.idle(this, this::beginProbe));
+        }
+    }
+
+    private void run() {
+        // ---------------- 0. 上下文 ----------------
+        kv("PROBE_UID", String.valueOf(android.os.Process.myUid()));
+        kv("PROBE_PID", String.valueOf(android.os.Process.myPid()));
+        safe("PROBE_SELINUX", () -> readTrim("/proc/self/attr/current"));
+
+        // ---------------- 1. Build 身份 ----------------
+        safe("B_MANUFACTURER", () -> Build.MANUFACTURER);
+        safe("B_BRAND", () -> Build.BRAND);
+        safe("B_MODEL", () -> Build.MODEL);
+        safe("B_DEVICE", () -> Build.DEVICE);
+        safe("B_PRODUCT", () -> Build.PRODUCT);
+        safe("B_BOARD", () -> Build.BOARD);
+        safe("B_HARDWARE", () -> Build.HARDWARE);
+        safe("B_FINGERPRINT", () -> Build.FINGERPRINT);
+        safe("B_ID", () -> Build.ID);
+        safe("B_DISPLAY", () -> Build.DISPLAY);
+        safe("B_TAGS", () -> Build.TAGS);
+        safe("B_TYPE", () -> Build.TYPE);
+        safe("B_HOST", () -> Build.HOST);
+        safe("B_USER", () -> Build.USER);
+        safe("B_RELEASE", () -> Build.VERSION.RELEASE);
+        safe("B_SDK", () -> String.valueOf(Build.VERSION.SDK_INT));
+        safe("B_CODENAME", () -> Build.VERSION.CODENAME);
+        safe("B_SECPATCH", () -> Build.VERSION.SECURITY_PATCH);
+        safe("B_INCREMENTAL", () -> Build.VERSION.INCREMENTAL);
+        safe("B_ABIS", () -> String.join(",", Build.SUPPORTED_ABIS));
+        safe("B_SERIAL", () -> Build.SERIAL);
+        safe("B_SOC_MANUFACTURER", () -> Build.SOC_MANUFACTURER);
+        safe("B_SOC_MODEL", () -> Build.SOC_MODEL);
+        safe("B_FP_SELF_CONSISTENT",
+                () -> Build.FINGERPRINT.contains(":" + Build.VERSION.RELEASE + "/") ? "OK" : "MISMATCH");
+
+        // ---------------- 2. 文件 / procfs（本项最关键） ----------------
+        safe("F_MOUNTS_LXC_COUNT", () -> {
+            String m = readFile("/proc/self/mounts");
+            int c = 0;
+            for (String l : m.split("\n")) if (l.contains("lxcfs")) c++;
+            return String.valueOf(c);
+        });
+        safe("F_MOUNTS_LXC_SAMPLE", () -> {
+            String m = readFile("/proc/self/mounts");
+            for (String l : m.split("\n")) if (l.contains("lxcfs")) return l;
+            return "none";
+        });
+        safe("F_MOUNTS_TOTAL", () -> String.valueOf(readFile("/proc/self/mounts").split("\n").length));
+        safe("F_PROC_VERSION", () -> readTrim("/proc/version"));
+        safe("F_OSRELEASE", () -> readTrim("/proc/sys/kernel/osrelease"));
+        safe("F_HOSTNAME", () -> readTrim("/proc/sys/kernel/hostname"));
+        safe("F_DT_MODEL", () -> readTrim("/proc/device-tree/model"));
+        safe("F_DT_COMPAT", () -> readTrim("/proc/device-tree/compatible"));
+        safe("F_CMDLINE", () -> readTrim("/proc/cmdline"));
+        safe("F_CGROUP_HEAD", () -> {
+            String s = readTrim("/proc/self/cgroup");
+            String[] l = s.split("\n");
+            return l.length > 0 ? l[0] : s;
+        });
+        safe("F_CGROUP_SYSTEMD", () -> readFile("/proc/self/cgroup").contains("systemd") ? "YES" : "no");
+        safe("F_INPUT_RK805", () -> {
+            String s = readFile("/proc/bus/input/devices");
+            int c = 0;
+            for (String l : s.split("\n")) if (l.contains("rk805")) c++;
+            return String.valueOf(c);
+        });
+        safe("F_INPUT_READ", () -> {
+            String s = readFile("/proc/bus/input/devices");
+            return s.length() > 120 ? s.substring(0, 120) : s;
+        });
+        safe("F_INPUT_NAMES", () -> {
+            String s = readFile("/proc/bus/input/devices");
+            StringBuilder sb = new StringBuilder();
+            for (String l : s.split("\n")) if (l.startsWith("N: Name=")) sb.append(l.substring(8).trim()).append(" | ");
+            return sb.toString();
+        });
+        safe("F_CPU_PARTS", () -> {
+            String s = readFile("/proc/cpuinfo");
+            StringBuilder sb = new StringBuilder();
+            for (String l : s.split("\n"))
+                if (l.startsWith("CPU part")) sb.append(l.replaceAll(".*:", "").trim()).append(',');
+            return sb.length() > 0 ? sb.toString() : "none";
+        });
+        safe("F_CPU_CORES", () -> {
+            String s = readFile("/proc/cpuinfo");
+            int c = 0;
+            for (String l : s.split("\n")) if (l.startsWith("processor")) c++;
+            return String.valueOf(c);
+        });
+        safe("F_THERMAL_TYPE", () -> readTrim("/sys/class/thermal/thermal_zone0/type"));
+        safe("F_THERMAL_TEMP", () -> readTrim("/sys/class/thermal/thermal_zone0/temp"));
+        safe("F_DEV_COUNT", () -> count("/dev"));
+        safe("F_DEV_BOARD_NODES", () -> {
+            String[] a = new File("/dev").list();
+            if (a == null) return "ERR:null";
+            StringBuilder sb = new StringBuilder();
+            for (String n : a)
+                if (n.equals("mpp_service") || n.equals("rga") || n.equals("tee0")
+                        || n.equals("mma8452_daemon") || n.equals("gyrosensor")
+                        || n.equals("compass") || n.equals("humidity") || n.equals("pressure")
+                        || n.equals("psensor") || n.equals("lightsensor") || n.equals("temperature")
+                        || n.equals("step"))
+                    sb.append(n).append(' ');
+            return sb.length() == 0 ? "none" : sb.toString();
+        });
+        safe("F_DEV_LOOP_COUNT", () -> {
+            String[] a = new File("/dev").list();
+            if (a == null) return "ERR:null";
+            int c = 0;
+            for (String n : a) if (n.startsWith("loop")) c++;
+            return String.valueOf(c);
+        });
+        safe("F_DEV_MMCBLK_COUNT", () -> {
+            String[] a = new File("/dev").list();
+            if (a == null) return "ERR:null";
+            int c = 0;
+            for (String n : a) if (n.startsWith("mmcblk")) c++;
+            return String.valueOf(c);
+        });
+        safe("F_SU_SYSTEM_XBIN", () -> has("/system/xbin/su"));
+        safe("F_SU_SYSTEM_BIN", () -> has("/system/bin/su"));
+        safe("F_SU_SBIN", () -> has("/sbin/su"));
+        safe("F_SU_SUPERUSER", () -> has("/system/app/Superuser.apk"));
+        safe("F_PRIVAPP_COUNT", () -> count("/system/priv-app"));
+        safe("F_PRIVAPP_LAUNCHER", () -> {
+            String[] a = new File("/system/priv-app").list();
+            if (a == null) return "ERR:null";
+            StringBuilder sb = new StringBuilder();
+            for (String n : a) if (n.toLowerCase().contains("launcher")) sb.append(n).append(' ');
+            return sb.length() == 0 ? "none" : sb.toString();
+        });
+        safe("F_PERMS_NIKGAPPS", () -> {
+            String[] a = new File("/system/etc/permissions").list();
+            if (a == null) return "ERR:null";
+            int c = 0;
+            for (String n : a) if (n.toLowerCase().contains("nikgapps")) c++;
+            return String.valueOf(c);
+        });
+        safe("F_PROC_UPTIME", () -> readTrim("/proc/uptime").split(" ")[0]);
+        safe("F_BTIME", () -> {
+            String s = readFile("/proc/stat");
+            for (String l : s.split("\n")) if (l.startsWith("btime")) return l.split(" ")[1];
+            return "none";
+        });
+        safe("F_MEMTOTAL_KB", () -> {
+            String s = readFile("/proc/meminfo");
+            for (String l : s.split("\n")) if (l.startsWith("MemTotal")) return l.replaceAll("[^0-9]", "");
+            return "none";
+        });
+
+        // ---------------- 3. 时钟 ----------------
+        safe("T_ELAPSED_MS", () -> String.valueOf(SystemClock.elapsedRealtime()));
+        safe("T_WALL_MS", () -> String.valueOf(System.currentTimeMillis()));
+        safe("T_UPTIME_MS", () -> String.valueOf(SystemClock.uptimeMillis()));
+        safe("T_UPTIME_VS_PROC", () -> {
+            String u = readTrim("/proc/uptime").split(" ")[0];
+            double proc = Double.parseDouble(u);
+            double el = SystemClock.elapsedRealtime() / 1000.0;
+            return String.format("proc=%.0f elapsed=%.0f diff=%.0f", proc, el, proc - el);
+        });
+
+        // ---------------- 4. Settings ----------------
+        safe("S_DEVICE_NAME", () -> Settings.Global.getString(getContentResolver(), Settings.Global.DEVICE_NAME));
+        safe("S_ANDROID_ID", () -> Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID));
+        safe("S_BT_ADDRESS", () -> Settings.Secure.getString(getContentResolver(), "bluetooth_address"));
+        safe("S_BT_NAME", () -> Settings.Secure.getString(getContentResolver(), "bluetooth_name"));
+        safe("S_WIFI_ON", () -> String.valueOf(Settings.Global.getInt(getContentResolver(), Settings.Global.WIFI_ON, -1)));
+        safe("S_BOOT_COUNT", () -> String.valueOf(Settings.Global.getInt(getContentResolver(), "boot_count", -1)));
+        safe("S_TIMEZONE", () -> Settings.Global.getString(getContentResolver(), "time_zone"));
+
+        // ---------------- 5. PackageManager ----------------
+        safe("P_PKG_COUNT", () -> String.valueOf(getPackageManager().getInstalledPackages(0).size()));
+        safe("P_HAS_CLOUDPHONE", () -> {
+            for (android.content.pm.PackageInfo pi : getPackageManager().getInstalledPackages(0))
+                if (pi.packageName.contains("cloudphone")) return "YES:" + pi.packageName;
+            return "no";
+        });
+        safe("P_HAS_VENDING", () -> String.valueOf(getPackageManager().getInstalledPackages(0).stream()
+                .anyMatch(p -> p.packageName.equals("com.android.vending"))));
+        StringBuilder feat = new StringBuilder();
+        for (String f : new String[]{
+                "android.hardware.touchscreen", "android.hardware.touchscreen.multitouch",
+                "android.hardware.telephony", "android.hardware.sensor.accelerometer",
+                "android.hardware.sensor.gyroscope", "android.hardware.sensor.compass",
+                "android.hardware.location.gps", "android.hardware.camera",
+                "android.hardware.camera.autofocus", "android.hardware.camera.flash",
+                "android.hardware.nfc", "android.hardware.fingerprint",
+                "android.hardware.vibrator", "android.hardware.bluetooth",
+                "android.hardware.wifi", "android.hardware.faketouch",
+                "rockchip.software.display"}) {
+            feat.append(f.replace("android.hardware.", "")).append('=')
+                .append(getPackageManager().hasSystemFeature(f)).append(' ');
+        }
+        kv("P_FEATURES", feat.toString());
+        safe("P_FEATURE_COUNT", () -> {
+            android.content.pm.FeatureInfo[] fi = getPackageManager().getSystemAvailableFeatures();
+            return String.valueOf(fi == null ? -1 : fi.length);
+        });
+
+        // ---------------- 6. 传感器 ----------------
+        safe("SEN_COUNT", () -> {
+            SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+            return String.valueOf(sm.getSensorList(Sensor.TYPE_ALL).size());
+        });
+        safe("SEN_LIST", () -> {
+            SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+            StringBuilder sb = new StringBuilder();
+            int n = 0;
+            for (Sensor s : sm.getSensorList(Sensor.TYPE_ALL)) {
+                if (n++ >= 8) break;
+                sb.append(s.getType()).append('/').append(s.getName()).append('@').append(s.getVendor()).append(" | ");
+            }
+            return sb.toString();
+        });
+        safe("SEN_AOSP_STUB", () -> {
+            SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+            for (Sensor s : sm.getSensorList(Sensor.TYPE_ALL))
+                if (s.getVendor() != null && s.getVendor().contains("Open Source Project")) return "YES";
+            return "no";
+        });
+
+        // ---------------- 7. 相机 ----------------
+        safe("CAM_COUNT", () -> {
+            CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+            return String.valueOf(cm.getCameraIdList().length);
+        });
+        safe("CAM_IDS", () -> {
+            CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+            StringBuilder sb = new StringBuilder();
+            for (String id : cm.getCameraIdList()) {
+                CameraCharacteristics c = cm.getCameraCharacteristics(id);
+                Integer face = c.get(CameraCharacteristics.LENS_FACING);
+                Boolean flash = c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                android.util.Size sz = c.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE);
+                float[] fl = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS);
+                sb.append(id).append(":face=").append(face).append(",flash=").append(flash)
+                        .append(",px=").append(sz).append(",fl=").append(fl == null ? "null" : fl[0]).append(' ');
+            }
+            return sb.toString();
+        });
+
+        // ---------------- 8. 显示 ----------------
+        safe("D_NAME", () -> {
+            DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+            Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            return d == null ? "null" : d.getName();
+        });
+        safe("D_MODE", () -> {
+            DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+            Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            Display.Mode m = d.getMode();
+            return m.getPhysicalWidth() + "x" + m.getPhysicalHeight() + "@" + m.getRefreshRate();
+        });
+        safe("D_MODES", () -> {
+            DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+            Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            StringBuilder sb = new StringBuilder();
+            for (Display.Mode m : d.getSupportedModes())
+                sb.append(m.getPhysicalWidth()).append('x').append(m.getPhysicalHeight())
+                        .append('@').append(m.getRefreshRate()).append(' ');
+            return sb.toString();
+        });
+        safe("D_SIZE", () -> {
+            DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+            Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+            d.getRealMetrics(m);
+            return m.widthPixels + "x" + m.heightPixels + " dpi=" + m.densityDpi;
+        });
+        safe("D_HDR", () -> {
+            DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+            Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            int[] t = d.getHdrCapabilities().getSupportedHdrTypes();
+            return String.valueOf(t.length);
+        });
+        safe("D_IDENTIFICATION", () -> {
+            DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+            Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            return d.getDeviceProductInfo() == null ? "null" : String.valueOf(d.getDeviceProductInfo());
+        });
+
+        // ---------------- 9. 网络 ----------------
+        safe("N_WIFI_ENABLED", () -> {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            return String.valueOf(wm.isWifiEnabled());
+        });
+        safe("N_CONN_TRANSPORTS", () -> {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network n = cm.getActiveNetwork();
+            if (n == null) return "no-active-network";
+            NetworkCapabilities c = cm.getNetworkCapabilities(n);
+            if (c == null) return "no-caps";
+            StringBuilder sb = new StringBuilder();
+            if (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) sb.append("WIFI,");
+            if (c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) sb.append("CELLULAR,");
+            if (c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) sb.append("ETHERNET,");
+            if (c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) sb.append("VPN,");
+            return sb.length() == 0 ? "none" : sb.toString();
+        });
+        safe("N_LINK_ADDR", () -> {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network n = cm.getActiveNetwork();
+            if (n == null) return "no-network";
+            android.net.LinkProperties lp = cm.getLinkProperties(n);
+            if (lp == null) return "no-linkprops";
+            StringBuilder sb = new StringBuilder();
+            for (android.net.LinkAddress la : lp.getLinkAddresses()) sb.append(la).append(' ');
+            sb.append("iface=").append(lp.getInterfaceName());
+            return sb.toString();
+        });
+        safe("N_IFACES", () -> {
+            StringBuilder sb = new StringBuilder();
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                sb.append(ni.getName());
+                byte[] hw = ni.getHardwareAddress();
+                if (hw != null && hw.length == 6) {
+                    sb.append('=').append(String.format("%02x:%02x:%02x:%02x:%02x:%02x",
+                            hw[0], hw[1], hw[2], hw[3], hw[4], hw[5]));
+                }
+                sb.append(' ');
+            }
+            return sb.toString();
+        });
+
+        // ---------------- 10. 蓝牙 ----------------
+        safe("BT_ADDRESS_API", () -> {
+            BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
+            return a == null ? "null-adapter" : a.getAddress();
+        });
+        safe("BT_NAME_API", () -> {
+            BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
+            return a == null ? "null-adapter" : a.getName();
+        });
+
+        // ---------------- 11. 定位 ----------------
+        safe("L_PROVIDERS", () -> {
+            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            return String.join(",", lm.getProviders(true));
+        });
+        safe("L_GPS_LAST", () -> {
+            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            Location l = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if (l == null) return "null";
+            return String.format("%.6f,%.6f hAcc=%.1f alt=%.1f t=%d", l.getLatitude(), l.getLongitude(),
+                    l.getAccuracy(), l.getAltitude(), l.getTime());
+        });
+        safe("L_NET_LAST", () -> {
+            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            Location l = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            if (l == null) return "null";
+            return String.format("%.6f,%.6f hAcc=%.1f", l.getLatitude(), l.getLongitude(), l.getAccuracy());
+        });
+
+        // ---------------- 12. 电话 ----------------
+        safe("PH_PHONE_TYPE", () -> String.valueOf(((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getPhoneType()));
+        safe("PH_SIM_STATE", () -> String.valueOf(((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getSimState()));
+        safe("PH_OPERATOR", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getNetworkOperatorName());
+        safe("PH_NETWORK_TYPE", () -> String.valueOf(((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getNetworkType()));
+        safe("PH_IMEI", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getImei());
+        safe("PH_SUBSCRIBER_ID", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getSubscriberId());
+        safe("PH_LINE_NUMBER", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getLine1Number());
+
+        // ---------------- 13. GPU ----------------
+        safe("G_RENDERER", () -> {
+            EGLDisplay dpy = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
+            int[] ver = new int[2];
+            if (!EGL14.eglInitialize(dpy, ver, 0, ver, 1)) return "eglInitFail";
+            int[] cfgAttr = {
+                    EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+                    EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
+                    EGL14.EGL_RED_SIZE, 8, EGL14.EGL_NONE};
+            EGLConfig[] cfgs = new EGLConfig[1];
+            int[] n = new int[1];
+            if (!EGL14.eglChooseConfig(dpy, cfgAttr, 0, cfgs, 0, 1, n, 0) || n[0] == 0) return "noConfig";
+            int[] ctxAttr = {EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE};
+            EGLContext ctx = EGL14.eglCreateContext(dpy, cfgs[0], EGL14.EGL_NO_CONTEXT, ctxAttr, 0);
+            int[] pb = {EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE};
+            EGLSurface surf = EGL14.eglCreatePbufferSurface(dpy, cfgs[0], pb, 0);
+            if (!EGL14.eglMakeCurrent(dpy, surf, surf, ctx)) return "makeCurrentFail";
+            String r = GLES20.glGetString(GLES20.GL_RENDERER) + " | vendor="
+                    + GLES20.glGetString(GLES20.GL_VENDOR) + " | ver="
+                    + GLES20.glGetString(GLES20.GL_VERSION);
+            EGL14.eglMakeCurrent(dpy, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+            EGL14.eglTerminate(dpy);
+            return r;
+        });
+
+        // ---------------- 14. DRM ----------------
+        safe("R_WIDEVINE", () -> String.valueOf(MediaDrm.isCryptoSchemeSupported(
+                UUID.fromString("edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"))));
+        safe("R_CLEARKEY", () -> String.valueOf(MediaDrm.isCryptoSchemeSupported(
+                UUID.fromString("e2719d58-a985-b3c9-781a-b030af78d30e"))));
+        safe("R_WV_LEVEL", () -> {
+            MediaDrm md = null;
+            try {
+                md = new MediaDrm(UUID.fromString("edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"));
+                String vendor = "?", ver = "?", level = "?";
+                try { vendor = md.getPropertyString("vendor"); } catch (Throwable t) { vendor = "ERR"; }
+                try { ver = md.getPropertyString("version"); } catch (Throwable t) { ver = "ERR"; }
+                try { level = md.getPropertyString("securityLevel"); }
+                catch (Throwable t) { level = "ERR:" + t.getClass().getSimpleName(); }
+                byte[] sid = md.openSession();
+                md.closeSession(sid);
+                return "vendor=" + vendor + " ver=" + ver + " level=" + level + " session=OK";
+            } catch (Throwable t) {
+                return "ERR:" + t.getClass().getSimpleName() + ":" + trim(t.getMessage());
+            } finally {
+                if (md != null) { try { md.release(); } catch (Throwable ignored) {} }
+            }
+        });
+
+        // ---------------- 15. 执行能力 ----------------
+        safe("X_EXEC_GETPROP", () -> exec(new String[]{"/system/bin/getprop", "ro.build.version.release"}));
+        safe("X_EXEC_SU", () -> exec(new String[]{"/system/xbin/su", "-c", "id"}));
+        safe("X_EXEC_WHICH_SU", () -> exec(new String[]{"/system/bin/sh", "-c", "which su || echo NONE"}));
+
+        // ---------------- 15a. 原生 syscall 层（绕过 Java / libc） ----------------
+        safe("N_AVAILABLE", () -> String.valueOf(RawProbe.available()));
+        safe("N_PROC_VERSION", () -> oneLine(RawProbe.read("/proc/version")));
+        safe("N_DT_MODEL", () -> trimNul(RawProbe.read("/proc/device-tree/model")));
+        safe("N_DT_COMPAT", () -> trimNul(RawProbe.read("/proc/device-tree/compatible")));
+        safe("N_UNAME", () -> RawProbe.uname());
+        safe("N_MOUNTS_LXC", () -> countOcc(RawProbe.read("/proc/self/mounts"), "lxcfs"));
+        safe("N_CGROUP_SYSTEMD", () -> countOcc(RawProbe.read("/proc/self/cgroup"), "systemd"));
+        safe("N_CPU_PARTS", () -> cpuParts(RawProbe.read("/proc/cpuinfo")));
+        safe("N_THERMAL", () -> oneLine(RawProbe.read("/sys/class/thermal/thermal_zone0/type")));
+        safe("N_INPUT_RK805", () -> countOcc(RawProbe.read("/proc/bus/input/devices"), "rk805"));
+        safe("N_DEV_LIST", () -> RawProbe.list("/dev"));
+        safe("N_STAT_SU", () -> RawProbe.stat("/system/xbin/su"));
+        safe("N_STAT_SYSTEM", () -> RawProbe.stat("/system/build.prop"));
+
+        // 三路对拍：Java File / exec cat / 原生 svc
+        safe("X_TRI_VERSION", () -> {
+            String j = oneLine(readFile("/proc/version"));
+            String e = oneLine(exec(new String[]{"/system/bin/cat", "/proc/version"}));
+            String n = oneLine(RawProbe.read("/proc/version"));
+            return "java=" + head(j, 30) + " || exec=" + head(e, 30) + " || native=" + head(n, 30);
+        });
+        safe("X_TRI_MOUNTS", () -> {
+            String j = countOcc(readFile("/proc/self/mounts"), "lxcfs");
+            String e = countOcc(exec(new String[]{"/system/bin/grep", "-c", "lxcfs", "/proc/self/mounts"}), "lxcfs");
+            String n = countOcc(RawProbe.read("/proc/self/mounts"), "lxcfs");
+            return "java=" + j + " || native=" + n;
+        });
+
+        // ---------------- 15b. 通过 getprop 读系统属性（App 可用） ----------------
+        safe("X_GETPROP_OK", () -> {
+            String all = propDump();
+            if (all == null || all.isEmpty()) return "EMPTY";
+            String[] keys = {
+                "ro.product.ota.host", "ro.odm.build.id", "ro.product.first_api_level",
+                "gsm.version.ril-impl", "dalvik.vm.isa.arm.variant", "persist.gpu.renderer",
+                "persist.sys.fake_sensor", "ro.board.platform", "ro.hardware",
+                "persist.radio.vsim.dbg.imei", "persist.radio.vsim.dbg.imsi",
+                "persist.radio.vsim.dbg.iccid", "persist.radio.vsim.msisdn",
+                "persist.sys.display.width", "persist.sys.display.height",
+                "persist.sys.display.dpi", "persist.vendor.resolution.main",
+                "ro.build.version.security_patch", "ro.build.date"
+            };
+            for (String k : keys) kv("G_" + k.replace('.', '_'), prop(all, k));
+            int vsim = 0;
+            for (String l : all.split("\n")) if (l.contains("persist.radio.vsim")) vsim++;
+            kv("G_VSIM_PROP_COUNT", String.valueOf(vsim));
+            return String.valueOf(all.split("\n").length);
+        });
+
+        // ---------------- 15z. 相机连拍取帧 ----------------
+        safe("CAM_FRAMES", MainActivity::cameraFrames);
+
+        // ---------------- 16. 机制自省（本轮新增） ----------------
+        safe("M_STATUS_SECCOMP", () -> {
+            String str = readFile("/proc/self/status");
+            if (str.startsWith("ERR:")) return str;
+            for (String l : str.split("\n")) if (l.startsWith("Seccomp")) return l.trim();
+            return "absent";
+        });
+        safe("M_SELF_CMDLINE", () -> oneLine(readFile("/proc/self/cmdline")));
+        safe("M_MAPS_LINES", () -> {
+            String str = readFile("/proc/self/maps");
+            return str.startsWith("ERR:") ? str : String.valueOf(str.split("\n").length);
+        });
+        safe("M_MAPS_SUSPECT", () -> {
+            String str = readFile("/proc/self/maps");
+            if (str.startsWith("ERR:")) return str;
+            StringBuilder sb = new StringBuilder();
+            for (String l : str.split("\n")) {
+                String low = l.toLowerCase();
+                if (low.contains("hook") || low.contains("shim") || low.contains("inject")
+                        || low.contains("xposed") || low.contains("frida") || low.contains("substrate")
+                        || low.contains("sandhook") || low.contains("dobby") || low.contains("whale")) {
+                    int i = l.lastIndexOf(' ');
+                    sb.append(l.substring(i + 1)).append(' ');
+                }
+            }
+            return sb.length() == 0 ? "none" : sb.toString();
+        });
+        safe("M_WLAN_MAC_SYSFS", () -> readTrim("/sys/class/net/wlan0/address"));
+        safe("M_BAT_CYCLE", () -> readTrim("/sys/class/power_supply/battery/cycle_count"));
+        safe("M_BAT_HEALTH", () -> readTrim("/sys/class/power_supply/battery/health"));
+        safe("M_BAT_CAPACITY", () -> readTrim("/sys/class/power_supply/battery/capacity"));
+        safe("M_VENDOR_PROP", () -> {
+            String str = readFile("/vendor/build.prop");
+            return str.startsWith("ERR:") ? str : head(oneLine(str), 90);
+        });
+        safe("M_SVC_COUNT", () -> {
+            Object arr = Class.forName("android.os.ServiceManager").getMethod("listServices").invoke(null);
+            return String.valueOf(java.lang.reflect.Array.getLength(arr));
+        });
+        safe("M_SVC_ALL", () -> {
+            Object arr = Class.forName("android.os.ServiceManager").getMethod("listServices").invoke(null);
+            int n = java.lang.reflect.Array.getLength(arr);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < n; i++) {
+                sb.append(String.valueOf(java.lang.reflect.Array.get(arr, i)));
+                if (i < n - 1) sb.append(',');
+            }
+            return sb.toString();
+        });
+        safe("M_SVC_SUSPECT", () -> {
+            Object arr = Class.forName("android.os.ServiceManager").getMethod("listServices").invoke(null);
+            int n = java.lang.reflect.Array.getLength(arr);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < n; i++) {
+                String nm = String.valueOf(java.lang.reflect.Array.get(arr, i)).toLowerCase();
+                if (nm.contains("vsim") || nm.contains("gfx") || nm.contains("mp_")
+                        || nm.contains("vcluster") || nm.contains("cloud")) sb.append(nm).append(' ');
+            }
+            return sb.length() == 0 ? "none" : sb.toString();
+        });
+
+        // ---------------- 16b. 行为层：传感器噪声 ----------------
+        safe("M_SENSOR_NOISE", MainActivity::sensorNoise);
+
+        kv("_PHASE", "region");
+        // ---------------- 16c. 区域一致性 ----------------
+        safe("RG_SIM_COUNTRY", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getSimCountryIso());
+        safe("RG_NET_COUNTRY", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getNetworkCountryIso());
+        safe("RG_LOCALE", () -> java.util.Locale.getDefault().toString());
+        safe("RG_LOCALE_COUNTRY", () -> java.util.Locale.getDefault().getCountry());
+        safe("RG_TZ", () -> java.util.TimeZone.getDefault().getID());
+        safe("RG_TZ_OFFSET_H", () -> String.valueOf(java.util.TimeZone.getDefault().getRawOffset() / 3600000));
+
+        kv("_PHASE", "attestation");
+        // ---------------- 16d. 设备证明 ----------------
+        safe("ATT_RESULT", () -> attestationTimed(2000));
+
+        kv("_PHASE", "sysintegrity");
+        // ---------------- 16e. 系统完整性 ----------------
+        safe("SI_TAGS", () -> Build.TAGS);
+        safe("SI_DEBUGGABLE", () -> String.valueOf((current().getApplicationInfo().flags
+                & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0));
+        safe("SI_FRIDA_27042", () -> portOpen(27042));
+        safe("SI_FRIDA_27043", () -> portOpen(27043));
+        safe("SI_HOOK_PKGS", () -> {
+            StringBuilder sb = new StringBuilder();
+            for (android.content.pm.PackageInfo pi : current().getPackageManager().getInstalledPackages(0)) {
+                String n = pi.packageName.toLowerCase();
+                if (n.contains("xposed") || n.contains("frida") || n.contains("substrate")
+                        || n.contains("magisk") || n.contains("lsposed") || n.contains("virtualxposed")) {
+                    sb.append(pi.packageName).append(' ');
+                }
+            }
+            return sb.length() == 0 ? "none" : sb.toString();
+        });
+        safe("SI_EMU_PROPS", () -> {
+            String p = propDump();
+            if (p.contains("[ro.kernel.qemu]: [1]")) return "YES:kernel.qemu";
+            if (p.contains("[ro.hardware]: [goldfish]") || p.contains("[ro.hardware]: [ranchu]")) return "YES:hardware";
+            if (p.matches("(?s).*\\[ro\\.build\\.characteristics\\]: \\[[^\\]]*emulator.*")) return "YES:characteristics";
+            if (p.contains("[init.svc.qemud]: [running]")) return "YES:qemud";
+            if (p.contains("[ro.boot.qemu]: [1]")) return "YES:boot.qemu";
+            return "no";
+        });
+
+        // ---------------- 16f. 设备指纹（仅采集，不评分） ----------------
+        safe("FP_UA", () -> android.webkit.WebSettings.getDefaultUserAgent(current()));
+        safe("FP_WEBVIEW", () -> {
+            android.content.pm.PackageInfo pi = android.webkit.WebView.getCurrentWebViewPackage();
+            return pi == null ? "null" : pi.packageName + "@" + pi.versionName;
+        });
+        safe("FP_CODECS", () -> {
+            android.media.MediaCodecInfo[] infos =
+                    new android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS).getCodecInfos();
+            StringBuilder sb = new StringBuilder();
+            for (android.media.MediaCodecInfo ci : infos) sb.append(ci.getName()).append(',');
+            return infos.length + ":" + Integer.toHexString(sb.toString().hashCode());
+        });
+        safe("FP_AUDIO", () -> {
+            android.media.AudioManager am = (android.media.AudioManager)
+                    current().getSystemService(Context.AUDIO_SERVICE);
+            android.media.AudioDeviceInfo[] ds = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS);
+            StringBuilder sb = new StringBuilder();
+            for (android.media.AudioDeviceInfo d : ds) sb.append(d.getType()).append(',');
+            return ds.length + ":" + sb;
+        });
+        safe("FP_BATTERY", () -> {
+            android.content.Intent i = current().registerReceiver(null,
+                    new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if (i == null) return "null";
+            return "tech=" + i.getStringExtra(android.os.BatteryManager.EXTRA_TECHNOLOGY)
+                    + " volt=" + i.getIntExtra(android.os.BatteryManager.EXTRA_VOLTAGE, -1)
+                    + " temp=" + i.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1)
+                    + " health=" + i.getIntExtra(android.os.BatteryManager.EXTRA_HEALTH, -1);
+        });
+        safe("FP_SYSLIB", () -> listHash("/system/lib64"));
+        safe("FP_FRAMEWORK", () -> listHash("/system/framework"));
+        safe("FP_PKGS", () -> {
+            StringBuilder sb = new StringBuilder();
+            for (android.content.pm.PackageInfo pi : current().getPackageManager().getInstalledPackages(0))
+                sb.append(pi.packageName).append(',');
+            return sb.length() + ":" + Integer.toHexString(sb.toString().hashCode());
+        });
+        safe("FP_GPU", MainActivity::gpuFingerprint);
+        safe("FP_SENSOR_HASH", () -> {
+            android.hardware.SensorManager sm = (android.hardware.SensorManager)
+                    current().getSystemService(Context.SENSOR_SERVICE);
+            java.util.List<android.hardware.Sensor> all = sm.getSensorList(android.hardware.Sensor.TYPE_ALL);
+            StringBuilder sb = new StringBuilder();
+            for (android.hardware.Sensor x : all) {
+                sb.append(x.getType()).append('|').append(x.getName()).append('|')
+                  .append(x.getVendor()).append('|').append(x.getVersion()).append('|')
+                  .append(x.getMaximumRange()).append(';');
+            }
+            return all.size() + ":" + md5(sb.toString().getBytes());
+        });
+        safe("FP_OAID", () -> {
+            for (String l : propDump().split("\n")) if (l.toLowerCase().contains("oaid")) return l.trim();
+            return "absent";
+        });
+
+        // ---------------- 17. 震动 ----------------
+        safe("V_HAS_VIBRATOR", () -> {
+            android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            return String.valueOf(v != null && v.hasVibrator());
+        });
+        safe("V_AMPLITUDE", () -> {
+            android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            return v == null ? "null" : String.valueOf(v.hasAmplitudeControl());
+        });
+    }
+
+    private static String oneLine(String s) {
+        return s == null ? "null" : s.replace('\n', ' ').trim();
+    }
+
+    private static String head(String s, int n) {
+        if (s == null) return "null";
+        return s.length() > n ? s.substring(0, n) : s;
+    }
+
+    private static String trimNul(String s) {
+        return s == null ? "null" : s.replace("\u0000", "").trim();
+    }
+
+    private static String countOcc(String hay, String needle) {
+        if (hay == null) return "0";
+        int c = 0, i = 0;
+        while ((i = hay.indexOf(needle, i)) >= 0) { c++; i += needle.length(); }
+        return String.valueOf(c);
+    }
+
+    private static String cpuParts(String cpuinfo) {
+        if (cpuinfo == null) return "null";
+        int a76 = 0, a55 = 0;
+        for (String l : cpuinfo.split("\n")) {
+            if (!l.startsWith("CPU part")) continue;
+            if (l.contains("0xd0b")) a76++;
+            else if (l.contains("0xd05")) a55++;
+        }
+        return "d0b=" + a76 + " d05=" + a55;
+    }
+
+    private String prop(String all, String key) {
+        String tag = "[" + key + "]: [";
+        for (String l : all.split("\n")) {
+            if (l.startsWith(tag)) {
+                int e = l.lastIndexOf("]");
+                return e > tag.length() ? l.substring(tag.length(), e) : "";
+            }
+        }
+        return "ABSENT";
+    }
+
+    private static synchronized String propDump() {
+        if (propCache == null) propCache = execLong(new String[]{"/system/bin/getprop"});
+        return propCache;
+    }
+
+    private static String execLong(String[] cmd) {
+        try {
+            Process p = Runtime.getRuntime().exec(cmd);
+            BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            StringBuilder sb = new StringBuilder();
+            String l;
+            while ((l = r.readLine()) != null) sb.append(l).append('\n');
+            p.waitFor();
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private String exec(String[] cmd) {
+        try {
+            Process p = Runtime.getRuntime().exec(cmd);
+            BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            StringBuilder sb = new StringBuilder();
+            String l;
+            while ((l = r.readLine()) != null && sb.length() < 300) sb.append(l.trim()).append(' ');
+            p.waitFor();
+            return sb.length() == 0 ? "(empty)" : sb.toString();
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName() + ":" + trim(t.getMessage());
+        }
+    }
+
+    private static String md5(byte[] data) {
+        try {
+            byte[] d = java.security.MessageDigest.getInstance("MD5").digest(data);
+            StringBuilder sb = new StringBuilder();
+            for (byte x : d) sb.append(String.format("%02x", x));
+            return sb.substring(0, 12);
+        } catch (Throwable t) {
+            return "ERR";
+        }
+    }
+
+    /** 离屏渲染一个固定着色器，读回像素做哈希——不同 GPU 的浮点舍入会产生不同结果 */
+    private static String gpuFingerprint() {
+        EGLDisplay dpy = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
+        int[] ver = new int[2];
+        if (!EGL14.eglInitialize(dpy, ver, 0, ver, 1)) return "eglInitFail";
+        int[] cfgAttr = {
+                EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+                EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
+                EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8,
+                EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8, EGL14.EGL_NONE};
+        EGLConfig[] cfgs = new EGLConfig[1];
+        int[] n = new int[1];
+        if (!EGL14.eglChooseConfig(dpy, cfgAttr, 0, cfgs, 0, 1, n, 0) || n[0] == 0) return "noConfig";
+        int[] ctxAttr = {EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE};
+        EGLContext ctx = EGL14.eglCreateContext(dpy, cfgs[0], EGL14.EGL_NO_CONTEXT, ctxAttr, 0);
+        int[] pb = {EGL14.EGL_WIDTH, 32, EGL14.EGL_HEIGHT, 32, EGL14.EGL_NONE};
+        EGLSurface surf = EGL14.eglCreatePbufferSurface(dpy, cfgs[0], pb, 0);
+        if (!EGL14.eglMakeCurrent(dpy, surf, surf, ctx)) return "makeCurrentFail";
+        try {
+            int vs = GLES20.glCreateShader(GLES20.GL_VERTEX_SHADER);
+            GLES20.glShaderSource(vs, "attribute vec2 aPos; varying vec2 vPos;"
+                    + "void main(){ vPos=aPos; gl_Position=vec4(aPos,0.0,1.0); }");
+            GLES20.glCompileShader(vs);
+            int fs = GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER);
+            GLES20.glShaderSource(fs, "precision mediump float; varying vec2 vPos;"
+                    + "void main(){ gl_FragColor=vec4(vPos.x*0.5+0.5, vPos.y*0.5+0.5,"
+                    + "fract(vPos.x*vPos.y*7.0), 1.0); }");
+            GLES20.glCompileShader(fs);
+            int prog = GLES20.glCreateProgram();
+            GLES20.glAttachShader(prog, vs);
+            GLES20.glAttachShader(prog, fs);
+            GLES20.glLinkProgram(prog);
+            GLES20.glUseProgram(prog);
+
+            float[] verts = {-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f};
+            java.nio.FloatBuffer vb = java.nio.ByteBuffer.allocateDirect(verts.length * 4)
+                    .order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer();
+            vb.put(verts).position(0);
+            int aPos = GLES20.glGetAttribLocation(prog, "aPos");
+            GLES20.glEnableVertexAttribArray(aPos);
+            GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, vb);
+
+            GLES20.glViewport(0, 0, 32, 32);
+            GLES20.glClearColor(0f, 0f, 0f, 1f);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+
+            java.nio.ByteBuffer px = java.nio.ByteBuffer.allocateDirect(32 * 32 * 4);
+            GLES20.glReadPixels(0, 0, 32, 32, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, px);
+            byte[] b = new byte[32 * 32 * 4];
+            px.get(b);
+            int sums = 0;
+            for (byte x : b) sums += (x & 0xff);
+
+            // 单靠像素不够：补上 GL 常量与扩展列表，才能真正区分 GPU
+            String ext = GLES20.glGetString(GLES20.GL_EXTENSIONS);
+            int[] tex = new int[1];
+            GLES20.glGetIntegerv(GLES20.GL_MAX_TEXTURE_SIZE, tex, 0);
+            int[] attrs = new int[1];
+            GLES20.glGetIntegerv(GLES20.GL_MAX_VERTEX_ATTRIBS, attrs, 0);
+            int[] units = new int[1];
+            GLES20.glGetIntegerv(GLES20.GL_MAX_TEXTURE_IMAGE_UNITS, units, 0);
+            String caps = GLES20.glGetString(GLES20.GL_RENDERER) + "|"
+                    + GLES20.glGetString(GLES20.GL_VENDOR) + "|"
+                    + tex[0] + "|" + attrs[0] + "|" + units[0];
+            return md5(b) + ":" + sums + ":" + md5(caps.getBytes())
+                    + ":" + Integer.toHexString(ext == null ? 0 : ext.hashCode());
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName();
+        } finally {
+            EGL14.eglMakeCurrent(dpy, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+            EGL14.eglTerminate(dpy);
+        }
+    }
+
+    private static String listHash(String dir) {
+        String[] a = new File(dir).list();
+        if (a == null) return "ERR";
+        java.util.Arrays.sort(a);
+        StringBuilder sb = new StringBuilder();
+        for (String x : a) sb.append(x).append(',');
+        return a.length + ":" + Integer.toHexString(sb.toString().hashCode());
+    }
+
+    /** 带超时的证明请求：硬件密钥生成可能长时间阻塞，超时则放弃 */
+    private static String attestationTimed(final long ms) {
+        final String[] box = new String[]{"TIMEOUT"};
+        Thread t = new Thread(() -> { box[0] = attestation(); }, "probe-att");
+        t.setDaemon(true);
+        t.start();
+        try { t.join(ms); } catch (InterruptedException ignored) {}
+        return box[0];
+    }
+
+    /** 尝试生成本机密钥并向 TEE 申请证明 */
+    private static String attestation() {
+        String alias = "probe_att_" + System.currentTimeMillis();
+        try {
+            KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+            ks.load(null);
+            KeyPairGenerator kpg = KeyPairGenerator.getInstance(
+                    KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore");
+            kpg.initialize(new KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
+                    .setAttestationChallenge(new byte[]{1, 2, 3, 4})
+                    .build());
+            kpg.generateKeyPair();
+            Certificate[] chain = ks.getCertificateChain(alias);
+            String out;
+            if (chain == null || chain.length == 0) {
+                out = "chain=0";
+            } else {
+                X509Certificate leaf = (X509Certificate) chain[0];
+                byte[] ext = leaf.getExtensionValue("1.3.6.1.4.1.11129.2.1.17");
+                out = "chain=" + chain.length + " ext=" + (ext != null && ext.length > 0)
+                        + " issuer=" + leaf.getIssuerX500Principal().getName();
+            }
+            try { ks.deleteEntry(alias); } catch (Throwable ignored) {}
+            return out;
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName() + ":" + trim(t.getMessage());
+        }
+    }
+
+    private static String portOpen(int port) {
+        try (java.net.Socket s = new java.net.Socket()) {
+            s.connect(new java.net.InetSocketAddress("127.0.0.1", port), 250);
+            return "open";
+        } catch (Throwable t) {
+            return "closed";
+        }
+    }
+
+    /** 连拍两帧，比较 JPEG 字节与亮度方差。假相机通常返回相同画面或纯色 */
+    private static String cameraFrames() {
+        android.os.HandlerThread ht = null;
+        CameraDevice dev = null;
+        ImageReader reader = null;
+        try {
+            CameraManager cm = (CameraManager) current().getSystemService(Context.CAMERA_SERVICE);
+            String[] ids = cm.getCameraIdList();
+            if (ids == null || ids.length == 0) return "no-camera";
+            String id = ids[0];
+            CameraCharacteristics ch = cm.getCameraCharacteristics(id);
+            android.hardware.camera2.params.StreamConfigurationMap map =
+                    ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            android.util.Size[] sizes = map == null ? null : map.getOutputSizes(android.graphics.ImageFormat.JPEG);
+            android.util.Size sz = new android.util.Size(640, 480);
+            if (sizes != null) {
+                for (android.util.Size c : sizes) {
+                    if (c.getWidth() >= 640 && c.getWidth() * c.getHeight() < sz.getWidth() * sz.getHeight()) sz = c;
+                }
+            }
+
+            ht = new android.os.HandlerThread("probe-cam");
+            ht.start();
+            android.os.Handler h = new android.os.Handler(ht.getLooper());
+            final java.util.List<byte[]> frames = java.util.Collections.synchronizedList(new java.util.ArrayList<byte[]>());
+            final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(2);
+            reader = ImageReader.newInstance(sz.getWidth(), sz.getHeight(), android.graphics.ImageFormat.JPEG, 3);
+            reader.setOnImageAvailableListener(r -> {
+                try (android.media.Image img = r.acquireLatestImage()) {
+                    if (img == null) return;
+                    java.nio.ByteBuffer buf = img.getPlanes()[0].getBuffer();
+                    byte[] b = new byte[buf.remaining()];
+                    buf.get(b);
+                    synchronized (frames) {
+                        if (frames.size() < 2) { frames.add(b); done.countDown(); }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }, h);
+
+            final CameraDevice[] holder = new CameraDevice[1];
+            cm.openCamera(id, new CameraDevice.StateCallback() {
+                public void onOpened(CameraDevice d) { holder[0] = d; }
+                public void onDisconnected(CameraDevice d) {}
+                public void onError(CameraDevice d, int e) {}
+            }, h);
+            for (int i = 0; i < 60 && holder[0] == null; i++) Thread.sleep(100);
+            dev = holder[0];
+            if (dev == null) return "open-timeout";
+
+            final CameraCaptureSession[] sess = new CameraCaptureSession[1];
+            final java.util.concurrent.CountDownLatch cfg = new java.util.concurrent.CountDownLatch(1);
+            dev.createCaptureSession(java.util.Collections.singletonList(reader.getSurface()),
+                    new CameraCaptureSession.StateCallback() {
+                        public void onConfigured(CameraCaptureSession s) { sess[0] = s; cfg.countDown(); }
+                        public void onConfigureFailed(CameraCaptureSession s) { cfg.countDown(); }
+                    }, h);
+            cfg.await(3, java.util.concurrent.TimeUnit.SECONDS);
+            if (sess[0] == null) return "session-failed";
+
+            for (int k = 0; k < 2; k++) {
+                CaptureRequest.Builder b = dev.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
+                b.addTarget(reader.getSurface());
+                sess[0].capture(b.build(), null, h);
+                Thread.sleep(500);
+            }
+            done.await(4, java.util.concurrent.TimeUnit.SECONDS);
+
+            byte[] f1, f2 = null;
+            synchronized (frames) {
+                if (frames.isEmpty()) return "no-frame";
+                f1 = frames.get(0);
+                if (frames.size() > 1) f2 = frames.get(1);
+            }
+            boolean same = f2 != null && java.util.Arrays.equals(f1, f2);
+            double std = -1;
+            android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(f1, 0, f1.length);
+            if (bmp != null) {
+                int w = bmp.getWidth(), hh = bmp.getHeight();
+                int stepX = Math.max(1, w / 64), stepY = Math.max(1, hh / 64);
+                long sum = 0, sum2 = 0; int n = 0;
+                for (int y = 0; y < hh; y += stepY) {
+                    for (int x = 0; x < w; x += stepX) {
+                        int p = bmp.getPixel(x, y);
+                        int lum = (int) (0.299 * ((p >> 16) & 0xff) + 0.587 * ((p >> 8) & 0xff) + 0.114 * (p & 0xff));
+                        sum += lum; sum2 += (long) lum * lum; n++;
+                    }
+                }
+                double mean = (double) sum / n;
+                std = Math.sqrt(Math.max(0, (double) sum2 / n - mean * mean));
+            }
+            return String.format("frames=%d identical=%s bytes=%d/%d lum_std=%.2f",
+                    frames.size(), same, f1.length, f2 == null ? -1 : f2.length, std);
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName() + ":" + trim(t.getMessage());
+        } finally {
+            try { if (reader != null) reader.close(); } catch (Throwable ignored) {}
+            try { if (dev != null) dev.close(); } catch (Throwable ignored) {}
+            try { if (ht != null) ht.quitSafely(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 只注册加速度计与陀螺仪，回调走独立线程，测 3 秒 */
+    private static String sensorNoise() {
+        try {
+            SensorManager sm = (SensorManager) current().getSystemService(Context.SENSOR_SERVICE);
+            Sensor accS = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            Sensor gyrS = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
+            if (accS == null && gyrS == null) return "no-sensor";
+            final java.util.List<float[]> aD = java.util.Collections.synchronizedList(new java.util.ArrayList<float[]>());
+            final java.util.List<float[]> gD = java.util.Collections.synchronizedList(new java.util.ArrayList<float[]>());
+            android.hardware.SensorEventListener l = new android.hardware.SensorEventListener() {
+                public void onSensorChanged(android.hardware.SensorEvent e) {
+                    float[] v = new float[]{e.values[0], e.values[1], e.values[2]};
+                    if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) { if (aD.size() < 800) aD.add(v); }
+                    else { if (gD.size() < 800) gD.add(v); }
+                }
+                public void onAccuracyChanged(Sensor s, int a) {}
+            };
+            android.os.HandlerThread ht = new android.os.HandlerThread("probe-sensor");
+            ht.start();
+            android.os.Handler h = new android.os.Handler(ht.getLooper());
+            boolean ra = accS != null && sm.registerListener(l, accS, 20000, h);
+            boolean rg = gyrS != null && sm.registerListener(l, gyrS, 20000, h);
+            Thread.sleep(2000);
+            sm.unregisterListener(l);
+            ht.quitSafely();
+            return "regA=" + ra + " regG=" + rg + " accel_n=" + aD.size() + " accel_std=" + std3(aD)
+                    + " gyro_n=" + gD.size() + " gyro_std=" + std3(gD);
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName();
+        }
+    }
+
+    private static String std3(java.util.List<float[]> d) {
+        synchronized (d) {
+            if (d.size() < 3) return "n/a";
+            double[] mean = new double[3];
+            for (float[] v : d) for (int i = 0; i < 3; i++) mean[i] += v[i];
+            for (int i = 0; i < 3; i++) mean[i] /= d.size();
+            double[] var = new double[3];
+            for (float[] v : d) for (int i = 0; i < 3; i++) var[i] += (v[i] - mean[i]) * (v[i] - mean[i]);
+            for (int i = 0; i < 3; i++) var[i] /= d.size();
+            return String.format("%.6f,%.6f,%.6f", Math.sqrt(var[0]), Math.sqrt(var[1]), Math.sqrt(var[2]));
+        }
+    }
+
+    private static MainActivity sInst;
+
+    private static MainActivity current() { return sInst; }
+
+    private final java.util.concurrent.atomic.AtomicBoolean finished =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    private void beginProbe() {
+        setContentView(Ui.progress(this));
+        final Thread worker = new Thread(() -> {
+            try {
+                run();
+            } catch (Throwable t) {
+                kv("FATAL", t.getClass().getSimpleName() + ":" + t.getMessage());
+            } finally {
+                runOnUiThread(this::showResult);
+            }
+        }, "probe-run");
+        worker.setDaemon(true);
+        worker.start();
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (worker.isAlive()) kv("WATCHDOG", "run() exceeded 25s, partial output");
+            showResult();
+        }, 25000);
+    }
+
+    private java.util.Map<String, String> parseOut() {
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+        synchronized (lock) {
+            for (String line : out.toString().split("\n")) {
+                int i = line.indexOf('=');
+                if (i > 0) m.put(line.substring(0, i), line.substring(i + 1));
+            }
+        }
+        return m;
+    }
+
+    private void showResult() {
+        if (!finished.compareAndSet(false, true)) return;
+        persist();
+        final java.util.Map<String, String> kv = parseOut();
+        final Scorer.Result r = Scorer.score(kv);
+        setContentView(Ui.result(this, kv, r,
+                () -> export(kv, r),
+                () -> {
+                    synchronized (lock) { out.setLength(0); }
+                    finished.set(false);
+                    propCache = null;
+                    beginProbe();
+                }));
+    }
+
+    private void export(java.util.Map<String, String> kv, Scorer.Result r) {
+        try {
+            java.io.File zip = Report.export(this, kv, r);
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("导出成功")
+                    .setMessage("已导出：\n" + zip + "\n\n可直接用文件管理器取走。")
+                    .setPositiveButton("知道了", null)
+                    .show();
+        } catch (Throwable t) {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("导出失败").setMessage(t.toString())
+                    .setPositiveButton("知道了", null).show();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (finished.get()) {
+            setContentView(Ui.idle(this, this::beginProbe));
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void persist() {
+        String payload = "===BEGIN===\n" + out + "===END===\n";
+        for (File dir : new File[]{
+                getExternalFilesDir(null),
+                new File("/sdcard/Android/data/com.dsh.probe/files"),
+                getFilesDir()}) {
+            if (dir == null) continue;
+            try {
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, "probe.txt");
+                try (FileOutputStream fos = new FileOutputStream(f)) {
+                    fos.write(payload.getBytes("UTF-8"));
+                }
+                Log.i(TAG, "WROTE:" + f.getAbsolutePath());
+            } catch (Throwable t) {
+                Log.i(TAG, "WRITEFAIL:" + String.valueOf(dir) + " " + t.getClass().getSimpleName());
+            }
+        }
+    }
+}
