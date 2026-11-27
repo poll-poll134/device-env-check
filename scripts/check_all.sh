@@ -55,6 +55,14 @@ python3 score.py tests/fixtures/probe-real-pja110.txt --json "$TMP/b.json" >/dev
 python3 compare_multi.py "$TMP/s.json" "$TMP/b.json" --out "$TMP/disc.md" >/dev/null 2>&1
 step "报告一致性" python3 validate.py --report "$TMP/report.md" --score "$TMP/s.json" --probe "$FIX" --discriminate "$TMP/disc.md"
 
+echo "==> Gate Android 壳编译（CI 无 android.jar，仅本地）"
+ANDROID_JAR="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platforms/android-34/android.jar"
+if [ -f "$ANDROID_JAR" ] && command -v "$KOTLINC" >/dev/null 2>&1; then
+  step "Gate 全量编译" "$KOTLINC" -classpath "$ANDROID_JAR" -d "$TMP/wrapper" gate/src/com/yourco/gate/*.kt
+else
+  echo "  SKIP  缺少 android.jar 或 kotlinc"
+fi
+
 echo "==> Gate 纯逻辑自测"
 if [ "$FAST" -eq 1 ]; then
   echo "  SKIP  已指定 --fast"
