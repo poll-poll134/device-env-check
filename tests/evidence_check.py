@@ -59,6 +59,20 @@ for p in docs:
             print(f"  [FAIL] {name}: 缺少字段 {field}")
             fails += 1
 
+# 4) 验收文档引用的构建 commit 必须与证据一致
+acc = os.path.join(ROOT, "docs/b0-acceptance.md")
+if os.path.exists(acc) and len(docs) > 0:
+    ev_commits = set()
+    for p in docs:
+        m = re.search(r"代码 commit \| `([0-9a-f]{6,40})`", open(p, encoding="utf-8").read())
+        if m:
+            ev_commits.add(m.group(1))
+    acc_text = open(acc, encoding="utf-8").read()
+    missing = [c for c in ev_commits if c not in acc_text]
+    if missing:
+        print(f"  [FAIL] b0-acceptance.md 未引用证据的构建 commit: {', '.join(sorted(missing))}")
+        fails += 1
+
 if fails:
     print(f"[FAIL] {fails} 项证据问题")
     sys.exit(1)
