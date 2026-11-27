@@ -324,7 +324,7 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 
 ## 11. sources 注册表提案
 
-`docs/sources.json` 只登记**实际使用的来源**，供 `tests[].sources` 引用：
+`docs/sources.json` 只登记**实际使用的来源**（当前 24 个），供 `tests[].sources` 引用：
 
 | source_id | kind | 对应采集 |
 |---|---|---|
