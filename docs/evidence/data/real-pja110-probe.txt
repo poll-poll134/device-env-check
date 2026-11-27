@@ -1,7 +1,7 @@
 ===BEGIN===
 PROBE_UID=10371
 PROBE_VERSION=1.5.0
-PROBE_PID=19119
+PROBE_PID=22695
 PROBE_SELINUX=u:r:untrusted_app:s0:c115,c257,c512,c768
 B_MANUFACTURER=OnePlus
 B_BRAND=OnePlus
@@ -44,7 +44,7 @@ F_INPUT_NAMES=
 F_CPU_PARTS=0xd46,0xd46,0xd46,0xd4d,0xd4d,0xd47,0xd47,0xd4e,
 F_CPU_CORES=8
 F_THERMAL_TYPE=pa
-F_THERMAL_TEMP=31357
+F_THERMAL_TEMP=31275
 F_DEV_COUNT=ERR:null
 F_DEV_BOARD_NODES=ERR:null
 F_DEV_LOOP_COUNT=ERR:null
@@ -59,9 +59,9 @@ F_PERMS_NIKGAPPS=0
 F_PROC_UPTIME=ERR:FileNotFoundException:/proc/uptime:
 F_BTIME=none
 F_MEMTOTAL_KB=15497888
-T_ELAPSED_MS=2280317648
-T_WALL_MS=1795788023309
-T_UPTIME_MS=1543586646
+T_ELAPSED_MS=2281141427
+T_WALL_MS=1795788847088
+T_UPTIME_MS=1544410425
 T_UPTIME_VS_PROC=ERR:NumberFormatException:For input string: "ERR:FileNotFoundException:/proc/uptime:"
 S_DEVICE_NAME=一加**********
 S_ANDROID_ID=95a7**********3b
@@ -91,7 +91,7 @@ N_CONN_TRANSPORTS=WIFI,
 N_LINK_ADDR=<REDACTED_IP>/64 <REDACTED_IP>/24 iface=wlan0
 N_IFACES=ERR:NullPointerException:Attempt to invoke interface method 'boolean java.util.Enumeration.hasMoreElements()' on a null object reference
 BT_ADDRESS_API=ERR:*******************************************************************************************************************************ss
-BT_NAME_API=ERR:SecurityException:Need android.permission.BLUETOOTH_CONNECT permission for android.content.AttributionSource@ad396a83: getName
+BT_NAME_API=ERR:SecurityException:Need android.permission.BLUETOOTH_CONNECT permission for android.content.AttributionSource@2b1d6b79: getName
 L_PROVIDERS=
 L_GPS_LAST=ERR:SecurityException:uid 10371 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.
 L_NET_LAST=ERR:SecurityException:uid 10371 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.
@@ -145,7 +145,7 @@ G_ro_build_version_security_patch=2026-05-01
 G_ro_build_date=Sun May 10 10:50:33 CST 2026
 G_VSIM_PROP_COUNT=0
 X_GETPROP_OK=1799
-CAM_FRAMES=ERR:SecurityException:validateClientPermissionsLocked:1834: Caller "com.dsh.probe" (PID 19119, UID 10371) cannot open camera "0" without camera permission
+CAM_FRAMES=ERR:SecurityException:validateClientPermissionsLocked:1834: Caller "com.dsh.probe" (PID 22695, UID 10371) cannot open camera "0" without camera permission
 M_STATUS_SECCOMP=Seccomp:	2
 M_SELF_CMDLINE=com.dsh.probe
 M_MAPS_LINES=400
@@ -179,7 +179,7 @@ FP_UA=Mozilla/5.0 (Linux; Android 16; PJA110 Build/BP2A.250605.015; wv) AppleWeb
 FP_WEBVIEW=com.google.android.webview@138.0.7204.179
 FP_CODECS=110:c02182d4
 FP_AUDIO=3:2,1,18,
-FP_BATTERY=tech=9 volt=4097 temp=289 health=2
+FP_BATTERY=tech=9 volt=4094 temp=299 health=2
 FP_SYSLIB=936:2539cd8
 FP_FRAMEWORK=190:604ea7b
 FP_PKGS=14:4d306ede

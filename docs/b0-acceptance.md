@@ -1,177 +1,136 @@
 # B0 验收证据
 
-> B0 范围：Issue #18–#27 的缺陷修复，以及 #24 的 Phase 1 设计修订。
-> 本文件用于独立复核：每一项都给出修复提交、验证命令、实际输出。
-> 当前提交：`22ef2ee`
+> B0 范围：Issue #18–#30 的缺陷修复，以及 #24 的 Phase 1 设计修订。
+> 本文件用于独立复核：每一项给出修复提交、验证命令、实际输出。
+> **代码提交：`0d37c88`**（本文件在其后单独提交，仅文档）
 
 ## 1. 结论
 
 | Issue | 问题 | 修复提交 | 验证方式 | 状态 |
 |---|---|---|---|---|
-| #18 | procfs 用 File.length() 定长读取恒为空 | `1e0f992` | procfs 回归测试（Linux/Android） | 通过（macOS 跳过） |
+| #18 | procfs 用 File.length() 定长读取恒为空 | `1e0f992` | procfs 回归（Linux/Android） | 通过（macOS 跳过） |
 | #19 | 规则指纹未覆盖辅助函数与全局常量 | `a51ffb5` | `tests/fingerprint_test.py` | 通过 |
-| #20 | 脱敏 tail=0 错误、两端不一致、OAID 遗漏 | `1e0f992` | canary 两端逐字段对拍 | 通过 |
-| #21 | CI 未跑 Gate；JSON 脱敏空跑 | `a51ffb5` | CI gate-tests job + `--check-json` | 通过 |
-| #22 | release 依赖 debug keystore；Build Tools 硬编码 | `1e0f992` | 正反构建验证 | 通过 |
-| #23 | 缺真实设备复测证据 | `a51ffb5` | `docs/evidence/` | 通过（未知 SoC 待现场） |
-| #24 | Phase 1 设计 | `efe39ed`/`a70c2ff`/`22ef2ee` | 设计文档评审 | 待你评审 |
-| #25 | 报告正文明文输出 FP_OAID | `a51ffb5` | canary 扫描全部交付物 | 通过 |
-| #26 | 截断源仍计完整覆盖 | `a51ffb5` + `22ef2ee` | Gate 边界测试 | 通过 |
-| #27 | 指纹未覆盖 evaluate() 执行语义 | `22ef2ee` | `tests/fingerprint_test.py` | 通过 |
+| #20 | 脱敏 tail=0、两端不一致、OAID 遗漏 | `1e0f992` | canary 两端对拍 | 通过 |
+| #21 | CI 未跑 Gate；JSON 脱敏空跑 | `a51ffb5` | CI gate-tests + `--check-json` | 通过 |
+| #22 | release 依赖 debug keystore | `1e0f992` | 正反构建验证 | 通过 |
+| #23 | 缺真实设备复测证据 | `a51ffb5`→`0d37c88` | `docs/evidence/` | 通过（未知 SoC 待现场） |
+| #24 | Phase 1 设计 | `efe39ed`/`a70c2ff`/`741d554` | 设计文档评审 | 待评审 |
+| #25 | 报告正文明文输出 FP_OAID | `a51ffb5` | canary 全交付物扫描 | 通过 |
+| #26 | 截断源仍计完整覆盖 | `22ef2ee` | Gate 边界测试 | 通过 |
+| #27 | 指纹未覆盖 evaluate() | `22ef2ee` | fingerprint 回归 | 通过 |
+| #28 | 映射缺一项闭合、INFO 映射错误 | `741d554` | `scripts/sync_docs.py --check` | 通过 |
+| #29 | 证据 commit 与指纹时间线不一致 | `0d37c88` | `tests/evidence_check.py` | 通过 |
+| #30 | README 维度数 7 vs 8 类 | `741d554` | 自动生成 + V14 校验 | 通过 |
 
-## 2. 逐项验证
+## 2. #28 判据映射闭合
 
-### #18 procfs 读取
+**修复**：新增 `docs/check-mapping.json` 作为机器可读唯一来源，由 `scripts/sync_docs.py` 从 `score.CHECKS` 生成。
 
-修复：`read()` 改为 8192 字节分块读到 EOF，不再使用 `File.length()`。
+- 每条判据有且仅有一个主处置：`keep / downgrade / merge / transform / remove`
+- 降级与移除必须有原因码：`non_discriminative / insufficient_evidence / legacy_downgraded / permission_denied`
+- 合并与改造必须有目标
+- 校验项：唯一 ID = 46、无重复、无未归类、统计与文档一致
 
-验证命令：
-```bash
-kotlinc -include-runtime -d /tmp/g.jar gate/src/com/yourco/gate/GateCore.kt gate/src/com/yourco/gate/GateSelfTest.kt
-java -jar /tmp/g.jar | grep procfs
+处置统计（生成结果，非手写）：
+
+| 处置 | 数量 |
+|---|---|
+| keep | 30 |
+| downgrade | 9 |
+| merge | 3 |
+| transform | 3 |
+| remove | 1 |
+| **合计** | **46** |
+
+`R01`（Widevine）归入 `能力/DRM`，处置为 `transform → 能力验证阶段（延期）`，不再是“待定”。
+
+**INFO 语义修正**：`N01`/`S04` 属于 `non_discriminative`（弱判别力），运行时仍照常判定，**不是** `NOT_APPLICABLE`；`H02` 已移除，不参与运行状态映射。`NOT_APPLICABLE` 仅用于设备确实不具备能力（如无相机设备的 CAM01）。
+
+验证：
+```
+$ python3 scripts/sync_docs.py --check
+[PASS] 文档与判据定义一致
 ```
 
-实际输出（macOS，无 /proc）：
-```
-SKIP  procfs 回归（当前系统无 /proc，仅在 Android/Linux 生效）
-```
+## 3. #29 证据可追溯
 
-说明：该用例在 Android/Linux 上执行断言；macOS 无 /proc 自动跳过。**这条是唯一依赖平台的测试，已在文档标注。**
+**根因**：上一轮证据文档在提交代码前生成，`git rev-parse HEAD` 取到的是旧提交（`a70c2ff`），但工作树已含新指纹（`39e2274d`），导致 commit 与指纹时间线不一致。
 
-### #19 / #27 规则指纹
+**修复**：
 
-修复：
-- #19 用 AST 收集判据引用的模块级函数与常量，纳入指纹
-- #27 把统一执行入口 `evaluate()` 及其依赖也纳入指纹
-- `compare_multi.py` 校验输入 score JSON 自身的指纹
+1. 证据改为 `scripts/make_evidence.py` 生成，所有数字从产物计算，不手填：
+   - commit 取构建时的 `git HEAD`
+   - APK SHA-256 与安全属性来自实际文件与 `verify_apk.sh`
+   - 原始数据 SHA-256 由入库的脱敏副本计算
+   - 结果数字来自 `score-zero.json`
+2. 新增 `tests/evidence_check.py` 并接入 CI：校验原始数据哈希、commit 是否在历史中、必填字段是否齐备。
+3. 按“先提交代码 → 再构建 → 再复测 → 再生成证据”的顺序重做。
 
-验证命令：
-```bash
-python3 tests/fingerprint_test.py
-```
+**当前证据**（构建 commit `0d37c88`）：
 
-实际输出：
-```
-  PASS  改辅助函数 num(): 变化（期望变化）
-  PASS  改全局表 SOC_CPU_EXPECT: 变化（期望变化）
-  PASS  改判据本体 I05 阈值: 变化（期望变化）
-  PASS  改 evaluate 的 CAM01 覆盖条件: 变化（期望变化）
-  PASS  改 evaluate 的异常降级语义: 变化（期望变化）
-  PASS  改注释: 未变（期望不变）
-
-[PASS] 规则指纹能捕获语义变化、忽略无关改动
-```
-
-### #20 / #25 脱敏
-
-修复：
-- `tail=0` 显式处理（Python `v[-0:]` 返回全文的坑）
-- 补 OAID / 序列号 / 设备名
-- 报告正文的 `FP_*` 值也走脱敏
-- 交付内容抽成 `ReportContent.buildFiles()` 纯函数，可在 JVM 扫描
-
-验证命令：
-```bash
-KOTLINC=... ./tests/canary_test.sh
-```
-
-实际输出：
-```
-==> Python 交付路径
-==> Kotlin 交付路径
-  [PASS] 两端脱敏一致（30 字段）
-
-[PASS] 所有交付物均无明文敏感值
-```
-
-### #21 CI 与 Gate
-
-修复：Gate 拆分为 `GateCore.kt`（纯逻辑）+ `CloudPhoneGate.kt`（Android 壳），自测不再依赖 android.jar；CI 新增 `gate-tests` job；`deliver.py --check-json` 覆盖 JSON。
-
-验证命令：
-```bash
-kotlinc -include-runtime -d /tmp/g.jar gate/src/com/yourco/gate/GateCore.kt gate/src/com/yourco/gate/GateSelfTest.kt
-java -jar /tmp/g.jar
-```
-
-实际输出：
-```
-  PASS  exec 截断长度=上限
-  SKIP  procfs 回归（当前系统无 /proc，仅在 Android/Linux 生效）
-
-通过 30  失败 0
-```
-
-### #22 构建解耦
-
-验证（本机无 debug keystore 场景）：
-```bash
-KS=/nonexistent ./build_apk.sh --variant release   # 成功
-KS=/nonexistent ./build_apk.sh --variant dev       # 明确失败
-```
-
-实际输出：
-```
-release: OK -> apk/out/app-release.apk (704K，release)
-dev:     [FAIL] 开发构建需要 debug keystore：/nonexistent/debug.keystore
-```
-
-### #26 截断语义
-
-修复：
-- 新增 `Source.Status.TRUNCATED`
-- `read()` 与 `exec()` 都多读 1 字节，区分“恰好等于上限”与“确实超限”
-- 截断源**不计覆盖分**（原实现半权重与说明不符，已统一）
-- 主证据源截断 → `usable=false`，不给 CLEAN
-
-验证输出见上方 Gate 测试（30 项，含 3 项 exec 边界、5 项 read 边界）。
-
-### #23 真实设备证据
-
-见 `docs/evidence/`：
-
-| 记录 | 结果 | 原始数据 |
+| 记录 | 结果 | APK SHA-256 |
 |---|---|---|
-| `2026-11-27-real-pja110.md` | 采集 46 / 计分 34 / 命中 0 / 指数 100.0 | `data/real-pja110-probe.txt` |
-| `2026-11-27-cloud-a5360.md` | 采集 46 / 计分 35 / 命中 14 / 指数 60.0 | `data/cloud-a5360-probe.txt` |
+| `docs/evidence/2026-11-27-real-pja110.md` | 46 / 34 / 0 命中 / 100.0 | `676a0a2131897e4c056ca843a0b338d1…` |
+| `docs/evidence/2026-11-27-cloud-a5360.md` | 46 / 35 / 14 命中 / 60.0 | 同上 |
 
-两份记录均含 commit、APK 签名 SHA-256、debuggable 属性、build-tools 版本、探针版本、规则指纹、校验状态，原始数据已脱敏并通过 `deliver.py --check`。
+两份记录的规则指纹均为 `39e2274d07380345`，与 commit 一致。
 
-## 3. 测试套件汇总
+验证：
+```
+$ python3 tests/evidence_check.py
+[PASS] 2 份证据完整（哈希、commit、字段）
+```
+
+## 4. #30 维度口径
+
+**修复**：维度数量与名称统一由 `score.CATS` 生成，不再手写。
+
+- README 维度表由 `scripts/sync_docs.py` 自动生成 → **8 个维度**
+- `validate.py` V14 改为从 `score.CATS` 取维度名与数量比对，不再硬编码旧标签
+- CI 增加 `scripts/sync_docs.py --check`，文档漂移直接失败
+
+验证：
+```
+$ python3 scripts/sync_docs.py --check
+[PASS] 文档与判据定义一致
+$ python3 validate.py ...
+PASS  V14  README 维度计数与 score.py 一致
+```
+
+## 5. 测试套件汇总
 
 | 套件 | 命令 | 结果 |
 |---|---|---|
-| 双实现 parity | `./tests/parity.sh` | [PASS] 全部样本双实现一致 |
-| 变异测试 | `./tests/mutation_test.sh` | [PASS] 变异被 parity 捕获 |
-| 交付脱敏 canary | `./tests/canary_test.sh` | [PASS] 所有交付物均无明文敏感值 |
-| 规则指纹 | `python3 tests/fingerprint_test.py` | [PASS] 规则指纹能捕获语义变化、忽略无关改动 |
-| Gate 自测 | `java -jar gate-tests.jar` | 通过 30  失败 0 |
-| 报告一致性 | `python3 validate.py ...` | 云机实跑通过（20 项） |
+| 双实现 parity | `./tests/parity.sh` | PASS（6 类样本） |
+| 变异测试 | `./tests/mutation_test.sh` | PASS（改坏判据被捕获） |
+| 交付脱敏 canary | `./tests/canary_test.sh` | PASS（30 字段一致、无明文） |
+| 规则指纹 | `python3 tests/fingerprint_test.py` | PASS（6 用例） |
+| 文档同步 | `python3 scripts/sync_docs.py --check` | PASS |
+| 证据完整性 | `python3 tests/evidence_check.py` | PASS |
+| Gate 自测 | `java -jar gate-tests.jar` | PASS（30 项） |
+| 报告一致性 | `python3 validate.py ...` | PASS（20 项） |
 
-## 4. CI 门禁
-
-`.github/workflows/ci.yml` 三个 job：
+## 6. CI 门禁
 
 | job | 内容 |
 |---|---|
-| `python-checks` | 报告生成 + `validate.py` + 规则指纹回归 + 交付脱敏（Python 路径） |
+| `python-checks` | 报告一致性 + 规则指纹回归 + 文档同步 + 证据完整性 + 脱敏（Python） |
 | `kotlin-parity` | 6 类样本 parity + 变异测试 + 全路径 canary |
 | `gate-tests` | Gate 纯逻辑编译与运行（不依赖 Android SDK） |
 
-## 5. 未覆盖项（明确标注）
+## 7. 未覆盖项（明确标注）
 
 | 项 | 状态 | 原因 |
 |---|---|---|
-| 未知 SoC 真实设备证据 | 未覆盖 | 手上只有 SM8550 与 RK3588 两台；合成样本已在 parity 覆盖，但不冒充实测 |
-| CI 实际运行结果 | 未附 | 本地无法执行 GitHub Actions；workflow 已提交，需在仓库触发后查看 |
-| release 签名在 CI 中构建 | 未启用 | 需要把签名密钥注入 Secrets；当前 release 只在本地出包 |
+| 未知 SoC 真实设备证据 | 未覆盖 | 手上只有 SM8550 与 RK3588；合成样本已在 parity 覆盖，不冒充实测 |
+| CI 实际运行结果 | 未附 | 本地无法执行 GitHub Actions |
+| release 在 CI 中构建 | 未启用 | 需注入签名密钥到 Secrets |
 | macOS 上的 procfs 回归 | 跳过 | 平台无 /proc，仅 Linux/Android 生效 |
 
-## 6. 复核建议顺序
+## 8. 复核建议顺序
 
-1. 先看测试套件：`./tests/parity.sh`、`python3 tests/fingerprint_test.py`、`./tests/canary_test.sh`
-2. 再看 Gate：编译并运行 `GateCore.kt + GateSelfTest.kt`
-3. 再看真实设备记录：`docs/evidence/` 两份
-4. 最后看设计：`docs/phase1-design.md`
-
-需要我在哪一项补更多原始输出，直接说。
+1. `python3 scripts/sync_docs.py --check`、`python3 tests/evidence_check.py`
+2. `./tests/parity.sh`、`python3 tests/fingerprint_test.py`、`./tests/canary_test.sh`
+3. 编译运行 Gate：`GateCore.kt + GateSelfTest.kt`
+4. `docs/evidence/` 两份记录
+5. `docs/phase1-design.md`
