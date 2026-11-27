@@ -77,18 +77,22 @@ object GateCore {
             proc = p
             val out = arrayOfNulls<ByteArray>(1)
             val err = arrayOfNulls<String>(1)
+            val overflow = java.util.concurrent.atomic.AtomicBoolean(false)
             val worker = Thread {
                 try {
-                    val buf = ByteArray(maxBytes)
+                    // 多读 1 字节，区分“恰好等于上限”与“确实超限”
+                    val limit = maxBytes + 1
+                    val buf = ByteArray(limit)
                     var total = 0
                     p.inputStream.use { ins ->
-                        while (total < maxBytes) {
-                            val r = ins.read(buf, total, minOf(8192, maxBytes - total))
+                        while (total < limit) {
+                            val r = ins.read(buf, total, minOf(8192, limit - total))
                             if (r <= 0) break
                             total += r
                         }
                     }
-                    out[0] = buf.copyOf(total)
+                    if (total > maxBytes) overflow.set(true)
+                    out[0] = buf.copyOf(minOf(total, maxBytes))
                 } catch (t: Throwable) {
                     err[0] = t.javaClass.simpleName
                 }
@@ -100,7 +104,8 @@ object GateCore {
                 runCatching { p.destroyForcibly() }
                 return Source("", Source.Status.TIMEOUT, "超时 ${timeoutMs}ms", el())
             }
-            val truncated = (out[0]?.size ?: 0) >= maxBytes
+            // 只有真正读到第 maxBytes+1 字节才算超限
+            val truncated = overflow.get()
             if (truncated) runCatching { p.destroyForcibly() }
             // 有界等待，避免子进程不退出时无限阻塞
             val code = runCatching {

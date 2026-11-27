@@ -141,8 +141,15 @@ def ruleset_fingerprint():
                 "deps": {k: re.sub(r"\s+", " ", v).strip() for k, v in sorted(deps.items())},
                 "info": cid in INFO, "hard": cid in HARD,
             })
+        # 判定结果还依赖统一执行入口 evaluate() 的语义（异常降级、CAM01 覆盖、
+        # INFO 强制覆盖、返回值归一化）。只改执行语义而不改判据也要让指纹变化。
+        eval_src = defs.get("evaluate", "")
+        eval_deps = closure(eval_src)
         blob = _json.dumps(
             {"version": RULESET_VERSION, "checks": parts,
+             "execute": re.sub(r"\s+", " ", eval_src).strip(),
+             "execute_deps": {k: re.sub(r"\s+", " ", v).strip()
+                              for k, v in sorted(eval_deps.items()) if k != "evaluate"},
              "cats": CATS, "info": sorted(INFO), "hard": sorted(HARD)},
             sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
