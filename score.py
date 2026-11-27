@@ -37,14 +37,44 @@ CATS = {
 }
 
 # 分层：HARD = 无需真机基线即可判定；HEUR = 启发式，需对照组；INFO = 只记录不计分
-HARD = {"K01", "K02", "K09", "I05", "I06", "I07", "I10", "H01"}
-INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT02", "B01"}
+HARD = {"K01", "K02", "K09", "I05", "I06", "I07", "I10"}
+INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT02", "B01", "K03"}
 
 CHECKS = []  # (id, cat, name, verdict_fn, detail_fn)
 
 
 def chk(cid, cat, name, verdict, detail=None):
     CHECKS.append((cid, cat, name, verdict, detail or (lambda kv: "")))
+
+
+def evaluate(kv):
+    """唯一的判定入口：命令行、校验器都调用它，避免各自重实现导致漂移。"""
+    rows = []
+    for cid, cat, name, fn, df in CHECKS:
+        try:
+            res = fn(kv)
+            if isinstance(res, str) and res == "INFO":
+                verdict, hit = "INFO", None
+            else:
+                hit = bool(res)
+                verdict = "HIT" if hit else "MISS"
+        except Exception:
+            verdict, hit = "INFO", None
+        if cid == "CAM01":
+            cam = kv.get("CAM_FRAMES", "")
+            if cam.startswith("ERR") or any(x in cam for x in ("no-frame", "no-camera", "timeout", "failed")):
+                verdict, hit = "INFO", None
+        if cid in INFO:
+            verdict = "INFO"
+        rows.append((cid, cat, name, verdict, df(kv)))
+    return rows
+
+
+def mask_id(v, keep_head=4, keep_tail=2):
+    """设备标识脱敏：保留首尾，中间打码"""
+    if not v or len(v) <= keep_head + keep_tail:
+        return v
+    return v[:keep_head] + "*" * (len(v) - keep_head - keep_tail) + v[-keep_tail:]
 
 
 def is_err(v):
@@ -67,7 +97,7 @@ chk("K02", "K", "cgroup 暴露 systemd 宿主机",
     lambda kv: kv.get("F_CGROUP_SYSTEMD") == "YES",
     lambda kv: kv.get("F_CGROUP_HEAD", ""))
 
-chk("K03", "K", "时钟偏差（elapsedRealtime vs uptimeMillis）",
+chk("K03", "K", "累计深度睡眠时长（elapsedRealtime - uptimeMillis，仅记录）",
     lambda kv: (num(kv.get("T_ELAPSED_MS")) - num(kv.get("T_UPTIME_MS"))) > 30 * 86400 * 1000,
     lambda kv: "elapsed=%.1fd uptime=%.1fd delta=%.1fd" % (
         num(kv.get("T_ELAPSED_MS")) / 86400e3,
@@ -127,7 +157,7 @@ chk("I06", "I", "RIL 实现名自带 vsim",
 
 chk("I07", "I", "App 可直接读到 vsim IMEI",
     lambda kv: bool(re.fullmatch(r"\d{14,16}", (kv.get("G_persist_radio_vsim_dbg_imei") or "").strip() or "-")),
-    lambda kv: kv.get("G_persist_radio_vsim_dbg_imei", ""))
+    lambda kv: mask_id(kv.get("G_persist_radio_vsim_dbg_imei", "")))
 
 chk("I08", "I", "board.platform 与 SOC_MODEL 不属于同一代",
     lambda kv: (lambda p, m: bool(p) and bool(m) and p.replace("sm", "")[:2] != m.replace("SM", "").replace("QTI", "")[:2])(
@@ -157,9 +187,28 @@ chk("I11", "I", "display 属性与 framebuffer 分辨率矛盾",
                                 kv.get("G_persist_vendor_resolution_main")))
 
 # ---------------- H 硬件 ----------------
-chk("H01", "H", "CPU 拓扑与宣称 SoC 不符（4 大核 A76 + 4 小核 A55）",
-    lambda kv: (lambda p: p.count("0xd0b") == 4 and p.count("0xd05") == 4)(kv.get("F_CPU_PARTS", "")),
-    lambda kv: "%s cores=%s" % (kv.get("F_CPU_PARTS"), kv.get("F_CPU_CORES")))
+# 宣称 SoC -> 期望的 CPU part 拓扑。只收录已核实过的平台；
+# 未收录的 SoC 不做判定（返回 INFO），避免把单一平台的经验当成通用规则。
+SOC_CPU_EXPECT = {
+    "rk3588": {"0xd0b": 4, "0xd05": 4},   # 4x Cortex-A76 + 4x Cortex-A55
+}
+
+
+def h01(kv):
+    soc = (kv.get("B_SOC_MODEL") or kv.get("G_ro_board_platform") or "").lower()
+    parts = kv.get("F_CPU_PARTS", "")
+    if not parts or not soc:
+        return "INFO"
+    for key, expect in SOC_CPU_EXPECT.items():
+        if key in soc:
+            return any(parts.count(part) != cnt for part, cnt in expect.items())
+    return "INFO"
+
+
+chk("H01", "H", "CPU 拓扑与宣称 SoC 不符",
+    h01,
+    lambda kv: "%s cores=%s soc=%s" % (
+        kv.get("F_CPU_PARTS"), kv.get("F_CPU_CORES"), kv.get("B_SOC_MODEL") or "?"))
 
 chk("H02", "H", "显示设备名为通用中文串",
     lambda kv: any(x in kv.get("D_NAME", "") for x in ("内置屏幕", "内置", "屏幕")),
@@ -357,20 +406,7 @@ def main():
         print(f"{R}文件里没有有效数据（B_MODEL 缺失），探针可能没跑起来{RST}")
         return 2
 
-    rows = []
-    for cid, cat, name, fn, df in CHECKS:
-        try:
-            hit = bool(fn(kv))
-            verdict = "HIT" if hit else "MISS"
-        except Exception as e:
-            verdict, hit = "INFO", None
-        if cid == "CAM01":
-            cam = kv.get("CAM_FRAMES", "")
-            if cam.startswith("ERR") or "no-frame" in cam or "no-camera" in cam or "timeout" in cam or "failed" in cam:
-                verdict, hit = "INFO", None
-        rows.append((cid, cat, name, verdict, df(kv)))
-
-    rows = [r if r[0] not in INFO else (r[0], r[1], r[2], "INFO", r[4]) for r in rows]
+    rows = evaluate(kv)
     scored = [r for r in rows if r[3] in ("HIT", "MISS")]
     hits = sum(1 for r in scored if r[3] == "HIT")
     total = len(scored)

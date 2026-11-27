@@ -46,26 +46,47 @@ if not bases:
     print("没有可用基线")
     sys.exit(2)
 
-cm = {x["id"]: x for x in C["rows"]}
-ids = [x["id"] for x in C["rows"] if x["id"] in bases[0][2]]
+def nm(j):
+    b_, m_ = (j.get("brand") or ""), (j.get("model") or "")
+    return m_ if m_.lower().startswith(b_.lower()) else f"{b_} {m_}"
 
-tp, fp, blind, info_set = [], [], [], set()
+cm = {x["id"]: x for x in C["rows"]}
+# 判据集合以云机实际产出的行为准，不能只取第一台基线的交集
+ids = [x["id"] for x in C["rows"]]
+
+# 每台基线对每条判据的覆盖情况：必须存在且判定为 HIT/MISS 才算有效证据
+def verdict_in(m, i):
+    r = m.get(i)
+    return r.get("verdict") if r else None
+
+
+def missing_baselines(i):
+    """返回缺少该判据有效判定的基线名"""
+    out = []
+    for _, d, m in bases:
+        if verdict_in(m, i) not in ("HIT", "MISS"):
+            out.append(nm(d))
+    return out
+
+
+tp, fp, blind, info_set, uncovered = [], [], [], set(), []
 for i in ids:
     ch = cm[i]["verdict"] == "HIT"
-    fired = [p for p, _, m in bases if m.get(i, {}).get("verdict") == "HIT"]
+    lack = missing_baselines(i)
+    fired = [nm(d) for _, d, m in bases if verdict_in(m, i) == "HIT"]
     if cm[i]["verdict"] == "INFO":
         blind.append(i)
         info_set.add(i)
     elif not ch:
         blind.append(i)
+    elif lack:
+        # 有基线没采到这条：证据不足，不能当真判据
+        uncovered.append((i, lack))
+        blind.append(i)
     elif fired:
         fp.append((i, fired))
     else:
         tp.append(i)
-
-def nm(j):
-    b_, m_ = (j.get("brand") or ""), (j.get("model") or "")
-    return m_ if m_.lower().startswith(b_.lower()) else f"{b_} {m_}"
 
 tp_hard = [i for i in tp if i in HARD]
 
@@ -133,7 +154,7 @@ REASON = {
 
 a("## 其余项目：要不要在意")
 a("")
-a("除上面 16 条判据外，其余 30 项分三种情况。")
+a(f"除上面 {len(tp)} 条判据外，其余 {len(ids) - len(tp)} 项分类如下。")
 a("")
 
 NO_CARE = {
@@ -156,9 +177,16 @@ def fired_on(i):
 
 
 fp_map = {i: fired_on(i) for i in ids if fired_on(i)}
-g_fp = [i for i in ids if i not in tp and i in fp_map]
-g_info = [i for i in ids if i not in tp and i not in fp_map and i in info_set]
-g_none = [i for i in ids if i not in tp and i not in fp_map and i not in info_set]
+unc_map = {i: missing_baselines(i) for i, _ in uncovered}
+g_unc = [i for i, _ in uncovered]
+g_fp = [i for i in ids if i not in tp and i not in unc_map and i in fp_map]
+g_info = [i for i in ids if i not in tp and i not in unc_map and i not in fp_map and i in info_set]
+g_none = [i for i in ids if i not in tp and i not in unc_map and i not in fp_map and i not in info_set]
+
+# 分组必须完整覆盖除真判据外的所有项
+assert len(tp) + len(g_unc) + len(g_fp) + len(g_info) + len(g_none) == len(ids), \
+    "分类未覆盖全部判据: %d+%d+%d+%d+%d != %d" % (
+        len(tp), len(g_unc), len(g_fp), len(g_info), len(g_none), len(ids))
 
 no_care = [i for i in g_info if i in NO_CARE] + [i for i in g_fp if i in NO_CARE]
 cannot = [i for i in g_info if i in CANNOT_TELL]

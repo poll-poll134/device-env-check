@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python-checks:
+    name: 评分与报告一致性
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 生成报告并校验
+        run: |
+          set -euo pipefail
+          FIX=tests/fixtures/probe-cloud-a53.txt
+          OUT=$(mktemp -d)
+          # score.py 的退出码表示风险等级（0=健康），这里只看能否产出结果
+          python3 score.py "$FIX" --json "$OUT/score.json" --md "$OUT/score.md" || true
+          test -f "$OUT/score.json"
+          python3 report_doc.py "$FIX" "$OUT/score.json" "$OUT/report.md"
+          python3 compare_multi.py "$OUT/score.json" baselines/*.json --out "$OUT/disc.md"
+          python3 validate.py \
+            --report "$OUT/report.md" \
+            --score "$OUT/score.json" \
+            --probe "$FIX" \
+            --discriminate "$OUT/disc.md"
+
+  parity:
+    name: Kotlin 与 Python 判定一致
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: 安装 Kotlin 编译器
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/kotlin.zip \
+            https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip
+          unzip -q /tmp/kotlin.zip -d /tmp
+          /tmp/kotlinc/bin/kotlinc -version
+      - name: 双实现逐项比对
+        run: KOTLINC=/tmp/kotlinc/bin/kotlinc ./tests/parity.sh

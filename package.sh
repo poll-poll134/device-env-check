@@ -21,11 +21,27 @@ done
 [ -z "$DEV" ] && { echo "用法: ./package.sh <serial> [--no-install] [--with-tooling]"; exit 2; }
 
 echo "==> 执行检测"
+SENTINEL="$(mktemp -t pkgstamp)"
 RC=0
 ./hunt.sh "${ARGS[@]}" || RC=$?
+# 退出码：0 健康 / 1 设备有问题（正常结果）/ 2 环境或设备不可用 / 3 报告一致性失败
+if [ "$RC" -ge 2 ]; then
+  echo "[FAIL] 检测流程失败（exit=${RC}），不打包"
+  rm -f "$SENTINEL"
+  exit "$RC"
+fi
 
-OUT="$(ls -d out/*/ | tail -1)"
-[ -f "${OUT}report.md" ] || { echo "[FAIL] 未生成报告，中止打包"; exit 2; }
+# 只认本次运行新建的目录，避免把上次的旧报告当成本次产出
+OUT="$(find out -maxdepth 1 -mindepth 1 -type d -newer "$SENTINEL" 2>/dev/null | sort | tail -1)"
+[ -n "$OUT" ] && [ -d "$OUT" ] || { echo "[FAIL] 未找到本次运行目录，不打包"; rm -f "$SENTINEL"; exit 2; }
+OUT="$OUT/"
+
+need="report.md score-zero.json probe-zero.txt discriminate.md"
+for f in $need; do
+  [ -f "$OUT$f" ] || { echo "[FAIL] 缺少 $f，不打包"; rm -f "$SENTINEL"; exit 2; }
+  [ "$OUT$f" -nt "$SENTINEL" ] || { echo "[FAIL] $f 不是本次生成，不打包"; rm -f "$SENTINEL"; exit 2; }
+done
+rm -f "$SENTINEL"
 
 SAFE="$(python3 -c "import json,re,sys;m=json.load(open(sys.argv[1])).get('model','device');print(re.sub(r'[^A-Za-z0-9._-]','_',m).strip('_') or 'device')" "${OUT}score-zero.json")"
 STAMP="$(date +%Y%m%d-%H%M%S)"
@@ -35,12 +51,12 @@ rm -rf "$PKG"
 mkdir -p "$PKG/data"
 
 cp "${OUT}report.md"        "$PKG/02-redblue-report.md"
-cp 判别力报告.md             "$PKG/01-discrimination.md"
+cp "${OUT}discriminate.md"  "$PKG/01-discrimination.md"
 cp "${OUT}probe-zero.txt"   "$PKG/03-raw-data.txt"
 cp "${OUT}score-zero.json"  "$PKG/data/score.json"
 cp "${OUT}validate.log"     "$PKG/data/validate.log"        2>/dev/null
 cp "${OUT}camera.txt"       "$PKG/data/camera.txt"          2>/dev/null
-cp "${OUT}discriminate.md"  "$PKG/data/discriminate-full.md" 2>/dev/null
+cp "${OUT}discriminate.md"  "$PKG/data/discriminate-full.md"
 
 python3 make_readme.py "$PKG" "${OUT}score-zero.json" >/dev/null
 

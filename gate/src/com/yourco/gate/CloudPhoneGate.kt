@@ -37,18 +37,27 @@ object CloudPhoneGate {
     fun evaluate(ctx: Context): GateResult {
         val r = try {
             val s = collect()
+            val cov = coverageOf(s)
             val (score, hits) = score(s, Build.VERSION.RELEASE, Build.FINGERPRINT)
+            // 采集不完整时不得伪装成 CLEAN：CLEAN 必须是「确实检查过且没有证据」
+            val level = when {
+                !cov.usable -> Level.UNKNOWN
+                score == 0 && cov.percent < MIN_COVERAGE_FOR_CLEAN -> Level.UNKNOWN
+                else -> levelOf(score)
+            }
             GateResult(
-                level = levelOf(score),
+                level = level,
                 score = score,
                 signals = hits,
                 deviceId = deviceId(ctx),
                 model = Build.MODEL ?: "",
                 fingerprint = Build.FINGERPRINT ?: "",
-                checkedAt = System.currentTimeMillis()
+                checkedAt = System.currentTimeMillis(),
+                coverage = cov.percent,
+                errors = cov.errors
             )
         } catch (t: Throwable) {
-            emptyResult(ctx)
+            emptyResult(ctx, "evaluate: " + t.javaClass.simpleName)
         }
         runCatching { save(ctx, r) }
         return r
@@ -65,7 +74,7 @@ object CloudPhoneGate {
         val sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
         val raw = sp.getString(KEY_LAST, null) ?: return null
         val p = raw.split('\u0001')
-        if (p.size < 7) return null
+        if (p.size < 9) return null
         val at = p[6].toLongOrNull() ?: return null
         if (System.currentTimeMillis() - at > TTL_MS) return null
         GateResult(
@@ -75,7 +84,9 @@ object CloudPhoneGate {
             deviceId = p[3],
             model = p[4],
             fingerprint = p[5],
-            checkedAt = at
+            checkedAt = at,
+            coverage = p[7].toIntOrNull() ?: 0,
+            errors = if (p[8].isEmpty()) emptyList() else p[8].split(',')
         )
     }.getOrNull()
 
@@ -163,20 +174,31 @@ object CloudPhoneGate {
                 KEY_LAST,
                 listOf(
                     r.level.name, r.score.toString(), r.signals.joinToString(","),
-                    r.deviceId, r.model, r.fingerprint, r.checkedAt.toString()
+                    r.deviceId, r.model, r.fingerprint, r.checkedAt.toString(),
+                    r.coverage.toString(), r.errors.joinToString(",")
                 ).joinToString("\u0001")
             ).apply()
     }
 
-    private fun emptyResult(ctx: Context) = GateResult(
-        level = Level.CLEAN, score = 0, signals = emptyList(),
+    private fun emptyResult(ctx: Context, why: String) = GateResult(
+        level = Level.UNKNOWN, score = 0, signals = emptyList(),
         deviceId = runCatching { deviceId(ctx) }.getOrDefault(""),
         model = Build.MODEL ?: "", fingerprint = Build.FINGERPRINT ?: "",
-        checkedAt = System.currentTimeMillis()
+        checkedAt = System.currentTimeMillis(),
+        coverage = 0, errors = listOf(why)
     )
 }
 
-enum class Level { CLEAN, SUSPECT, LIKELY }
+enum class Level {
+    /** 采集完整且未发现证据 */
+    CLEAN,
+    /** 存在多项弱信号 */
+    SUSPECT,
+    /** 存在虚拟 SIM 级强证据 */
+    LIKELY,
+    /** 采集失败或不完整，结论不可用（调用方仍可自行 fail-open） */
+    UNKNOWN
+}
 
 data class Signals(
     val propDump: String = "",
@@ -192,5 +214,26 @@ data class GateResult(
     val deviceId: String,
     val model: String,
     val fingerprint: String,
-    val checkedAt: Long
+    val checkedAt: Long,
+    /** 采集覆盖度 0-100 */
+    val coverage: Int = 100,
+    /** 采集失败原因，为空表示全部采集源可用 */
+    val errors: List<String> = emptyList()
 )
+
+/** 低于该覆盖度时，不给 CLEAN */
+internal const val MIN_COVERAGE_FOR_CLEAN = 80
+
+internal data class Coverage(val percent: Int, val errors: List<String>, val usable: Boolean)
+
+/** 判断采集是否足以支撑结论。propDump 是主证据源，缺失即不可用。 */
+internal fun coverageOf(s: Signals): Coverage {
+    val errors = mutableListOf<String>()
+    var got = 0
+    val hasProps = s.propDump.isNotBlank() && s.propDump.contains("]: [")
+    if (hasProps) got += 50 else errors += "propDump 为空或不可读"
+    if (s.cpuinfo.isNotBlank()) got += 20 else errors += "cpuinfo 为空"
+    if (s.mounts.isNotBlank()) got += 20 else errors += "mounts 为空"
+    if (s.cgroup.isNotBlank()) got += 10 else errors += "cgroup 为空"
+    return Coverage(got, errors, usable = hasProps)
+}
