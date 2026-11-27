@@ -15,12 +15,17 @@
 
 ## 2. Hunter 判为干净，而设备上确实存在的证据
 
-以下三条在同一台机器上、同一分钟内读到（`对照截图/ours-vsim.png`）：
+以下三条在同一台机器上、同一分钟内读到（`对照截图/ours-vsim.png`，
+截图取自当前版本，界面已按 `mask.py` 脱敏）：
 
 ```
 gsm.version.ril-impl        = vsim-ril 1.0
 persist.radio.vsim.*        = 75 条
+<<<<<<< HEAD
 persist.radio.vsim.dbg.imei = <REDACTED>
+=======
+persist.radio.vsim.dbg.imei = 3522*********85（截图与文档均已脱敏）
+>>>>>>> d4d29e6 (隐私：清理仓库内残留的明文设备标识，新增全仓扫描)
 ```
 
 以及：
