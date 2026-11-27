@@ -21,12 +21,15 @@ SENSITIVE_KEYS = {
     "S_BT_ADDRESS": "mac",
     "N_MAC": "mac",
     "S_DEVICE_NAME": "tail",
+    "FP_OAID": "prop",
+    "B_SERIAL": "id",
 }
 
 # 键名包含以下片段的一律按敏感处理（覆盖厂商自定义属性）
 SENSITIVE_PATTERNS = (
     "imei", "imsi", "iccid", "msisdn", "meid", "serialno", "serial_no",
     "android_id", "bt_address", "bluetooth_address", "macaddr", "mac_address",
+    "oaid", "vaid", "aaid", "serial",
 )
 
 
@@ -38,9 +41,13 @@ def is_sensitive(key):
 
 
 def _mask(v, head, tail):
-    if not v or len(v) <= head + tail:
-        return "*" * max(1, len(v or "1"))
-    return v[:head] + "*" * (len(v) - head - tail) + v[-tail:]
+    if not v:
+        return v
+    if len(v) <= head + tail:
+        return "*" * max(1, len(v))
+    # Python 里 v[-0:] 等于整个字符串，tail=0 必须显式处理
+    keep_tail = v[-tail:] if tail > 0 else ""
+    return v[:head] + "*" * (len(v) - head - tail) + keep_tail
 
 
 def mask_value(key, value):
@@ -48,6 +55,13 @@ def mask_value(key, value):
     if not is_sensitive(key) or not value:
         return value
     style = SENSITIVE_KEYS.get(key, "numeric")
+    if style == "prop":
+        # 形如 "[persist.oaid]: [abc123]" -> 只打码方括号内的载荷
+        import re as _re
+        m = _re.match(r"^(.*\[)([^\]]+)(\]\s*)$", value)
+        if m:
+            return m.group(1) + _mask(m.group(2), 4, 2) + m.group(3)
+        return _mask(value, 4, 2)
     if style == "mac":
         return _mask(value, 5, 2)
     if style == "id":

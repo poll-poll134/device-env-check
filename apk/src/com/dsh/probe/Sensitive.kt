@@ -18,12 +18,15 @@ object Sensitive {
         "S_SERIAL" to "id",
         "S_BT_ADDRESS" to "mac",
         "N_MAC" to "mac",
-        "S_DEVICE_NAME" to "tail"
+        "S_DEVICE_NAME" to "tail",
+        "FP_OAID" to "prop",
+        "B_SERIAL" to "id"
     )
 
     private val PATTERNS = listOf(
         "imei", "imsi", "iccid", "msisdn", "meid", "serialno", "serial_no",
-        "android_id", "bt_address", "bluetooth_address", "macaddr", "mac_address"
+        "android_id", "bt_address", "bluetooth_address", "macaddr", "mac_address",
+        "oaid", "vaid", "aaid", "serial"
     )
 
     fun isSensitive(key: String): Boolean {
@@ -41,11 +44,19 @@ object Sensitive {
     fun maskValue(key: String, value: String): String {
         if (!isSensitive(key) || value.isEmpty()) return value
         return when (KEYS[key] ?: "numeric") {
+            "prop" -> maskProp(value)
             "mac" -> mask(value, 5, 2)
             "id" -> mask(value, 4, 2)
             "tail" -> mask(value, 2, 0)
             else -> mask(value, 4, 2)
         }
+    }
+
+    /** 形如 "[persist.oaid]: [abc123]" 只打码方括号内的载荷 */
+    private fun maskProp(value: String): String {
+        val m = Regex("""^(.*\[)([^\]]+)(\]\s*)$""").matchEntire(value)
+            ?: return mask(value, 4, 2)
+        return m.groupValues[1] + mask(m.groupValues[2], 4, 2) + m.groupValues[3]
     }
 
     fun maskKv(kv: Map<String, String>): Map<String, String> =

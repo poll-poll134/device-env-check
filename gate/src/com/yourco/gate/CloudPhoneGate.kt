@@ -175,11 +175,23 @@ object CloudPhoneGate {
         return try {
             val f = File(path)
             if (!f.exists()) return Source("", Source.Status.MISSING, "ENOENT", el())
-            val len = minOf(f.length(), maxBytes.toLong()).toInt().coerceAtLeast(0)
-            val buf = ByteArray(len)
-            java.io.FileInputStream(f).use { it.read(buf) }
-            val v = String(buf)
-            Source(v, if (v.isBlank()) Source.Status.EMPTY else Source.Status.OK, "", el())
+            // procfs 的 File.length() 通常为 0，不能用来定长读取；必须读到 EOF
+            val buf = ByteArray(maxBytes)
+            var total = 0
+            var truncated = false
+            java.io.FileInputStream(f).use { ins ->
+                while (total < maxBytes) {
+                    val r = ins.read(buf, total, minOf(8192, maxBytes - total))
+                    if (r <= 0) break
+                    total += r
+                }
+                if (total >= maxBytes) truncated = true
+            }
+            val v = String(buf, 0, total)
+            Source(
+                v, if (v.isBlank()) Source.Status.EMPTY else Source.Status.OK,
+                if (truncated) "输出超限已截断" else "", el()
+            )
         } catch (e: java.io.FileNotFoundException) {
             val m = e.message ?: ""
             val denied = m.contains("EACCES") || m.contains("Permission denied")

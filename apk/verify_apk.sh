@@ -5,7 +5,10 @@ cd "$(dirname "$0")/.."
 
 APK="${1:?用法: ./apk/verify_apk.sh <apk> [dev|release]}"
 VARIANT="${2:-dev}"
-BT="${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.1.0"
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+# 与 build_apk.sh 用同一套探测逻辑，避免版本错配
+BT="${BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)}"
+[ -n "$BT" ] && [ -x "$BT/aapt2" ] || { echo "[FAIL] 找不到 build-tools（SDK=$SDK）"; exit 2; }
 BAD="$("$BT/aapt2" dump badging "$APK" 2>/dev/null)"
 FAIL=0
 chk() { if [ "$1" = "1" ]; then echo "  PASS  $2"; else echo "  FAIL  $2"; FAIL=$((FAIL+1)); fi; }

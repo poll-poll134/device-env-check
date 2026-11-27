@@ -31,9 +31,16 @@ KOTLINC="${KOTLINC:-kotlinc}"
 if command -v "$KOTLINC" >/dev/null 2>&1; then
   if "$KOTLINC" -include-runtime -d "$TMP/canary.jar" \
        apk/src/com/dsh/probe/Sensitive.kt apk/src/com/dsh/probe/Scorer.kt \
-       tests/canary/CanaryMain.kt >"$TMP/kt.log" 2>&1; then
-    java -jar "$TMP/canary.jar" "$FIX" > "$TMP/kotlin.txt" 2>>"$TMP/kt.log"
-    scan "kotlin" "$TMP/kotlin.txt"
+       apk/src/com/dsh/probe/ReportContent.kt tests/canary/CanaryMain.kt >"$TMP/kt.log" 2>&1; then
+    # 1) 生产交付包内容（ReportContent.buildFiles）不得含明文
+    java -jar "$TMP/canary.jar" "$FIX" files > "$TMP/kotlin-files.txt" 2>>"$TMP/kt.log"
+    scan "kotlin-deliver" "$TMP/kotlin-files.txt"
+    # 2) 评分明细不得含明文
+    java -jar "$TMP/canary.jar" "$FIX" detail > "$TMP/kotlin-detail.txt" 2>>"$TMP/kt.log"
+    scan "kotlin-detail" "$TMP/kotlin-detail.txt"
+    # 3) 与 Python 脱敏逐行一致（#20）
+    java -jar "$TMP/canary.jar" "$FIX" mask > "$TMP/kotlin-mask.txt" 2>>"$TMP/kt.log"
+    python3 tests/canary_cmp.py "$FIX" "$TMP/kotlin-mask.txt" || fails=$((fails+1))
   else
     echo "  [FAIL] Kotlin 编译失败"; tail -3 "$TMP/kt.log"; fails=$((fails+1))
   fi
