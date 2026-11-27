@@ -1,0 +1,10 @@
+#!/system/bin/sh
+echo "MNTNS=$(readlink /proc/self/ns/mnt)"
+echo "PIDNS=$(readlink /proc/self/ns/pid)"
+echo "UID=$(id -u)"
+echo "CTX=$(cat /proc/self/attr/current)"
+echo "LXC=$(grep -c lxcfs /proc/self/mounts)"
+echo "VER=$(cat /proc/version | cut -c1-70)"
+echo "SU=$(ls /system/xbin/su 2>/dev/null || echo NONE)"
+echo "SYSBIN=$(ls /system/bin | wc -l)"
+echo "DEVC=$(ls /dev | wc -l)"

@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# run.sh —— 一条命令：安装探针 -> 运行 -> 采集 -> 评分 -> 归档
+#
+#   ./run.sh                       # 零权限基线（默认）
+#   ./run.sh --granted             # 另跑一遍"授予定位/电话权限"的对照
+#   ./run.sh --serial 1.2.3.4:5555
+#   ./run.sh --build               # 强制重新编译 APK
+#
+# 退出码: 0 = 健壮度 >= 85；1 = 有失守项；2 = 环境/设备问题
+set -uo pipefail
+cd "$(dirname "$0")"
+
+SERIAL="${ADB_SERIAL:-}"
+GRANTED=0
+FORCE_BUILD=0
+NO_INSTALL=0
+SET_BASELINE=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --serial)  SERIAL="$2"; shift 2 ;;
+    --granted) GRANTED=1; shift ;;
+    --build)   FORCE_BUILD=1; shift ;;
+    --no-install) NO_INSTALL=1; shift ;;
+    --set-baseline) SET_BASELINE=1; shift ;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    *) echo "未知参数: $1"; exit 2 ;;
+  esac
+done
+
+[ -z "$SERIAL" ] && { echo "缺少设备：用 --serial <ip:port|序列号> 或设置 ADB_SERIAL"; sed -n '2,10p' "$0"; exit 2; }
+
+ADB="${ADB:-adb}"
+APK="apk/out/signed.apk"
+PKG="com.dsh.probe"
+ACT="$PKG/.MainActivity"
+AUTO="--ez auto true"
+PROBE_DEV="/sdcard/Android/data/$PKG/files/probe.txt"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+OUT="out/$STAMP"
+PERMS=(android.permission.READ_PHONE_STATE android.permission.READ_PHONE_NUMBERS
+       android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION
+       android.permission.BLUETOOTH_CONNECT android.permission.CAMERA)
+
+say() { printf '\033[36m==> %s\033[0m\n' "$*"; }
+die() { printf '\033[31m[FAIL] %s\033[0m\n' "$*"; exit 2; }
+
+# ---------- 0. 环境 ----------
+command -v "$ADB" >/dev/null || die "找不到 adb"
+command -v python3 >/dev/null || die "找不到 python3"
+[ -f "$APK" ] || FORCE_BUILD=1
+
+# ---------- 1. 设备 ----------
+say "连接 $SERIAL"
+# 只有网络设备才 connect；USB 序列号会被补上 :5555 反而制造重复条目
+case "$SERIAL" in
+  *:*) "$ADB" connect "$SERIAL" >/dev/null 2>&1
+       if ! "$ADB" -s "$SERIAL" get-state >/dev/null 2>&1; then sleep 3; "$ADB" connect "$SERIAL" >/dev/null 2>&1; fi ;;
+  *)   : ;;
+esac
+STATE="$("$ADB" -s "$SERIAL" get-state 2>/dev/null | tr -d '\r')"
+[ "$STATE" = "device" ] || die "设备不可用（state=${STATE}）。先确认设备在线：${ADB} connect ${SERIAL}"
+
+mkdir -p "$OUT"
+
+# ---------- 2. 编译 ----------
+if [ "$FORCE_BUILD" -eq 1 ]; then
+  say "编译探针 APK"
+  ./build_apk.sh || die "APK 编译失败"
+fi
+
+# ---------- 3. 安装 ----------
+if [ "$NO_INSTALL" -eq 1 ]; then
+  say "跳过安装（--no-install）"
+  "$ADB" -s "$SERIAL" shell pm list packages 2>/dev/null | grep -q com.dsh.probe || die "设备上没装探针"
+else
+  say "安装探针（不加 -g，保证零权限基线）"
+  "$ADB" -s "$SERIAL" install -r "$APK" 2>&1 | grep -E "Success|Failure|error" || die "安装失败"
+fi
+
+# ---------- 4. 跑一轮 ----------
+run_once() {           # $1 = 输出前缀（zero / granted）
+  local tag="$1"
+  "$ADB" -s "$SERIAL" shell pm revoke "$PKG" android.permission.READ_PHONE_STATE >/dev/null 2>&1
+  "$ADB" -s "$SERIAL" shell pm revoke "$PKG" android.permission.READ_PHONE_NUMBERS >/dev/null 2>&1
+  "$ADB" -s "$SERIAL" shell pm revoke "$PKG" android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1
+  "$ADB" -s "$SERIAL" shell pm revoke "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
+  "$ADB" -s "$SERIAL" shell pm revoke "$PKG" android.permission.BLUETOOTH_CONNECT >/dev/null 2>&1
+  "$ADB" -s "$SERIAL" shell pm revoke "$PKG" android.permission.CAMERA >/dev/null 2>&1
+
+  if [ "$tag" = "granted" ]; then
+    say "授予定位/电话权限（对照轮）"
+    for p in "${PERMS[@]}"; do "$ADB" -s "$SERIAL" shell pm grant "$PKG" "$p" >/dev/null 2>&1; done
+  fi
+
+  "$ADB" -s "$SERIAL" shell am force-stop "$PKG" >/dev/null 2>&1
+  "$ADB" -s "$SERIAL" shell rm -f "$PROBE_DEV" >/dev/null 2>&1
+  say "启动探针"
+  "$ADB" -s "$SERIAL" shell am start -W -n "$ACT" $AUTO 2>&1 | grep -E "Status|Error" || true
+
+  # 等结果落盘
+  local i
+  for i in $(seq 1 45); do
+    if "$ADB" -s "$SERIAL" shell test -s "$PROBE_DEV" 2>/dev/null; then break; fi
+    sleep 1
+  done
+  "$ADB" -s "$SERIAL" shell test -s "$PROBE_DEV" 2>/dev/null || die "探针没有产出文件（应用可能崩溃，看 logcat -s DSHPROBE）"
+
+  "$ADB" -s "$SERIAL" shell cat "$PROBE_DEV" > "$OUT/probe-$tag.txt" 2>/dev/null
+  echo "    原始输出 -> $OUT/probe-$tag.txt ($(wc -l < "$OUT/probe-$tag.txt" | tr -d ' ') 行)"
+}
+
+say "第 1 轮：零权限基线"
+run_once zero
+# ---------- 相机真实性专轮（需 CAMERA 权限，不影响零权限基线）----------
+CAMARG=()
+if "$ADB" -s "$SERIAL" shell pm grant "$PKG" android.permission.CAMERA >/dev/null 2>&1; then
+  "$ADB" -s "$SERIAL" shell am force-stop "$PKG" >/dev/null 2>&1
+  "$ADB" -s "$SERIAL" shell rm -f "$PROBE_DEV" >/dev/null 2>&1
+  "$ADB" -s "$SERIAL" shell am start -n "$ACT" $AUTO >/dev/null 2>&1
+  for i in $(seq 1 20); do
+    "$ADB" -s "$SERIAL" shell test -s "$PROBE_DEV" 2>/dev/null && break
+    sleep 1
+  done
+  "$ADB" -s "$SERIAL" shell cat "$PROBE_DEV" 2>/dev/null | grep -m1 '^CAM_FRAMES=' > "$OUT/camera.txt"
+  "$ADB" -s "$SERIAL" shell pm revoke "$PKG" android.permission.CAMERA >/dev/null 2>&1
+  [ -s "$OUT/camera.txt" ] && CAMARG=(--camera "$OUT/camera.txt") \
+    && echo "    相机 -> $(cut -d= -f2- "$OUT/camera.txt")"
+else
+  echo "    相机：无法授予权限（设备限制），跳过"
+fi
+
+python3 score.py "$OUT/probe-zero.txt" "${CAMARG[@]}" --json "$OUT/score-zero.json" --md "$OUT/score-zero.md" || RC=$?
+# 检测报告：每次运行都生成，并同步到根目录作为「最近一次」
+if [ -f "$OUT/score-zero.json" ]; then
+  python3 report_doc.py "$OUT/probe-zero.txt" "$OUT/score-zero.json" "$OUT/report.md" >/dev/null 2>&1 \
+    && echo "    红蓝对抗报告 -> $OUT/report.md"
+fi
+
+# ---------- 真机基线对照（多基线）----------
+if [ "$SET_BASELINE" -eq 1 ]; then
+  mkdir -p baselines
+  MODEL="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('model','unknown'))" "$OUT/score-zero.json" 2>/dev/null)"
+  SAFE="$(echo "$MODEL" | tr -c 'A-Za-z0-9._-' '_')"
+  cp "$OUT/score-zero.json" "baselines/real-${SAFE}.json"
+  say "已存为基线：baselines/real-${SAFE}.json"
+else
+  CUR_M="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('model',''))" "$OUT/score-zero.json" 2>/dev/null)"
+  BASES=()
+  for f in baselines/*.json; do
+    [ -f "$f" ] || continue
+    BM="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('model',''))" "$f" 2>/dev/null)"
+    [ "$BM" = "$CUR_M" ] && continue
+    BASES+=("$f")
+  done
+  if [ ${#BASES[@]} -gt 0 ]; then
+    cp "$OUT/report.md" "红蓝对抗报告.md" 2>/dev/null
+    cp "$OUT/probe-zero.txt" "原始数据.txt" 2>/dev/null
+    echo "    检测报告已同步到根目录（${CUR_M}）"
+    if python3 compare_multi.py "$OUT/score-zero.json" "${BASES[@]}" --out "$OUT/discriminate.md" > "$OUT/discriminate.summary" 2>&1; then
+      cp "$OUT/discriminate.md" "判别力报告.md"
+      echo "    判别力报告 -> $OUT/discriminate.md（基线 ${#BASES[@]} 台）"
+      sed 's/^/      /' "$OUT/discriminate.summary"
+    fi
+  else
+    
+    echo "    当前是基线设备（${CUR_M}）；没有其他基线可比"
+  fi
+fi
+
+# ---------- 报告一致性校验（不通过则整轮标记失败）----------
+if [ -f "$OUT/report.md" ] && [ -f "$OUT/score-zero.json" ]; then
+  VARG=(--report "$OUT/report.md" --score "$OUT/score-zero.json" --probe "$OUT/probe-zero.txt")
+  [ -f "$OUT/camera.txt" ] && VARG+=(--camera "$OUT/camera.txt")
+  [ -f "$OUT/discriminate.md" ] && VARG+=(--discriminate "$OUT/discriminate.md")
+  echo "    ---- 报告校验 ----"
+  if python3 validate.py "${VARG[@]}" > "$OUT/validate.log" 2>&1; then
+    echo "    校验通过（$(grep -c PASS "$OUT/validate.log" | tr -d ' ') 项）"
+  else
+    echo "    [校验失败] 报告未通过一致性检查："
+    grep -E "^  FAIL|校验未通过" "$OUT/validate.log" | sed 's/^/      /'
+    RC=1
+  fi
+fi
+
+if [ "$GRANTED" -eq 1 ]; then
+  say "第 2 轮：已授权对照"
+  run_once granted
+  python3 score.py "$OUT/probe-granted.txt" --json "$OUT/score-granted.json" \
+      --md "$OUT/score-granted.md" >/dev/null 2>&1 || true
+  echo
+  echo "  相机真实性：" $(grep -m1 '^CAM_FRAMES=' "$OUT/probe-granted.txt" | cut -d= -f2-)
+  echo "  授权后才可见的关键项："
+  grep -E "^(L_PROVIDERS|L_GPS_LAST|PH_LINE_NUMBER|PH_NETWORK_TYPE)" "$OUT/probe-granted.txt" |
+      sed 's/^/    /'
+fi
+
+echo
+say "归档目录 $OUT"
+ls -1 "$OUT" | sed 's/^/    /'
+exit "${RC:-0}"

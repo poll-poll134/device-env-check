@@ -1,0 +1,23 @@
+# 运行产物
+out/
+rb-out/
+__pycache__/
+*.pyc
+
+# 构建中间产物
+apk/out/
+apk/build/
+gate/out/
+*.idsig
+*.dex
+*.class
+
+# 交付包
+deliver-*.zip
+DeviceCheck_副本.apk
+
+# 系统文件
+.DS_Store
+
+# 归档（体积大且非当前流程）
+archive/legacy-adb/probe/su_bin
