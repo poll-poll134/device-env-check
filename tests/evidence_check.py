@@ -62,7 +62,30 @@ for p in docs:
         print(f"  [FAIL] {name}: 非 clean tree 构建，不能作为正式证据")
         fails += 1
 
-    # 4) 关键字段齐备
+    # 4) 数字必须能由入库原始数据复算（#41）
+    try:
+        sys.path.insert(0, ROOT)
+        import score as _score
+        np = re.search(r"采集 (\d+) 项 / 计分 (\d+) / 命中 (\d+) / 相对指数 ([\d.]+)", text)
+        fp = re.search(r"规则集 \| [\d.]+ / `([0-9a-f]+)`", text)
+        if np and fp and fp.group(1) == _score.ruleset_fingerprint():
+            kv = _score.parse(data_path)
+            rows = _score.evaluate(kv)
+            scored = [r for r in rows if r[3] in ("HIT", "MISS")]
+            hit = sum(1 for r in scored if r[3] == "HIT")
+            exp = round((len(scored) - hit) / len(scored) * 100, 1) if scored else 0.0
+            got = (int(np.group(1)), int(np.group(2)), int(np.group(3)), float(np.group(4)))
+            want = (len(rows), len(scored), hit, exp)
+            if got != want:
+                print(f"  [FAIL] {name}: 数字不可复算 记录{got} 复算{want}")
+                fails += 1
+        elif np:
+            print(f"  [INFO] {name}: 规则指纹非当前版本，跳过数字复算")
+    except Exception as e:
+        print(f"  [FAIL] {name}: 复算异常 {e}")
+        fails += 1
+
+    # 5) 关键字段齐备
     for field in ("APK SHA-256", "探针版本", "规则集", "相对指数", "源码 diff 摘要"):
         if field not in text:
             print(f"  [FAIL] {name}: 缺少字段 {field}")

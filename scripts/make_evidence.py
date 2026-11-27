@@ -88,9 +88,39 @@ def main():
     os.makedirs(data_dir, exist_ok=True)
     data_name = f"{a.slug}-probe.txt"
     data_path = os.path.join(data_dir, data_name)
-    subprocess.run([sys.executable, os.path.join(ROOT, "deliver.py"),
-                    os.path.join(run, "probe-zero.txt"), data_path],
-                   check=True, capture_output=True)
+    # 证据副本要求"可复算"：影响判定的敏感字段用合成合法值替代，其余掩码。
+    # 掩码会破坏 I07 的 14~16 位数字判定，导致记录值无法复算。
+    import mask
+    SYNTH = {
+        "G_persist_radio_vsim_dbg_imei": "490154203237518",
+        "G_persist_radio_vsim_imei": "490154203237518",
+        "G_persist_radio_vsim_imsi": "310150123456789",
+        "G_persist_radio_vsim_iccid": "89014103211118510720",
+        "G_persist_radio_vsim_msisdn": "15551234567",
+        "S_ANDROID_ID": "0123456789abcdef",
+        "S_SERIAL": "SYNTH0000001",
+        "S_BT_ADDRESS": "02:00:00:00:00:01",
+        "N_MAC": "02:00:00:00:00:02",
+    }
+    src = os.path.join(run, "probe-zero.txt")
+    out_lines = []
+    for line in open(src, encoding="utf-8", errors="replace").read().splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            k = k.strip()
+            if k in SYNTH and v.strip() not in ("", "ABSENT") and not v.strip().startswith("ERR"):
+                line = f"{k}={SYNTH[k]}"
+            else:
+                line = mask.mask_line(line)
+        out_lines.append(line)
+    # 相机结果在独立文件里，必须并入才能复算 CAM01
+    cam = os.path.join(run, "camera.txt")
+    if os.path.exists(cam):
+        for line in open(cam, encoding="utf-8", errors="replace"):
+            if line.startswith("CAM_FRAMES="):
+                out_lines.append(line.strip())
+    os.makedirs(data_dir, exist_ok=True)
+    open(data_path, "w", encoding="utf-8").write("\n".join(out_lines) + "\n")
     data_sha = sha256_file(data_path)
     data_size = os.path.getsize(data_path)
 
@@ -148,7 +178,8 @@ def main():
         f"- 入库副本：`docs/evidence/data/{data_name}`",
         f"- 大小：{data_size} 字节",
         f"- SHA-256：`{data_sha}`",
-        "- 已按 `mask.py` 脱敏（IMEI/IMSI/ICCID/MSISDN/AndroidID/序列号/OAID 等）",
+        "- 脱敏等价数据：影响判定的敏感字段用合成合法值替代，其余按 `mask.py` 掩码；",
+        "  相机结果已并入。目的是在保护隐私的前提下保留判定可复算性（见 #41）。",
         "",
         "> 本记录只证明上述 commit 构建的 APK 在所述设备上跑通并给出上述结果，",
         "> 不构成对任何第三方平台风控结果的结论。",
