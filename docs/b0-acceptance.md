@@ -143,8 +143,55 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 
 ## 9. 复核建议顺序
 
-1. `python3 scripts/sync_docs.py --check`、`python3 tests/evidence_check.py`
-2. `./tests/parity.sh`、`python3 tests/fingerprint_test.py`、`./tests/canary_test.sh`
-3. 编译运行 Gate：`GateCore.kt + GateSelfTest.kt`
-4. `docs/evidence/` 两份记录
-5. `docs/phase1-design.md`
+### 环境要求
+
+- `python3`（3.9+）、`git`
+- `kotlinc`（用于双实现 parity 与 Gate 自测）。Android Studio 自带：
+  `KOTLINC="/Applications/Android Studio.app/Contents/plugins/Kotlin/kotlinc/bin/kotlinc"`
+- **没有 kotlinc 时**，parity / mutation / Gate 自测会显示 `[SKIP]` 并以 0 退出，
+  这**不代表已验证**——需要安装或指定 KOTLINC 后再跑。
+
+### 一键复核（推荐）
+
+```bash
+git clone <repo> && cd <repo>
+./scripts/check_all.sh          # 逐项打印 PASS/FAIL/SKIP
+```
+
+### 逐项手动复核
+
+```bash
+# 1) 文档与证据一致性
+python3 scripts/sync_docs.py --check
+python3 tests/doc_rules_check.py
+python3 tests/evidence_check.py
+
+# 2) 规则指纹：改语义必变、改注释必不变
+python3 tests/fingerprint_test.py
+
+# 3) 双实现一致性 + 变异 + 交付脱敏 + 样本隐私
+KOTLINC=/path/to/kotlinc ./tests/parity.sh
+KOTLINC=/path/to/kotlinc ./tests/mutation_test.sh
+KOTLINC=/path/to/kotlinc ./tests/canary_test.sh
+python3 tests/fixtures_check.py
+
+# 4) Gate：纯逻辑自测（不需要 android.jar）
+kotlinc -include-runtime -d /tmp/gate.jar \
+  gate/src/com/yourco/gate/GateCore.kt gate/src/com/yourco/gate/GateSelfTest.kt
+java -jar /tmp/gate.jar        # 期望：通过 30  失败 0
+
+# 5) 报告生成与一致性
+TMP=$(mktemp -d)
+python3 score.py tests/fixtures/probe-cloud-a53.txt --json "$TMP/s.json" || true
+python3 report_doc.py tests/fixtures/probe-cloud-a53.txt "$TMP/s.json" "$TMP/r.md"
+python3 score.py tests/fixtures/probe-real-pja110.txt --json "$TMP/b.json" || true
+python3 compare_multi.py "$TMP/s.json" "$TMP/b.json" --out "$TMP/d.md"
+python3 validate.py --report "$TMP/r.md" --score "$TMP/s.json" \
+  --probe tests/fixtures/probe-cloud-a53.txt --discriminate "$TMP/d.md"
+```
+
+### 阅读顺序
+
+1. `docs/evidence/` 两份真实设备记录（commit / APK 哈希 / 规则指纹 / 数字复算）
+2. `docs/b1-design.md`（B1 设计，待评审）
+3. `docs/phase1-design.md`（Phase 1 与批次计划）
