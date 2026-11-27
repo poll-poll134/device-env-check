@@ -71,13 +71,15 @@ def main():
 
     j = json.load(open(score_json, encoding="utf-8"))
     commit = sh("git rev-parse --short HEAD")
-    dirty = sh("git status --porcelain")
+    # 证据文件本身会随生成而变动，不能因此判定工作树"脏"
+    dirty_all = sh("git status --porcelain")
+    dirty = "\n".join(l for l in dirty_all.splitlines() if "docs/evidence/" not in l)
     if dirty and not a.allow_dirty:
         print("[FAIL] 工作树有未提交改动，正式证据必须从 clean tree 构建。")
         print("       先提交源码，再用该 commit 构建、复测、生成证据。")
         print("       临时排查可加 --allow-dirty（会被标记为不可复现证据）。")
         return 2
-    diff_hash = sh("git diff HEAD | shasum -a 256 | cut -d' ' -f1") if dirty else "clean"
+    diff_hash = sh("git diff HEAD -- . ':(exclude)docs/evidence' | shasum -a 256 | cut -d' ' -f1") if dirty else "clean"
     apk_sha = sha256_file(apk)
     verify = sh(f"bash apk/verify_apk.sh {os.path.relpath(apk, ROOT)} "
                 f"{'release' if 'release' in os.path.basename(apk) else 'dev'}")
