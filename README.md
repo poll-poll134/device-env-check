@@ -4,6 +4,10 @@
 
 两种形态：**电脑批处理**（`run.sh` / `package.sh`）与**手机端 App**（`DeviceCheck.apk`）。两者用同一套判据，结果一致。
 
+## 产品长期方向
+
+本项目的最终方向不止于真机/云机识别，而是建设面向 Android 设备、容器与云手机研发的**设备环境分析、功能能力验证、兼容性诊断与持续质量评估平台**。长期目标、核心结论链、工程原则与演进路线见 [产品长期方向](docs/product-vision.md)，方向基准 Issue：[ #35 ](https://github.com/poll-poll134/device-env-check/issues/35)。
+
 ## 判据
 
 <!-- DIMENSIONS:BEGIN -->
