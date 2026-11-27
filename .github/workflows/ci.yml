@@ -6,7 +6,7 @@ on:
 
 jobs:
   python-checks:
-    name: 评分与报告一致性
+    name: 报告一致性与交付脱敏
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,19 +18,23 @@ jobs:
           set -euo pipefail
           FIX=tests/fixtures/probe-cloud-a53.txt
           OUT=$(mktemp -d)
-          # score.py 的退出码表示风险等级（0=健康），这里只看能否产出结果
           python3 score.py "$FIX" --json "$OUT/score.json" --md "$OUT/score.md" || true
           test -f "$OUT/score.json"
           python3 report_doc.py "$FIX" "$OUT/score.json" "$OUT/report.md"
-          python3 compare_multi.py "$OUT/score.json" baselines/*.json --out "$OUT/disc.md"
-          python3 validate.py \
-            --report "$OUT/report.md" \
-            --score "$OUT/score.json" \
-            --probe "$FIX" \
-            --discriminate "$OUT/disc.md"
+          python3 score.py tests/fixtures/probe-real-pja110.txt --json "$OUT/base.json" >/dev/null 2>&1 || true
+          python3 compare_multi.py "$OUT/score.json" "$OUT/base.json" --out "$OUT/disc.md"
+          python3 validate.py --report "$OUT/report.md" --score "$OUT/score.json" \
+            --probe "$FIX" --discriminate "$OUT/disc.md"
+      - name: 交付物敏感值扫描（不含 Kotlin）
+        run: |
+          set -euo pipefail
+          TMP=$(mktemp -d)
+          python3 score.py tests/canary/probe-canary.txt --json "$TMP/s.json" >/dev/null 2>&1 || true
+          python3 deliver.py tests/canary/probe-canary.txt "$TMP/raw.txt" >/dev/null
+          python3 deliver.py --check "$TMP/s.json" "$TMP/raw.txt"
 
-  parity:
-    name: Kotlin 与 Python 判定一致
+  kotlin-parity:
+    name: 双实现一致性 + 变异测试
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,12 +45,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: 安装 Kotlin 编译器
+      - name: 安装 Kotlin
         run: |
           set -euo pipefail
           curl -sSL -o /tmp/kotlin.zip \
             https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip
           unzip -q /tmp/kotlin.zip -d /tmp
           /tmp/kotlinc/bin/kotlinc -version
-      - name: 双实现逐项比对
-        run: KOTLINC=/tmp/kotlinc/bin/kotlinc ./tests/parity.sh
+      - name: 全部样本逐项比对
+        env:
+          KOTLINC: /tmp/kotlinc/bin/kotlinc
+          CI: 'true'
+        run: ./tests/parity.sh
+      - name: 变异测试（改坏判据必须被发现）
+        env:
+          KOTLINC: /tmp/kotlinc/bin/kotlinc
+        run: ./tests/mutation_test.sh
+      - name: 交付物敏感值扫描（含 Kotlin）
+        env:
+          KOTLINC: /tmp/kotlinc/bin/kotlinc
+          CI: 'true'
+        run: ./tests/canary_test.sh

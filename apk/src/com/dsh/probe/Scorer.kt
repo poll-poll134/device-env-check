@@ -23,10 +23,29 @@ object Scorer {
         val score: Int
     )
 
-    /** 宣称 SoC -> 期望 CPU part 拓扑。只收已核实的平台。 */
+    /** 宣称 SoC -> 可接受的 CPU part 拓扑集合。同一 SoC 存在多种核心配置变体。 */
     private val SOC_CPU_EXPECT = mapOf(
-        "rk3588" to mapOf("0xd0b" to 4, "0xd05" to 4)   // 4x A76 + 4x A55
+        "rk3588" to listOf(mapOf("0xd0b" to 4, "0xd05" to 4)),
+        // 主场景：RK3588 伪装 SM-A5360（Exynos 1280 = 2x A78 + 6x A55）
+        "universal8825" to listOf(mapOf("0xd41" to 2, "0xd05" to 6)),
+        "exynos 1280" to listOf(mapOf("0xd41" to 2, "0xd05" to 6)),
+        // OnePlus PJA110 实测为 2x X3 + 1x A715，与常见 1+2 变体并存
+        "sm8550" to listOf(
+            mapOf("0xd4d" to 1, "0xd4e" to 2, "0xd47" to 2, "0xd46" to 3),
+            mapOf("0xd4d" to 2, "0xd4e" to 1, "0xd47" to 2, "0xd46" to 3)
+        ),
+        "kalama" to listOf(
+            mapOf("0xd4d" to 1, "0xd4e" to 2, "0xd47" to 2, "0xd46" to 3),
+            mapOf("0xd4d" to 2, "0xd4e" to 1, "0xd47" to 2, "0xd46" to 3)
+        )
     )
+
+    /** 与 Python 侧一致的 SoC 字符串构造：缺失与 unknown 都视为没有信息。 */
+    private fun socString(kv: Map<String, String>): String =
+        listOf("B_SOC_MODEL", "G_ro_board_platform", "B_BOARD")
+            .mapNotNull { (kv[it] ?: "").trim().lowercase().ifEmpty { null } }
+            .filter { it != "unknown" && it != "null" && it != "absent" }
+            .joinToString(" | ")
 
     private val INFO = setOf(
         "I09", "R01", "K08", "I08", "H02", "S04", "N01", "RG02", "ATT02", "B01", "K03"
@@ -118,7 +137,10 @@ object Scorer {
         add("I06", "RIL 实现名自带 vsim", "I", "P0", kv["G_gsm_version_ril-impl"] ?: "") {
             (kv["G_gsm_version_ril-impl"] ?: "").lowercase().contains("vsim")
         }
-        add("I07", "App 可直接读到 vsim IMEI", "I", "P0", kv["G_persist_radio_vsim_dbg_imei"] ?: "") {
+        add(
+            "I07", "App 可直接读到 vsim IMEI", "I", "P0",
+            Sensitive.maskValue("G_persist_radio_vsim_dbg_imei", kv["G_persist_radio_vsim_dbg_imei"] ?: "")
+        ) {
             Regex("\\d{14,16}").matches((kv["G_persist_radio_vsim_dbg_imei"] ?: "").trim())
         }
         add("I08", "board.platform 与 SOC_MODEL 不属于同一代", "I", "P1",
@@ -139,14 +161,17 @@ object Scorer {
 
         // ---- 硬件 ----
         // 只对已核实过的 SoC 判定；未知平台返回 INFO，不冒充通用规则
-        val socName = ((kv["B_SOC_MODEL"] ?: "") + " " + (kv["G_ro_board_platform"] ?: "")).lowercase()
+        val socName = socString(kv)
         val socExpect = SOC_CPU_EXPECT.entries.firstOrNull { socName.contains(it.key) }?.value
         add(
             "H01", "CPU 拓扑与宣称 SoC 不符", "H", "P0",
             "cores=" + (kv["F_CPU_CORES"] ?: "") + " soc=" + socName.trim(),
             infoWhen = { socExpect == null || parts.isEmpty() }
         ) {
-            socExpect!!.any { (part, cnt) -> Regex(part).findAll(parts).count() != cnt }
+            val matched = socExpect!!.any { topo ->
+                topo.all { (part, cnt) -> Regex(part).findAll(parts).count() == cnt }
+            }
+            !matched
         }
         add(
             "H02", "显示设备名为通用中文串", "H", "P2",

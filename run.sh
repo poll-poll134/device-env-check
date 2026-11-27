@@ -30,7 +30,8 @@ done
 [ -z "$SERIAL" ] && { echo "缺少设备：用 --serial <ip:port|序列号> 或设置 ADB_SERIAL"; sed -n '2,10p' "$0"; exit 2; }
 
 ADB="${ADB:-adb}"
-APK="apk/out/signed.apk"
+APK="apk/out/app-release.apk"
+[ -f "$APK" ] || APK="apk/out/app-dev.apk"
 PKG="com.dsh.probe"
 ACT="$PKG/.MainActivity"
 AUTO="--ez auto true"
@@ -154,7 +155,7 @@ else
   done
   if [ ${#BASES[@]} -gt 0 ]; then
     cp "$OUT/report.md" "红蓝对抗报告.md" 2>/dev/null
-    cp "$OUT/probe-zero.txt" "原始数据.txt" 2>/dev/null
+    python3 deliver.py "$OUT/probe-zero.txt" "原始数据.txt" >/dev/null 2>&1
     echo "    检测报告已同步到根目录（${CUR_M}）"
     if python3 compare_multi.py "$OUT/score-zero.json" "${BASES[@]}" --out "$OUT/discriminate.md" > "$OUT/discriminate.summary" 2>&1; then
       cp "$OUT/discriminate.md" "判别力报告.md"
