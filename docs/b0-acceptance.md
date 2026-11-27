@@ -2,7 +2,7 @@
 
 > B0 范围：Issue #18–#30 的缺陷修复，以及 #24 的 Phase 1 设计修订。
 > 本文件用于独立复核：每一项给出修复提交、验证命令、实际输出。
-> **构建 commit：`b0d879a`**（工作树 clean，APK SHA-256 `d844045c…`，规则指纹 `39e2274d`）
+> **构建 commit：`cc1e81a`**（工作树 clean，APK SHA-256 `83a539c7…`，规则指纹 `39e2274d`）
 
 ## 1. 结论
 
@@ -22,6 +22,7 @@
 | #29 | 证据 commit 与指纹时间线不一致 | `4dcb848`/`bb6b4eb` | `tests/evidence_check.py` | 通过 |
 | #32 | CI 浅克隆无法校验历史 commit | `4dcb848` | 浅克隆复现 + `fetch-depth: 0` | 通过 |
 | #33 | dirty tree 证据不可追溯 | `b0d879a` | 证据要求 clean + diff 摘要 | 通过 |
+| #41 | 证据数据不可复算（掩码破坏 I07、相机未入库） | `cc1e81a` | 证据数字必须可由入库数据复算 | 通过 |
 | #34 | 设计文档残留旧状态映射 | `4dcb848` | `tests/doc_rules_check.py`（含反向验证） | 通过 |
 | #30 | README 维度数 7 vs 8 类 | `741d554` | 自动生成 + V14 校验 | 通过 |
 
@@ -69,7 +70,7 @@ $ python3 scripts/sync_docs.py --check
 2. 新增 `tests/evidence_check.py` 并接入 CI：校验原始数据哈希、commit 是否在历史中、必填字段是否齐备。
 3. 按“先提交代码 → 再构建 → 再复测 → 再生成证据”的顺序重做。
 
-**当前证据**（构建 commit `b0d879a`，工作树 clean）：
+**当前证据**（构建 commit `cc1e81a`，工作树 clean，数字可由入库数据复算）：
 
 | 记录 | 结果 | APK SHA-256 |
 |---|---|---|
