@@ -94,7 +94,10 @@ try:
     # ---- 空输入：不得崩溃 ----
     e = os.path.join(TMP, "empty.md")
     r = run(["matrix.py", "--out", e])
-    check("matrix 无输入不崩溃", r.returncode in (0, 1, 2), f"rc={r.returncode}")
+    # 空输入是已定义的契约：退出码 2 + 明确提示，而不是任意异常退出
+    check("matrix 空输入 → 退出码 2", r.returncode == 2, f"rc={r.returncode}")
+    check("matrix 空输入 → 提示没有可用数据",
+          "没有可用数据" in (r.stdout + r.stderr), (r.stdout + r.stderr)[:120])
 finally:
     shutil.rmtree(TMP, ignore_errors=True)
 
