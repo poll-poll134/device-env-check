@@ -1,0 +1,484 @@
+{
+  "version": 1,
+  "ruleset": "1.1.0",
+  "source": "score.CHECKS",
+  "dimensions": {
+    "K": "容器 / 命名空间",
+    "I": "身份 / 属性",
+    "H": "硬件档案",
+    "N": "网络 / 外设",
+    "S": "系统 / 软件栈",
+    "B": "行为层",
+    "R": "区域一致性",
+    "A": "设备证明"
+  },
+  "checks": [
+    {
+      "id": "K01",
+      "name": "lxcfs 挂载对 App 可见",
+      "category": "K",
+      "dimension": "环境/容器",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "lxcfs 挂载是强信号"
+    },
+    {
+      "id": "K02",
+      "name": "cgroup 暴露 systemd 宿主机",
+      "category": "K",
+      "dimension": "环境/容器",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "cgroup 暴露宿主"
+    },
+    {
+      "id": "K03",
+      "name": "累计深度睡眠时长（elapsedRealtime - uptimeMillis，仅记录）",
+      "category": "K",
+      "dimension": "证据/低置信",
+      "disposition": "downgrade",
+      "info_reason": "legacy_downgraded",
+      "target": null,
+      "note": "深度睡眠差值不是时钟异常"
+    },
+    {
+      "id": "K04",
+      "name": "/proc/device-tree 对 App 可读",
+      "category": "K",
+      "dimension": "环境/容器",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "device-tree 可读性"
+    },
+    {
+      "id": "K05",
+      "name": "/proc/version 对 App 可读",
+      "category": "K",
+      "dimension": "环境/容器",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "/proc/version 可读性"
+    },
+    {
+      "id": "K06",
+      "name": "/dev 目录可枚举",
+      "category": "K",
+      "dimension": "环境/容器",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "/dev 枚举范围"
+    },
+    {
+      "id": "K07",
+      "name": "/proc/bus/input/devices 可读",
+      "category": "K",
+      "dimension": "环境/容器",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "input devices 可读性"
+    },
+    {
+      "id": "K08",
+      "name": "/sys/class/thermal 可读",
+      "category": "K",
+      "dimension": "证据/低置信",
+      "disposition": "downgrade",
+      "info_reason": "insufficient_evidence",
+      "target": null,
+      "note": "可读性取决于厂商策略"
+    },
+    {
+      "id": "K09",
+      "name": "uname() 系统调用暴露宿主内核与主机名",
+      "category": "K",
+      "dimension": "环境/容器",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "uname 暴露宿主内核"
+    },
+    {
+      "id": "I01",
+      "name": "fingerprint 版本与 RELEASE 不符",
+      "category": "I",
+      "dimension": "环境/身份",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "指纹内部自洽"
+    },
+    {
+      "id": "I02",
+      "name": "Build.DISPLAY 带 test-keys 但 TAGS=release-keys",
+      "category": "I",
+      "dimension": "环境/身份",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "test-keys 与 TAGS 矛盾"
+    },
+    {
+      "id": "I03",
+      "name": "安全补丁晚于构建日期",
+      "category": "I",
+      "dimension": "环境/身份",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "补丁晚于构建"
+    },
+    {
+      "id": "I04",
+      "name": "OTA 指向内网地址",
+      "category": "I",
+      "dimension": "环境/身份",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "OTA 指向内网"
+    },
+    {
+      "id": "I05",
+      "name": "虚拟 SIM 属性泄漏（vsim）",
+      "category": "I",
+      "dimension": "环境/身份",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "vsim 属性泄漏"
+    },
+    {
+      "id": "I06",
+      "name": "RIL 实现名自带 vsim",
+      "category": "I",
+      "dimension": "环境/身份",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "RIL 名自带 vsim"
+    },
+    {
+      "id": "I07",
+      "name": "App 可直接读到 vsim IMEI",
+      "category": "I",
+      "dimension": "环境/身份",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "vsim IMEI 可读"
+    },
+    {
+      "id": "I08",
+      "name": "board.platform 与 SOC_MODEL 不属于同一代",
+      "category": "I",
+      "dimension": "环境/身份",
+      "disposition": "merge",
+      "info_reason": null,
+      "target": "H01",
+      "note": "SoC 一致性并入 H01 来源矩阵"
+    },
+    {
+      "id": "I09",
+      "name": "first_api_level 被改成 34",
+      "category": "I",
+      "dimension": "证据/低置信",
+      "disposition": "downgrade",
+      "info_reason": "non_discriminative",
+      "target": null,
+      "note": "新机型同值"
+    },
+    {
+      "id": "I10",
+      "name": "存在名为 fake_sensor 的属性",
+      "category": "I",
+      "dimension": "环境/身份",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "fake_sensor 属性"
+    },
+    {
+      "id": "I11",
+      "name": "display 属性与 framebuffer 分辨率矛盾",
+      "category": "I",
+      "dimension": "环境/显示",
+      "disposition": "transform",
+      "info_reason": null,
+      "target": "显示一致性矩阵",
+      "note": "单点比较改为多来源矩阵"
+    },
+    {
+      "id": "H01",
+      "name": "CPU 拓扑与宣称 SoC 不符",
+      "category": "H",
+      "dimension": "环境/身份",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "CPU 拓扑 vs 宣称 SoC（查表）"
+    },
+    {
+      "id": "H02",
+      "name": "显示设备名为通用中文串",
+      "category": "H",
+      "dimension": "—",
+      "disposition": "remove",
+      "info_reason": "non_discriminative",
+      "target": null,
+      "note": "真机同值，无判别力"
+    },
+    {
+      "id": "H03",
+      "name": "所有相机分辨率都低于 2MP",
+      "category": "H",
+      "dimension": "环境/硬件",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "相机分辨率声明"
+    },
+    {
+      "id": "H04",
+      "name": "传感器列表存在重复项",
+      "category": "H",
+      "dimension": "环境/硬件",
+      "disposition": "merge",
+      "info_reason": null,
+      "target": "硬件组",
+      "note": "传感器重复项并入硬件组"
+    },
+    {
+      "id": "H05",
+      "name": "无马达但宣称有指纹/NFC",
+      "category": "H",
+      "dimension": "环境/硬件",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "无马达却声明指纹/NFC"
+    },
+    {
+      "id": "H06",
+      "name": "厂商私有 feature 泄漏（rockchip=true）",
+      "category": "H",
+      "dimension": "环境/身份",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "厂商私有 feature"
+    },
+    {
+      "id": "H07",
+      "name": "GL 渲染器厂商与 SoC 厂商不一致",
+      "category": "H",
+      "dimension": "环境/硬件",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "GL 渲染器与 SoC 厂商不符"
+    },
+    {
+      "id": "R01",
+      "name": "Widevine 声称支持但实为不可用",
+      "category": "H",
+      "dimension": "能力/DRM",
+      "disposition": "transform",
+      "info_reason": null,
+      "target": "能力验证阶段（延期）",
+      "note": "Widevine 需实际播放验证"
+    },
+    {
+      "id": "B01",
+      "name": "传感器吞吐/方差不像真实 MEMS",
+      "category": "B",
+      "dimension": "证据/低置信",
+      "disposition": "downgrade",
+      "info_reason": "insufficient_evidence",
+      "target": null,
+      "note": "采样不稳定，已 INFO"
+    },
+    {
+      "id": "H09",
+      "name": "传感器 vendor 全部相同（非真实器件型号）",
+      "category": "H",
+      "dimension": "环境/硬件",
+      "disposition": "merge",
+      "info_reason": null,
+      "target": "硬件组",
+      "note": "传感器 vendor 一致性并入硬件组"
+    },
+    {
+      "id": "CAM01",
+      "name": "相机两帧字节相同 / 画面纯色（假相机）",
+      "category": "B",
+      "dimension": "环境/行为",
+      "disposition": "downgrade",
+      "info_reason": "insufficient_evidence",
+      "target": null,
+      "note": "无权限/无相机时不适用"
+    },
+    {
+      "id": "RG01",
+      "name": "SIM 国家与系统时区不符",
+      "category": "R",
+      "dimension": "环境/区域",
+      "disposition": "transform",
+      "info_reason": null,
+      "target": "区域一致性矩阵",
+      "note": "多来源记录，冲突才提示"
+    },
+    {
+      "id": "RG02",
+      "name": "语言区域与系统时区不符",
+      "category": "R",
+      "dimension": "证据/低置信",
+      "disposition": "downgrade",
+      "info_reason": "non_discriminative",
+      "target": null,
+      "note": "中英混用常见"
+    },
+    {
+      "id": "ATT01",
+      "name": "KeyStore 证明缺失或非硬件级",
+      "category": "A",
+      "dimension": "环境/证明",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "证明链存在性"
+    },
+    {
+      "id": "ATT02",
+      "name": "证明链签发者非可信硬件根",
+      "category": "A",
+      "dimension": "证据/低置信",
+      "disposition": "downgrade",
+      "info_reason": "insufficient_evidence",
+      "target": null,
+      "note": "编码无法可靠解析"
+    },
+    {
+      "id": "SI01",
+      "name": "构建为 test-keys",
+      "category": "S",
+      "dimension": "环境/完整性",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "test-keys 构建"
+    },
+    {
+      "id": "SI02",
+      "name": "本机 Frida 端口开放",
+      "category": "S",
+      "dimension": "环境/完整性",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "Frida 端口"
+    },
+    {
+      "id": "SI03",
+      "name": "可见 hook / 多开相关包",
+      "category": "S",
+      "dimension": "环境/完整性",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "hook / 多开包"
+    },
+    {
+      "id": "SI04",
+      "name": "存在模拟器相关属性",
+      "category": "S",
+      "dimension": "环境/完整性",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "模拟器属性"
+    },
+    {
+      "id": "N01",
+      "name": "wlan0 使用容器私网地址",
+      "category": "N",
+      "dimension": "证据/低置信",
+      "disposition": "downgrade",
+      "info_reason": "non_discriminative",
+      "target": null,
+      "note": "真机也可能私网"
+    },
+    {
+      "id": "N02",
+      "name": "蓝牙名是耳机型号",
+      "category": "N",
+      "dimension": "环境/外设",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "蓝牙名异常"
+    },
+    {
+      "id": "N03",
+      "name": "系统包可见 Launcher3（非厂商桌面）",
+      "category": "N",
+      "dimension": "环境/镜像",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "Launcher3 残留"
+    },
+    {
+      "id": "S01",
+      "name": "NikGapps 刷机痕迹",
+      "category": "S",
+      "dimension": "环境/镜像",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "NikGapps 痕迹"
+    },
+    {
+      "id": "S02",
+      "name": "su 二进制对 App 可见",
+      "category": "S",
+      "dimension": "环境/完整性",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "su 可见"
+    },
+    {
+      "id": "S03",
+      "name": "云机控制端 App 可见",
+      "category": "S",
+      "dimension": "环境/镜像",
+      "disposition": "keep",
+      "info_reason": null,
+      "target": null,
+      "note": "云机控制端可见"
+    },
+    {
+      "id": "S04",
+      "name": "系统包数量远低于目标机型",
+      "category": "S",
+      "dimension": "证据/低置信",
+      "disposition": "downgrade",
+      "info_reason": "non_discriminative",
+      "target": null,
+      "note": "包可见性受限"
+    }
+  ],
+  "stats": {
+    "keep": 30,
+    "downgrade": 9,
+    "merge": 3,
+    "transform": 3,
+    "remove": 1
+  }
+}
