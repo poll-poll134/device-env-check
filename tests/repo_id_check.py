@@ -31,7 +31,9 @@ for rel in files:
         continue
     for ln, line in enumerate(lines, 1):
         for m in pattern.finditer(line):
-            if m.group(1) in SYNTHETIC or "*" in line:
+            # 只在该数字串本身处于掩码上下文时跳过，而不是整行有 * 就跳过
+            around = line[max(0, m.start() - 16):m.end() + 16]
+            if m.group(1) in SYNTHETIC or "*" in around:
                 continue
             masked = m.group(1)[:4] + "*********" + m.group(1)[-2:]
             print(f"  [FAIL] {rel}:{ln} 疑似明文标识 {masked}")

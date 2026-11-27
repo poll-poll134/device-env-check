@@ -33,7 +33,7 @@ def collect():
             for line in open(path, encoding="utf-8", errors="replace"):
                 if "=" not in line:
                     continue
-                k, v = line.rstrip("\n").split("=", 1)
+                k, v = line.rstrip("\r\n").split("=", 1)
                 if is_sensitive(k.strip()):
                     pairs.add(f"{k.strip()}={v.strip()}\t{rel}")
     return pairs
@@ -51,7 +51,7 @@ def main():
     if not os.path.exists(ALLOWLIST):
         print("[FAIL] 缺少 allowlist，先运行 --update 并人工确认")
         return 1
-    approved = {l.rstrip("\n") for l in open(ALLOWLIST, encoding="utf-8")
+    approved = {l.rstrip("\r\n") for l in open(ALLOWLIST, encoding="utf-8")
                 if l.strip() and not l.startswith("#")}
     new = sorted(current - approved)
     if new:

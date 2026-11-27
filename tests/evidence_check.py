@@ -79,6 +79,10 @@ for p in docs:
             if got != want:
                 print(f"  [FAIL] {name}: 数字不可复算 记录{got} 复算{want}")
                 fails += 1
+        elif fp and fp.group(1) == _score.ruleset_fingerprint():
+            # 指纹一致却解析不到数字，说明证据格式变了，不能静默放过
+            print(f"  [FAIL] {name}: 无法从证据文档解析结果数字")
+            fails += 1
         elif np:
             print(f"  [INFO] {name}: 规则指纹非当前版本，跳过数字复算")
     except Exception as e:
