@@ -188,6 +188,11 @@ Phase 1 的目标是**先把测试体系做可信**（规则指纹、双实现�
 B0（缺陷修复批次）的逐项验收证据见 [docs/b0-acceptance.md](docs/b0-acceptance.md)：
 每个 Issue 的修复提交、验证命令与实际输出。
 
+## 归档说明
+
+`archive/` 保存早期阶段的产物（adb/root 视角的探测脚本、旧版报告、死脚本）。
+这些文件**未做脱敏**，且不代表当前实现，仅作历史留档，不要外发或作为交付物引用。
+
 ## 目录
 
 ```
@@ -211,5 +216,6 @@ scripts/check_all.sh        本地一键复现全部 CI 检查
 docs/               产品方向、Phase 1 设计、B1 设计、验收证据、协作约定
 tests/              双实现比对、变异、canary、指纹、文档、证据、Shell 检查
 tests/fixtures/     脱敏样本数据
+archive/            历史归档（未脱敏，勿外发）
 .github/workflows/  CI
 ```
