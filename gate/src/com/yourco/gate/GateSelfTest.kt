@@ -143,6 +143,25 @@ fun main() {
     check("截断覆盖度低于完整", covTrunc.percent < 100, "coverage=${covTrunc.percent}")
     bigFile.delete(); exactFile.delete()
 
+    // ---- #26 回归（exec 路径）：恰好等于上限不应误标截断 ----
+    run {
+        val c = "/bin/sh"
+        val sh = java.io.File(c)
+        if (sh.exists()) {
+            // 输出恰好 100 字节
+            val exactOut = GateCore.exec(listOf(c, "-c", "printf 'a%.0s' $(seq 1 100)"), maxBytes = 100)
+            check("exec 恰好等于上限 -> OK", exactOut.status == Source.Status.OK,
+                "status=${exactOut.status} len=${exactOut.value.length}")
+            // 输出 200 字节，上限 100 -> TRUNCATED
+            val overOut = GateCore.exec(listOf(c, "-c", "printf 'b%.0s' $(seq 1 200)"), maxBytes = 100)
+            check("exec 超限 -> TRUNCATED", overOut.status == Source.Status.TRUNCATED,
+                "status=${overOut.status} len=${overOut.value.length}")
+            check("exec 截断长度=上限", overOut.value.length == 100, "len=${overOut.value.length}")
+        } else {
+            println("  SKIP  exec 边界（当前系统无 /bin/sh）")
+        }
+    }
+
     // ---- #18 回归：procfs 的 File.length() 为 0，必须仍能读到内容 ----
     val procFile = java.io.File("/proc/self/status")
     if (procFile.exists()) {
