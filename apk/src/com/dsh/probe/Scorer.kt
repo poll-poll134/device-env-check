@@ -23,7 +23,14 @@ object Scorer {
         val score: Int
     )
 
-    private val INFO = setOf("I09", "R01", "K08", "I08", "H02", "S04", "N01", "RG02", "ATT02", "B01")
+    /** 宣称 SoC -> 期望 CPU part 拓扑。只收已核实的平台。 */
+    private val SOC_CPU_EXPECT = mapOf(
+        "rk3588" to mapOf("0xd0b" to 4, "0xd05" to 4)   // 4x A76 + 4x A55
+    )
+
+    private val INFO = setOf(
+        "I09", "R01", "K08", "I08", "H02", "S04", "N01", "RG02", "ATT02", "B01", "K03"
+    )
 
     private fun n(s: String?): Int = s?.replace(Regex("[^0-9-]"), "")?.toIntOrNull() ?: 0
     /** 时钟类数值超过 Int 上限，必须用 Long */
@@ -34,9 +41,17 @@ object Scorer {
     fun score(kv: Map<String, String>): Result {
         val items = ArrayList<Item>()
 
-        fun add(id: String, name: String, cat: String, pri: String, d: String = "", hitFn: () -> Boolean) {
+        fun add(
+            id: String, name: String, cat: String, pri: String,
+            d: String = "", infoWhen: (() -> Boolean)? = null, hitFn: () -> Boolean
+        ) {
             val v = try {
-                if (id in INFO) "INFO" else if (hitFn()) "HIT" else "MISS"
+                when {
+                    id in INFO -> "INFO"
+                    infoWhen?.invoke() == true -> "INFO"
+                    hitFn() -> "HIT"
+                    else -> "MISS"
+                }
             } catch (t: Throwable) {
                 "INFO"
             }
@@ -54,7 +69,7 @@ object Scorer {
         add("K02", "cgroup 暴露 systemd 宿主机", "K", "P0", kv["F_CGROUP_HEAD"] ?: "") {
             kv["F_CGROUP_SYSTEMD"] == "YES"
         }
-        add("K03", "时钟偏差（elapsedRealtime vs uptimeMillis）", "K", "P1",
+        add("K03", "累计深度睡眠时长（仅记录）", "K", "P1",
             "elapsed=${nl(kv["T_ELAPSED_MS"]) / 86400000L}d uptime=${nl(kv["T_UPTIME_MS"]) / 86400000L}d") {
             nl(kv["T_ELAPSED_MS"]) - nl(kv["T_UPTIME_MS"]) > 30L * 86400 * 1000
         }
@@ -123,9 +138,21 @@ object Scorer {
         }
 
         // ---- 硬件 ----
-        add("H01", "CPU 拓扑与宣称 SoC 不符（4 大核 + 4 小核）", "H", "P0",
-            "cores=" + (kv["F_CPU_CORES"] ?: "")) {
-            Regex("0xd0b").findAll(parts).count() == 4 && Regex("0xd05").findAll(parts).count() == 4
+        // 只对已核实过的 SoC 判定；未知平台返回 INFO，不冒充通用规则
+        val socName = ((kv["B_SOC_MODEL"] ?: "") + " " + (kv["G_ro_board_platform"] ?: "")).lowercase()
+        val socExpect = SOC_CPU_EXPECT.entries.firstOrNull { socName.contains(it.key) }?.value
+        add(
+            "H01", "CPU 拓扑与宣称 SoC 不符", "H", "P0",
+            "cores=" + (kv["F_CPU_CORES"] ?: "") + " soc=" + socName.trim(),
+            infoWhen = { socExpect == null || parts.isEmpty() }
+        ) {
+            socExpect!!.any { (part, cnt) -> Regex(part).findAll(parts).count() != cnt }
+        }
+        add(
+            "H02", "显示设备名为通用中文串", "H", "P2",
+            (kv["D_NAME"] ?: "") + "  " + (kv["D_MODE"] ?: "")
+        ) {
+            listOf("内置屏幕", "内置", "屏幕").any { (kv["D_NAME"] ?: "").contains(it) }
         }
         add("H03", "所有相机分辨率都低于 2MP", "H", "P2",
             "count=" + (kv["CAM_COUNT"] ?: "")) {
@@ -198,6 +225,10 @@ object Scorer {
             "xbin=" + (kv["F_SU_SYSTEM_XBIN"] ?: "")) {
             listOf("F_SU_SYSTEM_XBIN", "F_SU_SYSTEM_BIN", "F_SU_SBIN", "F_SU_SUPERUSER")
                 .any { kv[it] == "YES" }
+        }
+        add("S04", "系统包数量远低于目标机型", "S", "P2",
+            "packages=" + (kv["P_PKG_COUNT"] ?: "") + " features=" + (kv["P_FEATURE_COUNT"] ?: "")) {
+            n(kv["P_PKG_COUNT"]) in 1..199
         }
         add("S03", "云机控制端 App 可见", "S", "P2", kv["P_HAS_CLOUDPHONE"] ?: "") {
             (kv["P_HAS_CLOUDPHONE"] ?: "no").startsWith("YES")

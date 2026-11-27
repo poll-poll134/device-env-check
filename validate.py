@@ -20,9 +20,12 @@
     V8  权限声明与实际使用一致（需权限的项必须披露）
     V9  报告中每个实测值都能在原始采集文件里找到
     V10 报告设备名与 score json 一致
-    V11 判别力：真判据 + 误报 + 无效 == 总项数
-    V12 判别力："误报 0 条" 与 fp 实际一致
-    V13 判别力：真判据清单行数 == 真判据数
+    V11 判别力：判据清单行数 == 结论声明的真判据数
+    V11b 判别力："其余 N 项" == 采集总数 - 真判据数
+    V12 判别力：真判据 + 其余各分组行数 == 采集总数
+    V13 判别力：误报分组行数 == 实际误报数
+
+    另：V14 README 的分维度计数必须与 score.py 一致
 """
 import argparse
 import json
@@ -60,6 +63,7 @@ def main():
     ap.add_argument("--score", required=True)
     ap.add_argument("--probe", required=True)
     ap.add_argument("--camera")
+    ap.add_argument("--readme", default="README.md")
     ap.add_argument("--discriminate")
     a = ap.parse_args()
 
@@ -128,19 +132,9 @@ def main():
             for line in open(a.camera, encoding="utf-8", errors="replace"):
                 if line.startswith("CAM_FRAMES="):
                     kv2["CAM_FRAMES"] = line.split("=", 1)[1].strip()
+        from score import evaluate as eval_all
         recomp, unknown = {}, []
-        for cid, cat, name, fn, df in CHECKS:
-            try:
-                hit = bool(fn(kv2))
-                v = "HIT" if hit else "MISS"
-            except Exception:
-                v = "INFO"
-            if cid in INFO_IDS:
-                v = "INFO"
-            if cid == "CAM01":
-                cam = kv2.get("CAM_FRAMES", "")
-                if cam.startswith("ERR") or any(x in cam for x in ("no-frame", "no-camera", "timeout", "failed")):
-                    v = "INFO"
+        for cid, _c, _n, v, _d in eval_all(kv2):
             recomp[cid] = v
         for r in rows:
             if r["id"] not in recomp:
@@ -163,11 +157,54 @@ def main():
         # 逐项表在前，真判据清单在后；用结论段数字校验
         m = re.search(r"仍有 \**?(\d+) 条\**?可检出特征", dm)
         tp_n = int(m.group(1)) if m else -1
-        fp_n = 0 if "**误报：0 条。**" in dm else -1
-        ok(tp_n + (fp_n if fp_n >= 0 else 0) <= len(rows_d), "V11", "判别力计数不超过逐项行数")
-        ok(fp_n == 0 or "误报" in dm, "V12", "误报声明与内容一致")
+        m_fp = re.search(r"误报[：:]\s*(?:\*\*)?(\d+)\s*条", dm)
+        fp_n = int(m_fp.group(1)) if m_fp else -1
+        # ---- 判别力报告：全部按等式校验 ----
         lst = dm.split("## 判据清单")[-1].split("## 其余项目")[0]
-        ok(len(table_rows(lst)) == tp_n, "V13", f"真判据清单 {len(table_rows(lst))} 行 / 声明 {tp_n}")
+        lst_rows = len(table_rows(lst))
+        ok(lst_rows == tp_n, "V11", f"判据清单 {lst_rows} 行 / 结论 {tp_n}")
+
+        rest = dm.split("## 其余项目")[-1]
+        m_rest = re.search(r"其余 (\d+) 项", dm)
+        rest_n = int(m_rest.group(1)) if m_rest else -1
+        ok(rest_n == len(rows_d) - tp_n, "V11b",
+           f"其余 {rest_n} 项 / 应为 {len(rows_d) - tp_n}")
+
+        # 各分组行数之和 + 真判据 == 采集总数
+        groups = re.split(r"^### ", rest, flags=re.M)[1:]
+        gsum = sum(len(table_rows("|" + g.split("\n", 1)[1])) if "\n" in g else 0 for g in groups)
+        ok(tp_n + gsum == len(rows_d), "V12",
+           f"判据 {tp_n} + 其余分组 {gsum} / 采集 {len(rows_d)}")
+
+        # 误报分组必须与 fp 实际数量一致
+        fp_rows = 0
+        for g in groups:
+            if "真机同样出现" in g.split("\n", 1)[0]:
+                fp_rows = len(table_rows("|" + g.split("\n", 1)[1]))
+        ok(fp_rows == fp_n, "V13", f"误报分组 {fp_rows} 行 / 实际误报 {fp_n}")
+
+    # V14：README 维度计数与 score.py 一致
+    readme = a.readme or "README.md"
+    if os.path.exists(readme):
+        try:
+            from score import CHECKS
+            import collections
+            real = collections.Counter(c[1] for c in CHECKS)
+            name2cat = {"容器 / 命名空间": "K", "身份 / 属性": "I", "硬件档案": "H",
+                        "区域一致性": "R", "设备证明": "A", "系统完整性": "S",
+                        "行为层": "B", "网络 / 外设": "N"}
+            txt = open(readme, encoding="utf-8").read()
+            bad = []
+            for label, code in name2cat.items():
+                m = re.search(r"\|\s*" + re.escape(label) + r"\s*\|\s*(\d+)\s*\|", txt)
+                if not m:
+                    bad.append(f"{label} 未找到")
+                elif int(m.group(1)) != real.get(code, 0):
+                    bad.append(f"{label} README {m.group(1)} / 实际 {real.get(code, 0)}")
+            ok(not bad, "V14", "README 维度计数与 score.py 一致" +
+               ("" if not bad else "（" + "；".join(bad) + "）"))
+        except Exception as e:
+            ok(False, "V14", f"README 校验异常: {e}")
 
     print()
     if fails:
