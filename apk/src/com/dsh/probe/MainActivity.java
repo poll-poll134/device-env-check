@@ -142,6 +142,7 @@ public class MainActivity extends Activity {
     private void run() {
         // ---------------- 0. 上下文 ----------------
         kv("PROBE_UID", String.valueOf(android.os.Process.myUid()));
+        kv("PROBE_VERSION", "1.5.0");
         kv("PROBE_PID", String.valueOf(android.os.Process.myPid()));
         safe("PROBE_SELINUX", () -> readTrim("/proc/self/attr/current"));
 
