@@ -178,6 +178,9 @@ Phase 1 的目标是**先把测试体系做可信**（规则指纹、双实现�
 
 真实设备复测记录见 `docs/evidence/`。
 
+B0（缺陷修复批次）的逐项验收证据见 [docs/b0-acceptance.md](docs/b0-acceptance.md)：
+每个 Issue 的修复提交、验证命令与实际输出。
+
 ## 目录
 
 ```
