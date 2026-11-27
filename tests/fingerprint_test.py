@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""规则指纹回归：改语义必须变，改无关内容必须不变"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def fp_of(repo):
+    code = "import score;print(score.ruleset_fingerprint())"
+    r = subprocess.run([sys.executable, "-c", code], cwd=repo, capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    return r.stdout.strip()
+
+
+def mutate(repo, old, new, filename="score.py"):
+    p = os.path.join(repo, filename)
+    s = open(p, encoding="utf-8").read()
+    if old not in s:
+        raise SystemExit(f"变异锚点未找到: {old[:40]}")
+    open(p, "w", encoding="utf-8").write(s.replace(old, new, 1))
+
+
+def main():
+    base = fp_of(ROOT)
+    if not base:
+        print("[FAIL] 无法计算基准指纹")
+        return 1
+    print(f"  基准指纹 {base}")
+
+    cases = [
+        # (说明, 旧串, 新串, 期望是否变化)
+        ("改辅助函数 num()", "def num(v, default=0):", "def num(v, default=1):", True),
+        ("改全局表 SOC_CPU_EXPECT",
+         '"rk3588": [{"0xd0b": 4, "0xd05": 4}],', '"rk3588": [{"0xd0b": 8}],', True),
+        ("改判据本体 I05 阈值",
+         'lambda kv: num(kv.get("G_VSIM_PROP_COUNT")) > 0',
+         'lambda kv: num(kv.get("G_VSIM_PROP_COUNT")) > 1', True),
+        ("改注释", "# ---------------- K 容器 ----------------", "# ---- K ----", False),
+    ]
+
+    fails = 0
+    for desc, old, new, should_change in cases:
+        tmp = tempfile.mkdtemp()
+        try:
+            for f in ("score.py", "mask.py"):
+                shutil.copy(os.path.join(ROOT, f), tmp)
+            mutate(tmp, old, new)
+            got = fp_of(tmp)
+            changed = got != base
+            ok = changed == should_change
+            print(f"  {'PASS' if ok else 'FAIL'}  {desc}: {'变化' if changed else '未变'}（期望{'变化' if should_change else '不变'}）")
+            if not ok:
+                fails += 1
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    print()
+    if fails:
+        print(f"[FAIL] {fails} 项不符合预期")
+        return 1
+    print("[PASS] 规则指纹能捕获语义变化、忽略无关改动")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
