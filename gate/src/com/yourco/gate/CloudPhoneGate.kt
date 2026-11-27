@@ -63,10 +63,34 @@ object CloudPhoneGate {
         return r
     }
 
-    /** 异步评估，结果在后台线程回调。 */
+    private val pending = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /**
+     * 异步评估，结果在后台线程回调。
+     * 队列有上限：排队过多时立即回调 UNKNOWN，避免单线程被永久阻塞的任务拖死。
+     */
     fun evaluateAsync(ctx: Context, cb: (GateResult) -> Unit) {
         val app = ctx.applicationContext
-        io.execute { runCatching { cb(evaluate(app)) } }
+        if (pending.incrementAndGet() > MAX_PENDING) {
+            pending.decrementAndGet()
+            runCatching {
+                cb(GateResult(
+                    level = Level.UNKNOWN, score = 0, signals = emptyList(),
+                    deviceId = "", model = Build.MODEL ?: "", fingerprint = Build.FINGERPRINT ?: "",
+                    checkedAt = System.currentTimeMillis(), coverage = 0,
+                    errors = listOf("队列已满，本次评估被拒绝")
+                ))
+            }
+            return
+        }
+        io.execute {
+            try {
+                val r = evaluate(app)
+                runCatching { cb(r) }
+            } finally {
+                pending.decrementAndGet()
+            }
+        }
     }
 
     /** 读缓存（24 小时内有效），没有则返回 null。 */
@@ -103,7 +127,7 @@ object CloudPhoneGate {
         val hits = mutableListOf<String>()
         fun add(w: Int, name: String) { total += w; hits += name }
 
-        val p = s.propDump
+        val p = s.propDump.value
 
         // 1) 虚拟 SIM：真机绝无此项，权重最高
         if (p.contains("persist.radio.vsim")) add(100, "vsim_props")
@@ -119,13 +143,13 @@ object CloudPhoneGate {
         }
 
         // 4) CPU 拓扑：4×A76 + 4×A55（RK3588 系特征）
-        val big = A76.findAll(s.cpuinfo).count()
-        val little = A55.findAll(s.cpuinfo).count()
+        val big = A76.findAll(s.cpuinfo.value).count()
+        val little = A55.findAll(s.cpuinfo.value).count()
         if (big >= 4 && little >= 4) add(50, "cpu_4x_a76_4x_a55")
 
         // 5) 容器痕迹（新镜像已陆续修掉，权重调低，仅作佐证）
-        if (s.mounts.contains("lxcfs")) add(30, "lxcfs_mount")
-        if (s.cgroup.contains("name=systemd")) add(30, "cgroup_systemd")
+        if (s.mounts.value.contains("lxcfs")) add(30, "lxcfs_mount")
+        if (s.cgroup.value.contains("name=systemd")) add(30, "cgroup_systemd")
 
         return total to hits
     }
@@ -144,15 +168,100 @@ object CloudPhoneGate {
         cgroup = read("/proc/self/cgroup")
     )
 
-    private fun read(path: String): String =
-        runCatching { File(path).readText() }.getOrDefault("")
+    /** 读取文件，区分缺失/拒绝/空内容，不吞掉异常类型 */
+    internal fun read(path: String, maxBytes: Int = MAX_OUTPUT_BYTES): Source {
+        val t0 = System.nanoTime()
+        fun el() = (System.nanoTime() - t0) / 1_000_000
+        return try {
+            val f = File(path)
+            if (!f.exists()) return Source("", Source.Status.MISSING, "ENOENT", el())
+            val len = minOf(f.length(), maxBytes.toLong()).toInt().coerceAtLeast(0)
+            val buf = ByteArray(len)
+            java.io.FileInputStream(f).use { it.read(buf) }
+            val v = String(buf)
+            Source(v, if (v.isBlank()) Source.Status.EMPTY else Source.Status.OK, "", el())
+        } catch (e: java.io.FileNotFoundException) {
+            val m = e.message ?: ""
+            val denied = m.contains("EACCES") || m.contains("Permission denied")
+            Source("", if (denied) Source.Status.DENIED else Source.Status.MISSING,
+                if (denied) "EACCES" else "ENOENT", el())
+        } catch (e: SecurityException) {
+            Source("", Source.Status.DENIED, "EACCES", el())
+        } catch (e: Throwable) {
+            Source("", Source.Status.ERROR, e.javaClass.simpleName, el())
+        }
+    }
 
-    private fun exec(cmd: String): String = runCatching {
-        val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
-        val text = p.inputStream.bufferedReader().use { it.readText() }
-        p.waitFor()
-        text
-    }.getOrDefault("")
+    /** 执行命令，带超时与输出上限；超时强制结束进程 */
+    internal fun exec(
+        cmd: String,
+        timeoutMs: Long = EXEC_TIMEOUT_MS,
+        maxBytes: Int = MAX_OUTPUT_BYTES
+    ): Source = exec(cmd.trim().split(Regex("\\s+")), timeoutMs, maxBytes)
+
+    internal fun exec(
+        argv: List<String>,
+        timeoutMs: Long = EXEC_TIMEOUT_MS,
+        maxBytes: Int = MAX_OUTPUT_BYTES
+    ): Source {
+        val t0 = System.nanoTime()
+        fun el() = (System.nanoTime() - t0) / 1_000_000
+        var proc: Process? = null
+        return try {
+            val p = ProcessBuilder(argv).redirectErrorStream(true).start()
+            proc = p
+            val out = arrayOfNulls<ByteArray>(1)
+            val err = arrayOfNulls<String>(1)
+            val worker = Thread {
+                try {
+                    val buf = ByteArray(maxBytes)
+                    var total = 0
+                    p.inputStream.use { ins ->
+                        while (total < maxBytes) {
+                            val r = ins.read(buf, total, minOf(8192, maxBytes - total))
+                            if (r <= 0) break
+                            total += r
+                        }
+                    }
+                    out[0] = buf.copyOf(total)
+                } catch (t: Throwable) {
+                    err[0] = t.javaClass.simpleName
+                }
+            }
+            worker.isDaemon = true
+            worker.start()
+            worker.join(timeoutMs)
+            if (worker.isAlive) {
+                runCatching { p.destroyForcibly() }
+                return Source("", Source.Status.TIMEOUT, "超时 ${timeoutMs}ms", el())
+            }
+            val truncated = (out[0]?.size ?: 0) >= maxBytes
+            if (truncated) runCatching { p.destroyForcibly() }
+            // 有界等待，避免子进程不退出时无限阻塞
+            val code = runCatching {
+                if (p.waitFor(500, java.util.concurrent.TimeUnit.MILLISECONDS)) p.exitValue() else -1
+            }.getOrDefault(-1)
+            val v = out[0]?.let { String(it) } ?: ""
+            val status = when {
+                err[0] != null -> Source.Status.ERROR
+                v.isBlank() -> Source.Status.EMPTY
+                else -> Source.Status.OK
+            }
+            Source(
+                v, status,
+                err[0] ?: when {
+                    truncated -> "输出超限已截断"
+                    code != 0 -> "exit=$code"
+                    else -> ""
+                },
+                el()
+            )
+        } catch (t: Throwable) {
+            Source("", Source.Status.ERROR, t.javaClass.simpleName, el())
+        } finally {
+            runCatching { proc?.destroy() }
+        }
+    }
 
     // ---------------- 稳定设备标识 ----------------
 
@@ -200,12 +309,34 @@ enum class Level {
     UNKNOWN
 }
 
+/** 采集超时上限 */
+internal const val EXEC_TIMEOUT_MS = 1500L
+/** 单源输出上限，防止 readText 无界读取 */
+internal const val MAX_OUTPUT_BYTES = 256 * 1024
+/** 异步队列上限 */
+private const val MAX_PENDING = 2
+
+/** 单个采集源的结果：值 + 状态 + 错误原因 + 耗时 */
+data class Source(
+    val value: String = "",
+    val status: Status = Status.EMPTY,
+    val error: String = "",
+    val elapsedMs: Long = 0L
+) {
+    enum class Status { OK, EMPTY, MISSING, DENIED, TIMEOUT, ERROR }
+}
+
 data class Signals(
-    val propDump: String = "",
-    val cpuinfo: String = "",
-    val mounts: String = "",
-    val cgroup: String = ""
-)
+    val propDump: Source = Source(),
+    val cpuinfo: Source = Source(),
+    val mounts: Source = Source(),
+    val cgroup: Source = Source()
+) {
+    val propText: String get() = propDump.value
+    val cpuText: String get() = cpuinfo.value
+    val mountsText: String get() = mounts.value
+    val cgroupText: String get() = cgroup.value
+}
 
 data class GateResult(
     val level: Level,
@@ -229,11 +360,16 @@ internal data class Coverage(val percent: Int, val errors: List<String>, val usa
 /** 判断采集是否足以支撑结论。propDump 是主证据源，缺失即不可用。 */
 internal fun coverageOf(s: Signals): Coverage {
     val errors = mutableListOf<String>()
+    fun credit(src: Source, weight: Int, name: String): Int {
+        if (src.status == Source.Status.OK) return weight
+        errors += "$name: ${src.status}" + if (src.error.isNotEmpty()) "(${src.error})" else ""
+        return 0
+    }
     var got = 0
-    val hasProps = s.propDump.isNotBlank() && s.propDump.contains("]: [")
-    if (hasProps) got += 50 else errors += "propDump 为空或不可读"
-    if (s.cpuinfo.isNotBlank()) got += 20 else errors += "cpuinfo 为空"
-    if (s.mounts.isNotBlank()) got += 20 else errors += "mounts 为空"
-    if (s.cgroup.isNotBlank()) got += 10 else errors += "cgroup 为空"
-    return Coverage(got, errors, usable = hasProps)
+    got += credit(s.propDump, 50, "propDump")
+    got += credit(s.cpuinfo, 20, "cpuinfo")
+    got += credit(s.mounts, 20, "mounts")
+    got += credit(s.cgroup, 10, "cgroup")
+    val usable = s.propDump.status == Source.Status.OK && s.propDump.value.contains("]: [")
+    return Coverage(got, errors, usable)
 }

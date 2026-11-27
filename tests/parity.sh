@@ -1,48 +1,35 @@
 #!/usr/bin/env bash
-# 双实现一致性校验：同一份采集数据，Kotlin（App）与 Python（CLI）的判定必须逐项相同。
-# 用法: ./tests/parity.sh            # 用 PATH 里的 kotlinc
-#       KOTLINC=/path/to/kotlinc ./tests/parity.sh
+# 双实现一致性：遍历全部样本，比对 ID 集合、判定、计分分母、命中数与指数。
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 KOTLINC="${KOTLINC:-kotlinc}"
-FIX="tests/fixtures/probe-cloud-a53.txt"
-[ -f "$FIX" ] || { echo "[FAIL] 缺少样本 $FIX"; exit 2; }
-command -v "$KOTLINC" >/dev/null 2>&1 || { echo "[SKIP] 未找到 kotlinc，跳过 Kotlin 侧校验"; exit 0; }
+if ! command -v "$KOTLINC" >/dev/null 2>&1; then
+  if [ -n "${CI:-}" ]; then echo "[FAIL] CI 环境必须有 kotlinc"; exit 1; fi
+  echo "[SKIP] 未找到 kotlinc（本地可用 KOTLINC=... 指定）"; exit 0
+fi
 
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 echo "==> 编译 Kotlin 侧"
 "$KOTLINC" -include-runtime -d "$TMP/parity.jar" \
-    apk/src/com/dsh/probe/Scorer.kt tests/parity/ScorerMain.kt >"$TMP/kotlinc.log" 2>&1 || {
-    echo "[FAIL] Kotlin 编译失败"; tail -5 "$TMP/kotlinc.log"; exit 2; }
+    apk/src/com/dsh/probe/Sensitive.kt apk/src/com/dsh/probe/Scorer.kt \
+    tests/parity/ScorerMain.kt >"$TMP/kotlinc.log" 2>&1 || {
+    echo "[FAIL] Kotlin 编译失败"; tail -8 "$TMP/kotlinc.log"; exit 2; }
 
-java -jar "$TMP/parity.jar" "$FIX" > "$TMP/kotlin.json" 2>"$TMP/java.err" || {
-    echo "[FAIL] Kotlin 运行失败"; tail -5 "$TMP/java.err"; exit 2; }
+FAILS=0
+for FIX in tests/fixtures/probe-*.txt; do
+  [ -f "$FIX" ] || continue
+  NAME="$(basename "$FIX")"
+  java -jar "$TMP/parity.jar" "$FIX" > "$TMP/kt.json" 2>"$TMP/java.err" || {
+    echo "  [FAIL] $NAME Kotlin 运行失败"; tail -3 "$TMP/java.err"; FAILS=$((FAILS+1)); continue; }
+  if python3 tests/parity_cmp.py "$FIX" "$TMP/kt.json"; then
+    echo "  [PASS] $NAME"
+  else
+    echo "  [FAIL] $NAME"; FAILS=$((FAILS+1))
+  fi
+done
 
-python3 - "$FIX" "$TMP/kotlin.json" <<'PY'
-import json, sys
-sys.path.insert(0, ".")
-from score import evaluate, parse
-
-kv = parse(sys.argv[1])
-py = {cid: v for cid, _c, _n, v, _d in evaluate(kv)}
-kt = json.load(open(sys.argv[2], encoding="utf-8"))
-
-only_py = sorted(set(py) - set(kt))
-only_kt = sorted(set(kt) - set(py))
-diff = sorted(k for k in set(py) & set(kt) if py[k] != kt[k])
-
-if only_py:
-    print("[FAIL] 仅 Python 有:", only_py)
-if only_kt:
-    print("[FAIL] 仅 Kotlin 有:", only_kt)
-if diff:
-    print("[FAIL] 判定不一致:")
-    for k in diff:
-        print(f"    {k}: python={py[k]} kotlin={kt[k]}")
-if only_py or only_kt or diff:
-    sys.exit(1)
-print(f"[PASS] 两套实现逐项一致（{len(py)} 项）")
-PY
+echo
+[ "$FAILS" -eq 0 ] && { echo "[PASS] 全部样本双实现一致"; exit 0; }
+echo "[FAIL] $FAILS 个样本不一致"; exit 1

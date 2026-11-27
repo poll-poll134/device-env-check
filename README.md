@@ -6,7 +6,7 @@
 
 ## 判据
 
-46 项采集、34 项计分，覆盖 7 个维度：
+46 项采集、35 项计分，覆盖 7 个维度：
 
 | 维度 | 项数 | 例子 |
 |---|---|---|
@@ -71,19 +71,40 @@ export ADB_SERIAL=1.2.3.4:5555
 
 `validate.py` 会对报告做 20 项一致性校验，包括**从原始数据重算全部判定**并逐条比对。
 
+## 规则版本
+
+判据语义、阈值或 INFO 条件变化时，`RULESET_VERSION` 必须递增，规则指纹（覆盖 ID、语义源码、名称、INFO/HARD 归类）随之变化。
+
+- 基线、score JSON、报告都记录版本与指纹
+- 指纹不匹配的基线**不参与**判别力统计，报告中单列「基线状态」
+- 历史基线归档在 `baselines/archive/`，不会被自动加载
+
 ## 双实现一致性
 
 App 侧判定在 Kotlin（`apk/src/.../Scorer.kt`），命令行侧在 Python（`score.py`）。
 两者必须逐项给出相同判定，否则视为 bug：
 
 ```bash
-./tests/parity.sh        # 同一份样本分别喂给两侧，逐项比对
+./tests/parity.sh         # 遍历全部样本，比对判定/计分分母/命中数/指数
+./tests/mutation_test.sh  # 故意改坏一条判据，parity 必须失败
+./tests/canary_test.sh    # 交付物不得含明文敏感值
 ```
 
-样本在 `tests/fixtures/`（已脱敏）。CI 在每次 push 时同时跑：
+样本在 `tests/fixtures/`：云机、真机、未知 SoC、字段缺失、ERR/权限拒绝、阈值边界。
+敏感字段使用**合成值**（格式合法、不指向真实设备），保证脱敏后仍可复算。
 
-- `python-checks`：生成报告 + `validate.py` 全量校验
-- `parity`：编译 Kotlin 侧，与 Python 侧逐项比对
+CI 每次 push 跑三组：报告一致性、双实现一致性 + 变异测试、交付物脱敏扫描。
+
+## 构建
+
+```bash
+./build_apk.sh                  # 开发构建 -> apk/out/app-dev.apk
+./build_apk.sh --variant release # 正式构建，需要受控签名环境变量
+```
+
+正式构建要求 `RELEASE_KEYSTORE / RELEASE_KEY_ALIAS / RELEASE_STORE_PASS / RELEASE_KEY_PASS`，
+缺失则直接失败；构建后由 `apk/verify_apk.sh` 校验 debuggable、包名、minSdk、ABI 与签名来源。
+开发构建使用本机 debug 证书，输出名与校验信息都会标注为 dev，不得作为正式交付。
 
 ## 结果示例
 
@@ -91,15 +112,15 @@ App 侧判定在 Kotlin（`apk/src/.../Scorer.kt`），命令行侧在 Python（
 
 | 设备 | 计分 | 命中 | 相对指数 |
 |---|---|---|---|
-| 云机（RK3588S + LXC，伪装 SM-A5360） | 34 | 13 | 61 |
-| 真机（OnePlus PJA110，Android 16） | 34 | 0 | 100 |
+| 云机（RK3588S + LXC，伪装 SM-A5360） | 35 | 14 | 60 |
+| 真机（OnePlus PJA110，Android 16） | 35 | 0 | 100 |
 
 云机上确认存在的证据：
 
 ```
 gsm.version.ril-impl         = vsim-ril 1.0
 persist.radio.vsim.*         = 75 条
-persist.radio.vsim.dbg.imei  = 3522**********5（脱敏）
+persist.radio.vsim.dbg.imei  = 4901*********18（样本为合成测试号）
 persist.sys.fake_sensor      = 0
 CPU 拓扑                      = 4×A76 + 4×A55（宣称 2+6）
 安全补丁 2026-10-05 vs 构建 2023-11-27

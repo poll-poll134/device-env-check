@@ -17,7 +17,6 @@
     <application
         android:label="设备检测"
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:debuggable="true"
         android:extractNativeLibs="true"
         android:allowBackup="false">
         

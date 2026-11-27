@@ -40,6 +40,9 @@ CATS = {
 HARD = {"K01", "K02", "K09", "I05", "I06", "I07", "I10"}
 INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT02", "B01", "K03"}
 
+# 判据集版本：判据语义、阈值、INFO 条件发生任何变化都必须递增
+RULESET_VERSION = "1.1.0"
+
 CHECKS = []  # (id, cat, name, verdict_fn, detail_fn)
 
 
@@ -70,11 +73,45 @@ def evaluate(kv):
     return rows
 
 
+def ruleset_fingerprint():
+    """对判据 ID、语义源码、名称、INFO/HARD 归类的稳定哈希。
+
+    只比 ID 集合不够：阈值改动、语义调整都要让指纹变化，从而让旧基线失效。
+    """
+    import hashlib
+    import inspect
+    import json as _json
+    parts = []
+    for cid, cat, name, fn, _df in sorted(CHECKS, key=lambda x: x[0]):
+        try:
+            src = inspect.getsource(fn)
+        except Exception:
+            src = ""
+        parts.append({
+            "id": cid, "cat": cat, "name": name,
+            "verdict_src": re.sub(r"\s+", " ", src).strip(),
+            "info": cid in INFO, "hard": cid in HARD,
+        })
+    blob = _json.dumps(parts, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+
+
+def soc_string(kv):
+    """统一两侧的 SoC 字符串构造：缺失与 unknown 都视为没有信息。"""
+    vals = []
+    for key in ("B_SOC_MODEL", "G_ro_board_platform", "B_BOARD"):
+        v = (kv.get(key) or "").strip().lower()
+        if v and v not in ("unknown", "null", "absent"):
+            vals.append(v)
+    return " | ".join(vals)
+
+
+from mask import mask_kv, mask_value
+
+
 def mask_id(v, keep_head=4, keep_tail=2):
-    """设备标识脱敏：保留首尾，中间打码"""
-    if not v or len(v) <= keep_head + keep_tail:
-        return v
-    return v[:keep_head] + "*" * (len(v) - keep_head - keep_tail) + v[-keep_tail:]
+    """设备标识脱敏（保留接口名，内部走统一策略）"""
+    return mask_value("G_persist_radio_vsim_dbg_imei", v)
 
 
 def is_err(v):
@@ -189,26 +226,41 @@ chk("I11", "I", "display 属性与 framebuffer 分辨率矛盾",
 # ---------------- H 硬件 ----------------
 # 宣称 SoC -> 期望的 CPU part 拓扑。只收录已核实过的平台；
 # 未收录的 SoC 不做判定（返回 INFO），避免把单一平台的经验当成通用规则。
+# 同一 SoC 存在多种核心配置变体，因此每个平台记录**可接受的拓扑集合**，
+# 命中任一即视为匹配。表中条目均经本仓样本或公开规格核对。
 SOC_CPU_EXPECT = {
-    "rk3588": {"0xd0b": 4, "0xd05": 4},   # 4x Cortex-A76 + 4x Cortex-A55
+    # 宿主平台
+    "rk3588": [{"0xd0b": 4, "0xd05": 4}],                    # 4x A76 + 4x A55
+    # 宣称平台（主场景：RK3588 伪装 SM-A5360）
+    "universal8825": [{"0xd41": 2, "0xd05": 6}],             # Exynos 1280: 2x A78 + 6x A55
+    "exynos 1280": [{"0xd41": 2, "0xd05": 6}],
+    # OnePlus PJA110 实测为 2x X3 + 1x A715，与常见 1+2 变体并存
+    "sm8550": [{"0xd4d": 1, "0xd4e": 2, "0xd47": 2, "0xd46": 3},
+               {"0xd4d": 2, "0xd4e": 1, "0xd47": 2, "0xd46": 3}],
+    "kalama": [{"0xd4d": 1, "0xd4e": 2, "0xd47": 2, "0xd46": 3},
+               {"0xd4d": 2, "0xd4e": 1, "0xd47": 2, "0xd46": 3}],
 }
 
 
 def h01(kv):
-    soc = (kv.get("B_SOC_MODEL") or kv.get("G_ro_board_platform") or "").lower()
+    soc = soc_string(kv)
     parts = kv.get("F_CPU_PARTS", "")
     if not parts or not soc:
         return "INFO"
-    for key, expect in SOC_CPU_EXPECT.items():
+    for key, topologies in SOC_CPU_EXPECT.items():
         if key in soc:
-            return any(parts.count(part) != cnt for part, cnt in expect.items())
+            matched = any(
+                all(parts.count(part) == cnt for part, cnt in topo.items())
+                for topo in topologies
+            )
+            return not matched
     return "INFO"
 
 
 chk("H01", "H", "CPU 拓扑与宣称 SoC 不符",
     h01,
     lambda kv: "%s cores=%s soc=%s" % (
-        kv.get("F_CPU_PARTS"), kv.get("F_CPU_CORES"), kv.get("B_SOC_MODEL") or "?"))
+        kv.get("F_CPU_PARTS"), kv.get("F_CPU_CORES"), soc_string(kv) or "?"))
 
 chk("H02", "H", "显示设备名为通用中文串",
     lambda kv: any(x in kv.get("D_NAME", "") for x in ("内置屏幕", "内置", "屏幕")),
@@ -392,6 +444,8 @@ def main():
     ap.add_argument("--camera")
     ap.add_argument("--json")
     ap.add_argument("--md")
+    ap.add_argument("--raw-full", action="store_true",
+                    help="受控导出：JSON 中保留未脱敏原始值，仅限取证场景")
     a = ap.parse_args()
 
     if not os.path.exists(a.probe):
@@ -464,13 +518,19 @@ def main():
                            heur_hit=e_hit, heur_total=len(e_rows),
                            hit=hits, total=total,
                            rows=[dict(id=r[0], cat=r[1], name=r[2], verdict=r[3], detail=r[4]) for r in rows],
-                           raw=kv), f, ensure_ascii=False, indent=1)
+                           ruleset=dict(version=RULESET_VERSION, fingerprint=ruleset_fingerprint(),
+                                        checks=len(CHECKS)),
+                           probe=dict(version=kv.get("PROBE_VERSION", "unknown")),
+                           raw=mask_kv(kv) if not a.raw_full else kv,
+                           raw_masked=not a.raw_full), f, ensure_ascii=False, indent=1)
 
     if a.md:
         with open(a.md, "w", encoding="utf-8") as f:
             f.write(f"# 探针评分 · {kv.get('B_BRAND')} {kv.get('B_MODEL')}\n\n")
             f.write(f"- 时间：{time.strftime('%Y-%m-%d %H:%M:%S')}\n")
             f.write(f"- 探针 UID：{kv.get('PROBE_UID')}　SELinux：`{kv.get('PROBE_SELINUX')}`\n")
+            f.write(f"- 规则集：{RULESET_VERSION} / `{ruleset_fingerprint()}`　"
+                    f"探针：{kv.get('PROBE_VERSION', 'unknown')}\n")
             f.write(f"- 健壮度：**{score:.1f}/100**（{total} 项，命中 {hits}）\n\n")
             f.write("| ID | 类别 | 检测点 | 结论 | 实测 |\n|---|---|---|---|---|\n")
             for cid, cat, name, verdict, detail in rows:

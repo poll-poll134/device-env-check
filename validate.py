@@ -153,33 +153,31 @@ def main():
         print("\n== 判别力报告 ==")
         dm = open(a.discriminate, encoding="utf-8").read()
         sec = section(dm, "")
-        rows_d = [l for l in dm.splitlines() if l.startswith("| `")]
+        total_c = len(js["rows"])   # 采集总数以 score JSON 为准
         # 逐项表在前，真判据清单在后；用结论段数字校验
         m = re.search(r"仍有 \**?(\d+) 条\**?可检出特征", dm)
         tp_n = int(m.group(1)) if m else -1
         m_fp = re.search(r"误报[：:]\s*(?:\*\*)?(\d+)\s*条", dm)
         fp_n = int(m_fp.group(1)) if m_fp else -1
-        # ---- 判别力报告：全部按等式校验 ----
-        lst = dm.split("## 判据清单")[-1].split("## 其余项目")[0]
+        # ---- 判别力报告：只统计对应分节，避免其它表格干扰 ----
+        lst_r = dm.split("## 判据清单")
+        lst = lst_r[1].split("## 其余项目")[0] if len(lst_r) > 1 else ""
         lst_rows = len(table_rows(lst))
         ok(lst_rows == tp_n, "V11", f"判据清单 {lst_rows} 行 / 结论 {tp_n}")
 
-        rest = dm.split("## 其余项目")[-1]
         m_rest = re.search(r"其余 (\d+) 项", dm)
         rest_n = int(m_rest.group(1)) if m_rest else -1
-        ok(rest_n == len(rows_d) - tp_n, "V11b",
-           f"其余 {rest_n} 项 / 应为 {len(rows_d) - tp_n}")
+        ok(rest_n == total_c - tp_n, "V11b", f"其余 {rest_n} 项 / 应为 {total_c - tp_n}")
 
-        # 各分组行数之和 + 真判据 == 采集总数
+        rest = dm.split("## 其余项目")[-1] if "## 其余项目" in dm else ""
         groups = re.split(r"^### ", rest, flags=re.M)[1:]
         gsum = sum(len(table_rows("|" + g.split("\n", 1)[1])) if "\n" in g else 0 for g in groups)
-        ok(tp_n + gsum == len(rows_d), "V12",
-           f"判据 {tp_n} + 其余分组 {gsum} / 采集 {len(rows_d)}")
+        ok(tp_n + gsum == total_c, "V12", f"判据 {tp_n} + 其余分组 {gsum} / 采集 {total_c}")
 
-        # 误报分组必须与 fp 实际数量一致
         fp_rows = 0
         for g in groups:
-            if "真机同样出现" in g.split("\n", 1)[0]:
+            head = g.split("\n", 1)[0]
+            if "真机同样出现" in head:
                 fp_rows = len(table_rows("|" + g.split("\n", 1)[1]))
         ok(fp_rows == fp_n, "V13", f"误报分组 {fp_rows} 行 / 实际误报 {fp_n}")
 
