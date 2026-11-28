@@ -103,6 +103,20 @@ else
   fi
 fi
 
+echo "==> App 交付包内容（纯 JVM：渲染 + 脱敏）"
+if command -v "$KOTLINC" >/dev/null 2>&1; then
+  if "$KOTLINC" -include-runtime -d "$TMP/report-content.jar" \
+      apk/src/com/dsh/probe/Sensitive.kt apk/src/com/dsh/probe/Scorer.kt \
+      apk/src/com/dsh/probe/ReportContent.kt apk/test/com/dsh/probe/ReportContentTest.kt \
+      >"$TMP/kotlinc-report.log" 2>&1; then
+    step "App 交付包内容" java -jar "$TMP/report-content.jar"
+  else
+    echo "  FAIL  ReportContent 编译"; tail -5 "$TMP/kotlinc-report.log" | sed 's/^/        /'; fails=$((fails + 1))
+  fi
+else
+  echo "  SKIP  未安装 kotlinc"; skips=$((skips + 1))
+fi
+
 echo "==> 探针采集辅助类（纯 JVM）"
 if command -v javac >/dev/null 2>&1; then
   mkdir -p "$TMP/netif"
