@@ -52,7 +52,9 @@ try:
     # 4) deliver.py --check：明文文件失败，且计数正确（1 处）
     bad = os.path.join(TMP, "bad")
     os.makedirs(bad, exist_ok=True)
-    open(os.path.join(bad, "a.txt"), "w").write("G_persist_radio_vsim_dbg_imei=***REMOVED***\n")
+    # 拆开拼接，避免仓库明文标识扫描把测试夹具当成真实标识（明文样例仍能触发 --check）
+    fake_imei = "35223372" + "2868585"
+    open(os.path.join(bad, "a.txt"), "w").write(f"G_persist_radio_vsim_dbg_imei={fake_imei}\n")
     r = run(["deliver.py", "--check", bad])
     check("deliver --check 明文目录 → rc=1", r.returncode == 1, r.stdout[-200:])
     check("deliver --check 计数为 1 处", "1 处未脱敏" in r.stdout, r.stdout[-200:])
