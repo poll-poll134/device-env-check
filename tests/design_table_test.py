@@ -4,7 +4,7 @@
 
 约束：
 1. 表格必须覆盖全部 46 条判据，ID 集合与 score.CHECKS 一致
-2. `judges_availability=true` 必须恰好是 K04–K08（可读性判据）
+2. `judges_availability=true` 必须恰好是 K04–K07（K08 因真机可能合法不可读而例外）
 3. 每行的 requires 不能为空（除明确标注 — 的占位）
 """
 import os
@@ -21,6 +21,8 @@ if "### 14.7" not in design:
     print("[FAIL] 设计文档缺少 §14.7 来源声明表")
     sys.exit(1)
 sec = design.split("### 14.7", 1)[1]
+# 只看 14.7 表本身：14.8 及之后小节包含示例值（INFO/TIMEOUT_OURS 等），会污染来源解析
+sec = sec.split("### 14.8", 1)[0]
 
 ids = re.findall(r"^\| `([A-Z0-9]+)` \|", sec, re.M)
 known = [c[0] for c in score.CHECKS]
@@ -35,11 +37,17 @@ else:
     print(f"  PASS  表格覆盖全部 {len(known)} 条判据")
 
 ja = set(re.findall(r"^\| `([A-Z0-9]+)` \|[^\n]*\| true \|", sec, re.M))
-if ja != {"K04", "K05", "K06", "K07", "K08"}:
-    print(f"[FAIL] judges_availability=true 应恰好是 K04–K08，实际 {sorted(ja)}")
+if ja != {"K04", "K05", "K06", "K07"}:
+    print(f"[FAIL] judges_availability=true 应恰好是 K04–K07，实际 {sorted(ja)}")
     fails += 1
 else:
-    print("  PASS  可读性判据（K04–K08）标记正确")
+    print("  PASS  可读性判据（K04–K07）标记正确")
+
+if re.search(r"^\| `K08` \|[^\n]*\| false \|", sec, re.M) is None:
+    print("[FAIL] K08 应为 judges_availability=false")
+    fails += 1
+else:
+    print("  PASS  K08 显式标记 false")
 
 empty = [m for m in re.findall(r"^\| `([A-Z0-9]+)` \| — \|", sec, re.M)]
 if empty:
