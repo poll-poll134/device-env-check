@@ -48,6 +48,31 @@ if empty:
 else:
     print("  PASS  所有判据都有 requires")
 
+# 来源注册表（§11）与 §14.7 的一致性
+reg_sec = design.split("只登记**实际使用的来源**", 1)[1].split("新增来源必须同时更新注册表", 1)[0]
+registry = set()
+for line in reg_sec.splitlines():
+    if line.startswith("|") and "`" in line:
+        for tok in re.findall(r"`([^`]+)`", line.split("|")[1]):
+            registry.add(tok.strip())
+registry.discard("")
+declared = re.search(r"当前 (\d+) 个", design)
+if declared and int(declared.group(1)) != len(registry):
+    print(f"[FAIL] 注册表数量与文字不符：文字 {declared.group(1)}，表格 {len(registry)}")
+    fails += 1
+else:
+    print(f"  PASS  注册表数量一致（{len(registry)} 个）")
+
+used = set()
+for req in re.findall(r"^\| `[A-Z0-9]+` \| ([^|]*)\||", sec, re.M):
+    used.update(t.strip() for t in re.findall(r"`([^`]+)`", req))
+unknown = sorted(used - registry)
+if unknown:
+    print(f"[FAIL] §14.7 引用了未登记来源：{unknown}")
+    fails += 1
+else:
+    print("  PASS  判据来源全部已登记")
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
