@@ -31,7 +31,7 @@
 | 9 | 报告三段式；环境段行数 == `chain=environment` 数量 | 通过 | `b1_report_test`："分段顺序""环境段逐项行数 == 46"；`validate` V17 |
 | 10 | V15–V20 全过 | 通过 | `validate` 输出 26 项 PASS（含 V15–V20） |
 | 11 | 既有 parity / canary / 指纹 / Gate / 证据流水线不回归 | 通过 | `scripts/check_all.sh` 全过（含 parity、mutation、canary、Gate、证据完整性） |
-| 12 | 两台设备各跑一次，`tests[]` 与旧结论逐项一致 | 两台云机通过；真机待 | 清理前原始实测：A53 14/35/60.0；Redmi 21/34/38.2。**公开前清历史后**归档样例中 IMEI 被替换为 `***REMOVED***`，`I07` 相应变为 MISS：A53 13/35/62.9；Redmi 20/34/41.2（原始实测结论见 `docs/evidence/`）。两台云机的 `COMPLETED` 记录与 `rows[].verdict` **逐项一致**；`UNKNOWN` 差异均为预期：`H01`（旧 INFO → topology_missing）、`ATT01`（旧 MISS → timeout）。真机复测待设备窗口 |
+| 12 | 两台设备各跑一次，`tests[]` 与旧结论逐项一致 | **通过（v1.6.0 APK 三设备）**：PJA110 真机 / SM-A5360 云机 / Redmi 云机；App 导出的设备画像、数据质量段与 CLI 逐项一致 | 清理前原始实测：A53 14/35/60.0；Redmi 21/34/38.2。**公开前清历史后**归档样例中 IMEI 被替换为 `***REMOVED***`，`I07` 相应变为 MISS：A53 13/35/62.9；Redmi 20/34/41.2（原始实测结论见 `docs/evidence/`）。两台云机的 `COMPLETED` 记录与 `rows[].verdict` **逐项一致**；`UNKNOWN` 差异均为预期：`H01`（旧 INFO → topology_missing）、`ATT01`（旧 MISS → timeout）。真机复测待设备窗口 |
 | 13 | 46 条判据逐条标注来源与可判定性 | 通过 | `REQUIRES` 46 条、`JUDGES_AVAILABILITY` = K04–K07；`b1_model_test` 与设计 §14.7 双向一致 |
 | 14 | `H01` 动态 INFO → `UNKNOWN + soc_missing/topology_missing` | 通过 | `b1_model_test`："H01 无 SoC → soc_missing""有 SoC 无拓扑 → topology_missing" |
 
@@ -59,3 +59,20 @@
 | `environment_assessment.kind_hint` | B1 按设计保持"只留 schema"，不产生值 |
 | `NOT_APPLICABLE` | B1 不产出，保留为 B4 扩展位 |
 | `evidence` 结构化 | B1 为占位 `null`，B2 起逐步填充 |
+
+## 6. v1.6.0 APK 交付验证（#73）
+
+B1 能力已进入 Android App，而不仅是 CLI：
+
+- **UI**：结果显示页展示 `探针 v1.6.0 · 规则 1.1.0`、数据质量摘要（采集/计分/证据不足）
+- **导出报告**：`01-report.md` 含「设备画像（观察事实）」与「数据质量」两段
+- **版本/构建常量**：`BuildInfo` ↔ `AndroidManifest` ↔ `score.py` 由 `tests/version_parity_test.py` 守护
+- **实机证据（v1.6.0，零权限）**
+
+| 设备 | 采集 | 计分 | 命中 | 相对指数 | 数据质量段 |
+|---|---|---|---|---|---|
+| OnePlus PJA110（真机） | 46 | 34 | 0 | 100.0 | 证据不足 12（CAM01/R01 权限拒绝） |
+| SM-A5360（云机） | 46 | 35 | 14 | 60.0 | 证据不足 11 |
+| Redmi K30（云机） | 46 | 34 | 21 | 38.2 | 证据不足 12 |
+
+App 导出与 CLI 复算逐项一致；三份交付包均通过敏感值扫描。
