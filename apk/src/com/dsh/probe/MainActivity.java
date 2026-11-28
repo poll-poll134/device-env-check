@@ -1199,6 +1199,17 @@ public class MainActivity extends Activity {
         persist();
         final java.util.Map<String, String> kv = parseOut();
         final Scorer.Result r = Scorer.score(kv);
+        // 无人值守导出（自动化测试用）：--ez export true 时直接生成交付包并写日志，不渲染 UI。
+        // 用于在无焦点窗口（headless/云机）环境下验证 App 侧交付包生成链路。
+        if (getIntent() != null && getIntent().getBooleanExtra("export", false)) {
+            try {
+                java.io.File zip = Report.export(this, kv, r);
+                android.util.Log.i("DSHPROBE", "EXPORT_OK " + zip.getAbsolutePath());
+            } catch (Throwable t) {
+                android.util.Log.e("DSHPROBE", "EXPORT_ERR " + t, t);
+            }
+            return;
+        }
         setContentView(Ui.result(this, kv, r,
                 () -> export(kv, r),
                 () -> {
