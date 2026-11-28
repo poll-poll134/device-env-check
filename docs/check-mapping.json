@@ -179,7 +179,7 @@
       "category": "I",
       "dimension": "环境/身份",
       "disposition": "merge",
-      "info_reason": null,
+      "info_reason": "superseded",
       "target": "H01",
       "note": "SoC 一致性并入 H01 来源矩阵"
     },
@@ -289,7 +289,7 @@
       "category": "H",
       "dimension": "能力/DRM",
       "disposition": "transform",
-      "info_reason": null,
+      "info_reason": "deferred",
       "target": "能力验证阶段（延期）",
       "note": "Widevine 需实际播放验证"
     },
