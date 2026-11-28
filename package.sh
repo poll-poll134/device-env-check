@@ -62,8 +62,6 @@ cp "${OUT}validate.log"     "$PKG/data/validate.log"
 cp "${OUT}camera.txt"       "$PKG/data/camera.txt"          2>/dev/null
 cp "${OUT}discriminate.md"  "$PKG/data/discriminate-full.md"
 
-python3 make_readme.py "$PKG" "${OUT}score-zero.json" >/dev/null
-
 if [ "$WITH_TOOLING" -eq 1 ]; then
   mkdir -p "$PKG/tooling"
   for cand in apk/out/app-release.apk apk/out/app-dev.apk; do
@@ -72,6 +70,9 @@ if [ "$WITH_TOOLING" -eq 1 ]; then
   # 工具包必须自包含（依赖 mask.py / redblue_doc.py 等）；复用可测试的 prepare 脚本
   ./scripts/prepare_tooling.sh "$PKG/tooling" "$PKG/tooling/probe.apk"
 fi
+
+# README 在工具包之后生成：它要据实际目录决定是否写入 tooling 说明
+python3 make_readme.py "$PKG" "${OUT}score-zero.json" >/dev/null
 
 python3 - "$PKG" <<'PY'
 import os, sys, zipfile

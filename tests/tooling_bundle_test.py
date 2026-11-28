@@ -68,6 +68,24 @@ try:
     check("hunt.sh 无参数给出用法", r.returncode == 2 and "用法" in (r.stdout + r.stderr),
           f"rc={r.returncode}")
 
+
+    # README 必须说明工具包（有 tooling/ 时），否则解包者不知道该目录能干什么
+    score_json = os.path.join(TMP, "score.json")
+    run(["score.py", "tests/fixtures/probe-cloud-a53.txt", "--json", score_json])
+    with_tool = os.path.join(TMP, "pkg_tool")
+    os.makedirs(with_tool, exist_ok=True)
+    shutil.copytree(target, os.path.join(with_tool, "tooling"))
+    run(["make_readme.py", with_tool, score_json])
+    readme = open(os.path.join(with_tool, "00-README.md"), encoding="utf-8").read()
+    check("带 tooling 的交付包 README 说明工具包", "## 工具包" in readme and "tooling/run.sh" in readme,
+          readme[:300])
+
+    plain = os.path.join(TMP, "pkg_plain")
+    os.makedirs(plain, exist_ok=True)
+    run(["make_readme.py", plain, score_json])
+    readme = open(os.path.join(plain, "00-README.md"), encoding="utf-8").read()
+    check("普通交付包 README 不含工具包章节", "## 工具包" not in readme, readme[:300])
+
     # 缺参数必须报错，而不是生成半个包
     r = run(["bash", os.path.join(ROOT, "scripts/prepare_tooling.sh")])
     check("prepare_tooling.sh 缺参数 → 退出码 2", r.returncode == 2, f"rc={r.returncode}")
