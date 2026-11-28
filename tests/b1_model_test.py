@@ -63,8 +63,12 @@ for fx, expect in CASE.items():
           [t["test_id"] for t in tests] == [r[0] for r in rows])
     check(f"{fx}: 状态分布 {expect}", got == expect, str(got))
     check(f"{fx}: 所有 tests 都有 sources", all(t["sources"] for t in tests))
-    check(f"{fx}: legacy_verdict 与 rows 一致",
-          all(t["legacy_verdict"] == r[3] for t, r in zip(tests, rows)))
+    # legacy 映射对 COMPLETED 必须与旧判定一致；UNKNOWN 在旧模型只能降级为 INFO（有损，设计 §12）
+    legacy_ok = all(
+        (t["legacy_verdict"] == r[3]) if t["execution_status"] == "COMPLETED"
+        else (t["legacy_verdict"] == "INFO")
+        for t, r in zip(tests, rows))
+    check(f"{fx}: legacy_verdict 映射正确（UNKNOWN→INFO 有损）", legacy_ok)
 
 # 2) ATT01 值依赖
 base = kv_of("probe-cloud-redmi.txt")
@@ -93,6 +97,15 @@ kv_soc = {"B_SOC_MODEL": "rk3588", "F_CPU_PARTS": ""}
 h2 = by_id(score.test_rows(kv_soc))["H01"]
 check("H01 有 SoC 无拓扑 → UNKNOWN/topology_missing",
       (h2["execution_status"], h2["result_reason"]) == ("UNKNOWN", "topology_missing"), str(h2))
+
+# 3b) CAM01 动态规则
+cam_err = by_id(score.test_rows(kv_of("probe-err.txt")))["CAM01"]
+check("CAM01 数据不可用 → UNKNOWN/insufficient_evidence",
+      (cam_err["execution_status"], cam_err["result_reason"])
+      == ("UNKNOWN", "insufficient_evidence"), str(cam_err))
+cam_ok = by_id(score.test_rows(kv_of("probe-cloud-a53.txt")))["CAM01"]
+check("CAM01 有相机数据 → COMPLETED/HIT",
+      (cam_ok["execution_status"], cam_ok["finding"]) == ("COMPLETED", "HIT"), str(cam_ok))
 
 # 4) K08 例外 + 元数据
 k08 = by_id(score.test_rows(kv_of("probe-cloud-a53.txt")))["K08"]

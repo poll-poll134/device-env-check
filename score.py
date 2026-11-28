@@ -111,6 +111,7 @@ INFO_REASON = {
     "ATT02": "insufficient_evidence",
     "N01": "non_discriminative",
     "S04": "non_discriminative",
+    "CAM01": "insufficient_evidence",
 }
 
 CHECKS = []  # (id, cat, name, verdict_fn, detail_fn)
@@ -598,6 +599,16 @@ def _att01_result(kv, verdict):
     return None
 
 
+def _cam01_result(kv, verdict):
+    """CAM01 动态规则（§14.8）：相机数据不可用 = 证据缺失，按 #44 记 UNKNOWN。"""
+    if verdict != "INFO":
+        return None
+    cam = kv.get("CAM_FRAMES", "")
+    if cam.startswith("ERR") or any(x in cam for x in ("no-frame", "no-camera", "timeout", "failed")):
+        return "UNKNOWN", None, "insufficient_evidence"
+    return None
+
+
 def _h01_result(kv, verdict):
     """H01 动态规则（§14.8）：SoC/拓扑缺失导致的 INFO → UNKNOWN。"""
     if verdict != "INFO":
@@ -618,6 +629,10 @@ def test_rows(kv, rows=None):
             status, finding, rule_reason = "COMPLETED", "INFO", None
         if cid == "ATT01":
             special = _att01_result(kv, verdict)
+            if special:
+                status, finding, reason = special
+        elif cid == "CAM01":
+            special = _cam01_result(kv, verdict)
             if special:
                 status, finding, reason = special
         elif cid == "H01":
