@@ -339,11 +339,13 @@ public class MainActivity extends Activity {
 
         // ---------------- 6. 传感器 ----------------
         safe("SEN_COUNT", () -> {
-            SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+            SensorManager sm = sys(Context.SENSOR_SERVICE);
+            if (sm == null) return "ERR:NO_SENSOR_SERVICE";
             return String.valueOf(sm.getSensorList(Sensor.TYPE_ALL).size());
         });
         safe("SEN_LIST", () -> {
-            SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+            SensorManager sm = sys(Context.SENSOR_SERVICE);
+            if (sm == null) return "ERR:NO_SENSOR_SERVICE";
             StringBuilder sb = new StringBuilder();
             int n = 0;
             for (Sensor s : sm.getSensorList(Sensor.TYPE_ALL)) {
@@ -353,7 +355,8 @@ public class MainActivity extends Activity {
             return sb.toString();
         });
         safe("SEN_AOSP_STUB", () -> {
-            SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+            SensorManager sm = sys(Context.SENSOR_SERVICE);
+            if (sm == null) return "ERR:NO_SENSOR_SERVICE";
             for (Sensor s : sm.getSensorList(Sensor.TYPE_ALL))
                 if (s.getVendor() != null && s.getVendor().contains("Open Source Project")) return "YES";
             return "no";
@@ -361,11 +364,13 @@ public class MainActivity extends Activity {
 
         // ---------------- 7. 相机 ----------------
         safe("CAM_COUNT", () -> {
-            CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+            CameraManager cm = sys(Context.CAMERA_SERVICE);
+            if (cm == null) return "ERR:NO_CAMERA_SERVICE";
             return String.valueOf(cm.getCameraIdList().length);
         });
         safe("CAM_IDS", () -> {
-            CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+            CameraManager cm = sys(Context.CAMERA_SERVICE);
+            if (cm == null) return "ERR:NO_CAMERA_SERVICE";
             StringBuilder sb = new StringBuilder();
             for (String id : cm.getCameraIdList()) {
                 CameraCharacteristics c = cm.getCameraCharacteristics(id);
@@ -387,13 +392,15 @@ public class MainActivity extends Activity {
         });
         safe("D_MODE", () -> {
             DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
-            Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            Display d = dm == null ? null : dm.getDisplay(Display.DEFAULT_DISPLAY);
+            if (d == null) return "ERR:NO_DISPLAY";
             Display.Mode m = d.getMode();
             return m.getPhysicalWidth() + "x" + m.getPhysicalHeight() + "@" + m.getRefreshRate();
         });
         safe("D_MODES", () -> {
             DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
-            Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            Display d = dm == null ? null : dm.getDisplay(Display.DEFAULT_DISPLAY);
+            if (d == null) return "ERR:NO_DISPLAY";
             StringBuilder sb = new StringBuilder();
             for (Display.Mode m : d.getSupportedModes())
                 sb.append(m.getPhysicalWidth()).append('x').append(m.getPhysicalHeight())
@@ -402,14 +409,16 @@ public class MainActivity extends Activity {
         });
         safe("D_SIZE", () -> {
             DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
-            Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            Display d = dm == null ? null : dm.getDisplay(Display.DEFAULT_DISPLAY);
+            if (d == null) return "ERR:NO_DISPLAY";
             android.util.DisplayMetrics m = new android.util.DisplayMetrics();
             d.getRealMetrics(m);
             return m.widthPixels + "x" + m.heightPixels + " dpi=" + m.densityDpi;
         });
         safe("D_HDR", () -> {
             DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
-            Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+            Display d = dm == null ? null : dm.getDisplay(Display.DEFAULT_DISPLAY);
+            if (d == null || d.getHdrCapabilities() == null) return "ERR:NO_DISPLAY";
             int[] t = d.getHdrCapabilities().getSupportedHdrTypes();
             return String.valueOf(t.length);
         });
@@ -422,10 +431,12 @@ public class MainActivity extends Activity {
         // ---------------- 9. 网络 ----------------
         safe("N_WIFI_ENABLED", () -> {
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wm == null) return "ERR:NO_WIFI_SERVICE";
             return String.valueOf(wm.isWifiEnabled());
         });
         safe("N_CONN_TRANSPORTS", () -> {
-            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            ConnectivityManager cm = sys(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return "ERR:NO_CONNECTIVITY_SERVICE";
             Network n = cm.getActiveNetwork();
             if (n == null) return "no-active-network";
             NetworkCapabilities c = cm.getNetworkCapabilities(n);
@@ -438,7 +449,8 @@ public class MainActivity extends Activity {
             return sb.length() == 0 ? "none" : sb.toString();
         });
         safe("N_LINK_ADDR", () -> {
-            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            ConnectivityManager cm = sys(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return "ERR:NO_CONNECTIVITY_SERVICE";
             Network n = cm.getActiveNetwork();
             if (n == null) return "no-network";
             android.net.LinkProperties lp = cm.getLinkProperties(n);
@@ -463,31 +475,55 @@ public class MainActivity extends Activity {
 
         // ---------------- 11. 定位 ----------------
         safe("L_PROVIDERS", () -> {
-            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            LocationManager lm = sys(Context.LOCATION_SERVICE);
+            if (lm == null) return "ERR:NO_LOCATION_SERVICE";
             return String.join(",", lm.getProviders(true));
         });
         safe("L_GPS_LAST", () -> {
-            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            LocationManager lm = sys(Context.LOCATION_SERVICE);
+            if (lm == null) return "ERR:NO_LOCATION_SERVICE";
             Location l = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
             if (l == null) return "null";
             return String.format("%.6f,%.6f hAcc=%.1f alt=%.1f t=%d", l.getLatitude(), l.getLongitude(),
                     l.getAccuracy(), l.getAltitude(), l.getTime());
         });
         safe("L_NET_LAST", () -> {
-            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            LocationManager lm = sys(Context.LOCATION_SERVICE);
+            if (lm == null) return "ERR:NO_LOCATION_SERVICE";
             Location l = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
             if (l == null) return "null";
             return String.format("%.6f,%.6f hAcc=%.1f", l.getLatitude(), l.getLongitude(), l.getAccuracy());
         });
 
         // ---------------- 12. 电话 ----------------
-        safe("PH_PHONE_TYPE", () -> String.valueOf(((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getPhoneType()));
-        safe("PH_SIM_STATE", () -> String.valueOf(((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getSimState()));
-        safe("PH_OPERATOR", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getNetworkOperatorName());
-        safe("PH_NETWORK_TYPE", () -> String.valueOf(((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getNetworkType()));
-        safe("PH_IMEI", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getImei());
-        safe("PH_SUBSCRIBER_ID", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getSubscriberId());
-        safe("PH_LINE_NUMBER", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getLine1Number());
+        safe("PH_PHONE_TYPE", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : String.valueOf(tm.getPhoneType());
+        });
+        safe("PH_SIM_STATE", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : String.valueOf(tm.getSimState());
+        });
+        safe("PH_OPERATOR", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : tm.getNetworkOperatorName();
+        });
+        safe("PH_NETWORK_TYPE", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : String.valueOf(tm.getNetworkType());
+        });
+        safe("PH_IMEI", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : tm.getImei();
+        });
+        safe("PH_SUBSCRIBER_ID", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : tm.getSubscriberId();
+        });
+        safe("PH_LINE_NUMBER", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : tm.getLine1Number();
+        });
 
         // ---------------- 13. GPU ----------------
         safe("G_RENDERER", () -> {
@@ -662,8 +698,14 @@ public class MainActivity extends Activity {
 
         kv("_PHASE", "region");
         // ---------------- 16c. 区域一致性 ----------------
-        safe("RG_SIM_COUNTRY", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getSimCountryIso());
-        safe("RG_NET_COUNTRY", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getNetworkCountryIso());
+        safe("RG_SIM_COUNTRY", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : tm.getSimCountryIso();
+        });
+        safe("RG_NET_COUNTRY", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : tm.getNetworkCountryIso();
+        });
         safe("RG_LOCALE", () -> java.util.Locale.getDefault().toString());
         safe("RG_LOCALE_COUNTRY", () -> java.util.Locale.getDefault().getCountry());
         safe("RG_TZ", () -> java.util.TimeZone.getDefault().getID());
@@ -946,6 +988,16 @@ public class MainActivity extends Activity {
     }
 
     /** 带超时的证明请求：硬件密钥生成可能长时间阻塞，超时则放弃 */
+    /** 安全获取系统服务：部分设备（容器/精简 ROM/无该硬件）会返回 null，直接解引用会 NPE。 */
+    @SuppressWarnings("unchecked")
+    private <T> T sys(String name) {
+        try {
+            return (T) getSystemService(name);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /**
      * 带超时的证明链采集，并区分两类失败（#50）：
      * - TIMEOUT_OURS：我方预算到期，平台仍未响应（可能是真机慢，也可能是平台挂起）

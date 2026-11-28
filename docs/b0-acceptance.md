@@ -13,17 +13,17 @@
 | #20 | 脱敏 tail=0、两端不一致、OAID 遗漏 | `8550872` | canary 两端对拍 | 通过 |
 | #21 | CI 未跑 Gate；JSON 脱敏空跑 | `623b385` | CI gate-tests + `--check-json` | 通过 |
 | #22 | release 依赖 debug keystore | `8550872` | 正反构建验证 | 通过 |
-| #23 | 缺真实设备复测证据 | `623b385`→`56fc934` | `docs/evidence/` | 通过（未知 SoC 待现场） |
+| #23 | 缺真实设备复测证据 | `623b385`→`a4e984a` | `docs/evidence/` | 通过（未知 SoC 待现场） |
 | #24 | Phase 1 设计 | `f52c76a`/`cf81f27`/`77c4896` | 设计文档评审 | 待评审 |
 | #25 | 报告正文明文输出 FP_OAID | `623b385` | canary 全交付物扫描 | 通过 |
 | #26 | 截断源仍计完整覆盖 | `2dd3c3f` | Gate 边界测试 | 通过 |
 | #27 | 指纹未覆盖 evaluate() | `2dd3c3f` | fingerprint 回归 | 通过 |
 | #28 | 映射缺一项闭合、INFO 映射错误 | `77c4896` | `scripts/sync_docs.py --check` | 通过 |
-| #29 | 证据 commit 与指纹时间线不一致 | `6508407`/`fc81b2b` | `tests/evidence_check.py` | 通过 |
-| #32 | CI 浅克隆无法校验历史 commit | `6508407` | 浅克隆复现 + `fetch-depth: 0` | 通过 |
-| #33 | dirty tree 证据不可追溯 | `56fc934` | 证据要求 clean + diff 摘要 | 通过 |
+| #29 | 证据 commit 与指纹时间线不一致 | `69f2c35`/`672ba85` | `tests/evidence_check.py` | 通过 |
+| #32 | CI 浅克隆无法校验历史 commit | `69f2c35` | 浅克隆复现 + `fetch-depth: 0` | 通过 |
+| #33 | dirty tree 证据不可追溯 | `672ba85` | 证据要求 clean + diff 摘要 | 通过 |
 | #41 | 证据数据不可复算（掩码破坏 I07、相机未入库） | `a4e984a` | 证据数字必须可由入库数据复算 | 通过 |
-| #34 | 设计文档残留旧状态映射 | `6508407` | `tests/doc_rules_check.py`（含反向验证） | 通过 |
+| #34 | 设计文档残留旧状态映射 | `69f2c35` | `tests/doc_rules_check.py`（含反向验证） | 通过 |
 | #30 | README 维度数 7 vs 8 类 | `77c4896` | 自动生成 + V14 校验 | 通过 |
 
 ## 2. #28 判据映射闭合
@@ -122,7 +122,7 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 合并后 master 应转绿。
 
 **合并方式约束**：必须使用「Create a merge commit」，不能 Squash/Rebase。
-理由：证据引用构建 commit `56fc934`，重写提交会让该 commit 不可达，导致 `evidence_check` 失败。
+理由：证据引用构建 commit `a4e984a`，重写提交会让该 commit 不可达，导致 `evidence_check` 失败。
 
 
 
@@ -256,7 +256,7 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 | 项 | 状态 | 原因 |
 |---|---|---|
 | 未知 SoC 真实设备证据 | 未覆盖 | 手上只有 SM8550 与 RK3588；合成样本已在 parity 覆盖，不冒充实测 |
-| CI 实际运行结果 | 已附历史绿 run（`ea15476` / run 46031296029） | 当前 GitHub Actions 无法分配 runner（#67），合并前无法刷新 |
+| CI 实际运行结果 | 已附历史绿 run（run 46031296029，清理前旧提交，SHA 已随历史重写变化） | 该 run 早于本批次修复，合并前需在公开仓重新验证 |
 | Gate 设备内执行 | 已覆盖（云机） | dev 构建把 Gate 编入探针，A53/Redmi 实测 `coverage=100`；release 不打包 Gate，真机仍待窗口 |
 | release 在 CI 中构建 | 未启用 | 需注入签名密钥到 Secrets |
 | macOS 上的 procfs 回归 | 跳过 | 平台无 /proc，仅 Linux/Android 生效 |

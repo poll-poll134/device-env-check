@@ -79,15 +79,19 @@ for p in docs:
             if got != want:
                 print(f"  [FAIL] {name}: 数字不可复算 记录{got} 复算{want}")
                 fails += 1
+        elif fp and fp.group(1) == _score.ruleset_fingerprint():
+            # 指纹一致却解析不到数字，说明证据格式变了，不能静默放过（#40）
+            print(f"  [FAIL] {name}: 无法从证据文档解析结果数字")
+            fails += 1
         elif fp:
-            # 证据必须与当前规则版本一致：规则变了而证据没重生成 = 证据失效，
-            # 不能让"跳过复算"把这种不一致放过去（#49 的 WIP 分支曾因此静默通过）
+            # 证据必须与当前规则版本一致：规则变了而证据没重生成 = 证据失效（#57）
             print(f"  [FAIL] {name}: 证据规则指纹 {fp.group(1)} 与当前 "
                   f"{_score.ruleset_fingerprint()} 不一致，需按新规则重新生成证据")
             fails += 1
         else:
             print(f"  [FAIL] {name}: 未找到规则指纹，无法确认证据有效性")
             fails += 1
+
     except Exception as e:
         print(f"  [FAIL] {name}: 复算异常 {e}")
         fails += 1
