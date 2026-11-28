@@ -69,16 +69,8 @@ if [ "$WITH_TOOLING" -eq 1 ]; then
   for cand in apk/out/app-release.apk apk/out/app-dev.apk; do
     [ -f "$cand" ] && { cp "$cand" "$PKG/tooling/probe.apk"; break; }
   done
-  # 工具包必须自包含：score.py 依赖 mask.py，report_doc 依赖 redblue_doc.py，
-  # 分析工具矩阵/趋势/稳定性也要能直接用，因此复制全部根目录脚本 + scripts/ + baselines
-  cp ./*.py run.sh hunt.sh "$PKG/tooling/"
-  mkdir -p "$PKG/tooling/scripts"
-  cp scripts/*.py scripts/*.sh "$PKG/tooling/scripts/"
-  cp -r baselines "$PKG/tooling/"
-  # 让解包后的 run.sh 开箱可用：探针放到它默认查找的位置
-  mkdir -p "$PKG/tooling/apk/out"
-  cp "$PKG/tooling/probe.apk" "$PKG/tooling/apk/out/app-release.apk"
-  echo "==> 已附工具（probe.apk + 脚本 + 基线）"
+  # 工具包必须自包含（依赖 mask.py / redblue_doc.py 等）；复用可测试的 prepare 脚本
+  ./scripts/prepare_tooling.sh "$PKG/tooling" "$PKG/tooling/probe.apk"
 fi
 
 python3 - "$PKG" <<'PY'
