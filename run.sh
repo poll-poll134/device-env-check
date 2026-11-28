@@ -141,7 +141,8 @@ fi
 if [ "$SET_BASELINE" -eq 1 ]; then
   mkdir -p baselines
   MODEL="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('model','unknown'))" "$OUT/score-zero.json" 2>/dev/null)"
-  SAFE="$(echo "$MODEL" | tr -c 'A-Za-z0-9._-' '_')"
+  # 用 printf 避免 echo 的换行被 tr 互补后变成下划线（曾产出 real-PJA110_.json）
+  SAFE="$(printf '%s' "$MODEL" | tr -c 'A-Za-z0-9._-' '_')"
   cp "$OUT/score-zero.json" "baselines/real-${SAFE}.json"
   say "已存为基线：baselines/real-${SAFE}.json"
 else
