@@ -75,7 +75,30 @@ for path in TARGETS:
         print(f"  [FAIL] {os.path.relpath(path, ROOT)}: 引用了不存在的文件 {ref}")
         fails += 1
 
+# 相对链接与图片（markdown 语法 `[text](path)` / `![alt](path)`）必须指向仓库内已跟踪文件。
+# 背景：#43 删除过一张截图，若文档仍引用它，读者会点到 404。
+LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
+links_checked = 0
+for path in TARGETS:
+    if not os.path.exists(path):
+        continue
+    text = open(path, encoding="utf-8").read()
+    for m in LINK_RE.finditer(text):
+        ref = m.group(1)
+        if ref.startswith(("http", "mailto:", "data:", "#")):
+            continue
+        ref = ref.split("#")[0]
+        if not ref:
+            continue
+        target = os.path.normpath(os.path.join(os.path.dirname(path), ref))
+        rel = os.path.relpath(target, ROOT)
+        links_checked += 1
+        if rel in tracked_paths:
+            continue
+        print(f"  [FAIL] {os.path.relpath(path, ROOT)}: 链接指向不存在的文件 {ref}")
+        fails += 1
+
 if fails:
-    print(f"[FAIL] {fails} 处文档引用问题（检查 {checked} 个引用）")
+    print(f"[FAIL] {fails} 处文档引用问题（检查 {checked} 个代码引用 + {links_checked} 个链接）")
     sys.exit(1)
-print(f"[PASS] 文档中的 {checked} 个脚本/文件引用均有效")
+print(f"[PASS] 文档中的 {checked} 个代码引用 + {links_checked} 个相对链接均有效")
