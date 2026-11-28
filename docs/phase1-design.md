@@ -208,7 +208,7 @@
 | `I05` | 身份 / 属性 | 虚拟 SIM 属性泄漏（vsim） | 环境/身份 | keep | — |
 | `I06` | 身份 / 属性 | RIL 实现名自带 vsim | 环境/身份 | keep | — |
 | `I07` | 身份 / 属性 | App 可直接读到 vsim IMEI | 环境/身份 | keep | — |
-| `I08` | 身份 / 属性 | board.platform 与 SOC_MODEL 不属于同一代 | 环境/身份 | merge | H01 |
+| `I08` | 身份 / 属性 | board.platform 与 SOC_MODEL 不属于同一代 | 环境/身份 | merge | superseded → H01 |
 | `I09` | 身份 / 属性 | first_api_level 被改成 34 | 证据/低置信 | downgrade | non_discriminative |
 | `I10` | 身份 / 属性 | 存在名为 fake_sensor 的属性 | 环境/身份 | keep | — |
 | `I11` | 身份 / 属性 | display 属性与 framebuffer 分辨率矛盾 | 环境/显示 | transform | 显示一致性矩阵 |
@@ -219,7 +219,7 @@
 | `H05` | 硬件档案 | 无马达但宣称有指纹/NFC | 环境/硬件 | keep | — |
 | `H06` | 硬件档案 | 厂商私有 feature 泄漏（rockchip=true） | 环境/身份 | keep | — |
 | `H07` | 硬件档案 | GL 渲染器厂商与 SoC 厂商不一致 | 环境/硬件 | keep | — |
-| `R01` | 硬件档案 | Widevine 声称支持但实为不可用 | 能力/DRM | transform | 能力验证阶段（延期） |
+| `R01` | 硬件档案 | Widevine 声称支持但实为不可用 | 能力/DRM | transform | deferred → 能力验证阶段（延期） |
 | `B01` | 行为层 | 传感器吞吐/方差不像真实 MEMS | 证据/低置信 | downgrade | insufficient_evidence |
 | `H09` | 硬件档案 | 传感器 vendor 全部相同（非真实器件型号） | 环境/硬件 | merge | 硬件组 |
 | `CAM01` | 行为层 | 相机两帧字节相同 / 画面纯色（假相机） | 环境/行为 | downgrade | insufficient_evidence |
