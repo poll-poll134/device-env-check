@@ -68,6 +68,14 @@ jobs:
           /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/gate-tests.jar \
             gate/src/com/yourco/gate/GateCore.kt gate/src/com/yourco/gate/GateSelfTest.kt
           java -jar /tmp/gate-tests.jar
+      - name: 探针采集辅助类回归测试（N_IFACES）
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/netif
+          javac -encoding UTF-8 -d /tmp/netif \
+            apk/src/com/dsh/probe/NetIfaces.java \
+            apk/test/com/dsh/probe/NetIfacesTest.java
+          java -cp /tmp/netif com.dsh.probe.NetIfacesTest
 
   kotlin-parity:
     name: 双实现一致性 + 变异测试
