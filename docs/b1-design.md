@@ -527,7 +527,7 @@ else:
 if h01(kv) == INFO:
     if not soc_string:   UNKNOWN / result_reason="soc_missing"
     elif not cpu_parts:  UNKNOWN / result_reason="topology_missing"
-           # B1 先统一 insufficient_evidence，B4 再细分
+           # 直接在 result_reason 中区分，便于统计与排障
 ```
 
 **K08 例外说明**：`/sys/class/thermal` 在部分真实设备上可能合法不可读，若按"可用性判据"
