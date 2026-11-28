@@ -15,6 +15,9 @@ PATS = [
     re.compile(r"G_persist_radio_vsim_[A-Za-z0-9_.]*=[+0-9]{6,}"),
     re.compile(r"\[persist\.(?:radio\.vsim|sim)[^\]]*\]\s*:\s*\[[+0-9]{6,}\]"),
     re.compile(r"L_GPS_LAST=[-+]?\d+\.\d+,[-+]?\d+\.\d+"),
+    re.compile(r"\[persist\.(?:radio\.vsim|sim)\.isim_impi\]: \[[^\]]*@"),
+    re.compile(r"\[persist\.(?:radio\.vsim|sim)\.isim_ist\]: \[[0-9a-fA-F]{6,}\]"),
+    re.compile(r"/Users/[A-Za-z0-9._-]+/"),
 ]
 
 files = subprocess.run(["git", "ls-files", "-z"], capture_output=True).stdout.split(b"\x00")

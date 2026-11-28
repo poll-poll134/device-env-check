@@ -2,7 +2,7 @@
 # 正式构建：从本机私密环境读取签名配置，构建 release APK 并校验
 #
 # 用法:
-#   ./apk/release.sh                     # 使用默认路径下的 env.sh
+#   SIGNING_ENV=/path/to/env.sh ./apk/release.sh
 #   SIGNING_ENV=/path/to/env.sh ./apk/release.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
