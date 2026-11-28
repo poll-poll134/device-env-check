@@ -29,6 +29,8 @@ ALLOW = {
     "score-zero.json",      # 运行期生成
     "probe-zero.txt",       # 运行期生成
     "docs/b1-design.md",    # 由 PR #37 引入
+    "docs/sources.json",    # B1 设计中的未来产物（来源注册表）
+    "sources.json",         # 同上（文档中的简写）
     "scripts/check_all.sh", # 由 PR #40 引入
     "jni/rawprobe.c",       # 路径写法见 README 上下文
 }
