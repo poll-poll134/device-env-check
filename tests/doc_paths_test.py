@@ -50,6 +50,9 @@ ALLOW = {
     "apk/out/app-release.apk",    # 同上（带目录写法）
     "apk/out/app-dev.apk",        # 同上
     "docs/platform-aliases.json",  # B2 设计中的未来产物（平台别名表）
+    "scripts/artifact_manifest.py",  # 在 b3 设计分支先出现（实现后仍被引用）
+    "manifest.json",                 # b3 设计中的示例输出路径
+    "baselines/registry.json",       # b3 设计中的未来产物（基线注册表）
     "platform-aliases.json",       # 同上（简写）
     "01-report.md",               # App 导出交付包内文件（设备端生成）
     "02-raw-data.txt",            # 同上
