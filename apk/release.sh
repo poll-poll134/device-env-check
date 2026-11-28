@@ -15,5 +15,5 @@ SIGNING_ENV="${SIGNING_ENV:?请通过 SIGNING_ENV 指定签名配置文件（见
 }
 # shellcheck disable=SC1090
 source "$SIGNING_ENV"
-echo "==> 使用密钥库：$RELEASE_KEYSTORE（别名 $RELEASE_KEY_ALIAS）"
+echo "==> 使用密钥库：${RELEASE_KEYSTORE}（别名 ${RELEASE_KEY_ALIAS}）"
 ./build_apk.sh --variant release
