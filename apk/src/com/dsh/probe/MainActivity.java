@@ -448,19 +448,8 @@ public class MainActivity extends Activity {
             sb.append("iface=").append(lp.getInterfaceName());
             return sb.toString();
         });
-        safe("N_IFACES", () -> {
-            StringBuilder sb = new StringBuilder();
-            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                sb.append(ni.getName());
-                byte[] hw = ni.getHardwareAddress();
-                if (hw != null && hw.length == 6) {
-                    sb.append('=').append(String.format("%02x:%02x:%02x:%02x:%02x:%02x",
-                            hw[0], hw[1], hw[2], hw[3], hw[4], hw[5]));
-                }
-                sb.append(' ');
-            }
-            return sb.toString();
-        });
+        // 防御 getNetworkInterfaces() 返回 null（#51）；实现与回归测试见 NetIfaces
+        safe("N_IFACES", NetIfaces::collect);
 
         // ---------------- 10. 蓝牙 ----------------
         safe("BT_ADDRESS_API", () -> {
