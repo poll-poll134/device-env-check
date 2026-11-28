@@ -2,11 +2,11 @@
 # -*- coding: utf-8 -*-
 """文档中的脚本/文件引用一致性
 
-扫描 README 与 docs/*.md 里反引号包裹的文件名（.py/.sh/.kt/.java/.json），
+扫描 README 与 docs/*.md 里反引号包裹的文件名（.py/.sh/.kt/.java/.json/.apk/.txt/.md），
 要求：路径存在，或同名文件在仓库中存在（允许简写）；跨 PR 引用单独白名单。
 
-背景：README 曾把 `build_apk.sh` 写成 `build_apk.py`，文档指错脚本名后
-读者会直接执行失败。
+背景：README 曾把 `build_apk.sh` 写成 `build_apk.py`；也曾让用户
+`adb install DeviceCheck.apk`（仓库里并无该文件）。文档指错文件名会让读者直接执行失败。
 """
 import os
 import re
@@ -33,9 +33,11 @@ ALLOW = {
     "sources.json",         # 同上（文档中的简写）
     "scripts/check_all.sh", # 由 PR #40 引入
     "jni/rawprobe.c",       # 路径写法见 README 上下文
+    "app-release.apk",      # build_apk.sh 生成，不随仓库分发
+    "app-dev.apk",          # 同上（dev 变体）
 }
 
-PATH_RE = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|kt|java|json))`")
+PATH_RE = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|kt|java|json|apk|txt|md))`")
 
 fails = 0
 checked = 0
