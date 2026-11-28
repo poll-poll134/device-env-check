@@ -1,9 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """公开仓卫士：禁止真实设备标识以明文写回仓库（vsim 属性 / 位置数据）"""
+import importlib.util
+import os
 import re
 import subprocess
 import sys
+
+# 证据副本里 IMEI/IMSI 会写成 make_evidence 的合成值（保持可复算），
+# 这些是受控占位，不属于明文真实标识；从生成器导入，避免两处维护。
+_spec = importlib.util.spec_from_file_location(
+    "make_evidence", os.path.join(os.path.dirname(__file__), "..", "scripts", "make_evidence.py"))
+_me = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_me)
+SYNTH_VALUES = {str(v) for v in _me.SYNTH.values()}
 
 SKIP_PREFIX = ("tests/canary/",)
 SKIP_FILES = {
@@ -35,8 +45,16 @@ for fb in files:
     if b"\x00" in data:
         continue
     for i, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
-        if any(p.search(line) for p in PATS):
+        for p in PATS:
+            m = p.search(line)
+            if not m:
+                continue
+            # vsim 键值行：允许 make_evidence 的受控合成值（保持证据可复算）
+            val = line.rsplit("=", 1)[-1].strip() if "=" in line else ""
+            if any(val == v or val.startswith(v) for v in SYNTH_VALUES):
+                break
             bad.append(f"{f}:{i}")
+            break
 
 if bad:
     print("[FAIL] 发现疑似真实设备标识明文（应写 ***REMOVED*** / <REDACTED_*> 占位）:")
