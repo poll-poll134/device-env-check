@@ -71,6 +71,7 @@ python3 report_doc.py "$FIX" "$TMP/s.json" "$TMP/report.md" >/dev/null 2>&1
 python3 score.py tests/fixtures/probe-real-pja110.txt --json "$TMP/b.json" >/dev/null 2>&1 || true
 python3 compare_multi.py "$TMP/s.json" "$TMP/b.json" --out "$TMP/disc.md" >/dev/null 2>&1
 step "校验项数量一致性" python3 tests/validate_count_test.py
+step "折叠完整性" python3 tests/fold_markers_test.py
 step "报告一致性" python3 validate.py --report "$TMP/report.md" --score "$TMP/s.json" --probe "$FIX" --discriminate "$TMP/disc.md"
 
 echo "==> Gate Android 壳编译（CI 无 android.jar，仅本地）"
