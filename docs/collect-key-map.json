@@ -1,0 +1,897 @@
+{
+ "keys": {
+  "ATT_RESULT": {
+   "role": "judge",
+   "used_by": [
+    "ATT01",
+    "ATT02"
+   ]
+  },
+  "BT_ADDRESS_API": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "BT_NAME_API": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_ABIS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_BOARD": {
+   "role": "judge",
+   "used_by": [
+    "H01"
+   ]
+  },
+  "B_BRAND": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_CODENAME": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_DEVICE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_DISPLAY": {
+   "role": "judge",
+   "used_by": [
+    "I02"
+   ]
+  },
+  "B_FINGERPRINT": {
+   "role": "judge",
+   "used_by": [
+    "I01"
+   ]
+  },
+  "B_FP_SELF_CONSISTENT": {
+   "role": "judge",
+   "used_by": [
+    "I01"
+   ]
+  },
+  "B_HARDWARE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_HOST": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_ID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_INCREMENTAL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_MANUFACTURER": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_MODEL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_PRODUCT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_RELEASE": {
+   "role": "judge",
+   "used_by": [
+    "I01"
+   ]
+  },
+  "B_SDK": {
+   "role": "judge",
+   "used_by": [
+    "I09"
+   ]
+  },
+  "B_SECPATCH": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_SERIAL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_SOC_MANUFACTURER": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_SOC_MODEL": {
+   "role": "judge",
+   "used_by": [
+    "H01",
+    "H07",
+    "I08"
+   ]
+  },
+  "B_TAGS": {
+   "role": "judge",
+   "used_by": [
+    "I02"
+   ]
+  },
+  "B_TYPE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_USER": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "CAM_COUNT": {
+   "role": "judge",
+   "used_by": [
+    "H03"
+   ]
+  },
+  "CAM_FRAMES": {
+   "role": "judge",
+   "used_by": [
+    "CAM01"
+   ]
+  },
+  "CAM_IDS": {
+   "role": "judge",
+   "used_by": [
+    "H03"
+   ]
+  },
+  "D_HDR": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "D_IDENTIFICATION": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "D_MODE": {
+   "role": "judge",
+   "used_by": [
+    "H02"
+   ]
+  },
+  "D_MODES": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "D_NAME": {
+   "role": "judge",
+   "used_by": [
+    "H02"
+   ]
+  },
+  "D_SIZE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "FP_AUDIO": {
+   "role": "profile",
+   "used_by": []
+  },
+  "FP_BATTERY": {
+   "role": "profile",
+   "used_by": []
+  },
+  "FP_CODECS": {
+   "role": "profile",
+   "used_by": []
+  },
+  "FP_FRAMEWORK": {
+   "role": "profile",
+   "used_by": []
+  },
+  "FP_GPU": {
+   "role": "profile",
+   "used_by": []
+  },
+  "FP_OAID": {
+   "role": "profile",
+   "used_by": []
+  },
+  "FP_PKGS": {
+   "role": "profile",
+   "used_by": []
+  },
+  "FP_SENSOR_HASH": {
+   "role": "profile",
+   "used_by": []
+  },
+  "FP_SYSLIB": {
+   "role": "profile",
+   "used_by": []
+  },
+  "FP_UA": {
+   "role": "profile",
+   "used_by": []
+  },
+  "FP_WEBVIEW": {
+   "role": "profile",
+   "used_by": []
+  },
+  "F_BTIME": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_CGROUP_HEAD": {
+   "role": "judge",
+   "used_by": [
+    "K02"
+   ]
+  },
+  "F_CGROUP_SYSTEMD": {
+   "role": "judge",
+   "used_by": [
+    "K02"
+   ]
+  },
+  "F_CMDLINE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_CPU_CORES": {
+   "role": "judge",
+   "used_by": [
+    "H01"
+   ]
+  },
+  "F_CPU_PARTS": {
+   "role": "judge",
+   "used_by": [
+    "H01"
+   ]
+  },
+  "F_DEV_BOARD_NODES": {
+   "role": "judge",
+   "used_by": [
+    "K06"
+   ]
+  },
+  "F_DEV_COUNT": {
+   "role": "judge",
+   "used_by": [
+    "K06"
+   ]
+  },
+  "F_DEV_LOOP_COUNT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_DEV_MMCBLK_COUNT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_DT_COMPAT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_DT_MODEL": {
+   "role": "judge",
+   "used_by": [
+    "K04"
+   ]
+  },
+  "F_HOSTNAME": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_INPUT_NAMES": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_INPUT_READ": {
+   "role": "judge",
+   "used_by": [
+    "K07"
+   ]
+  },
+  "F_INPUT_RK805": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_MEMTOTAL_KB": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_MOUNTS_LXC_COUNT": {
+   "role": "judge",
+   "used_by": [
+    "K01"
+   ]
+  },
+  "F_MOUNTS_LXC_SAMPLE": {
+   "role": "judge",
+   "used_by": [
+    "K01"
+   ]
+  },
+  "F_MOUNTS_TOTAL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_OSRELEASE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_PERMS_NIKGAPPS": {
+   "role": "judge",
+   "used_by": [
+    "S01"
+   ]
+  },
+  "F_PRIVAPP_COUNT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_PRIVAPP_LAUNCHER": {
+   "role": "judge",
+   "used_by": [
+    "N03"
+   ]
+  },
+  "F_PROC_UPTIME": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_PROC_VERSION": {
+   "role": "judge",
+   "used_by": [
+    "K05"
+   ]
+  },
+  "F_SU_SBIN": {
+   "role": "judge",
+   "used_by": [
+    "S02"
+   ]
+  },
+  "F_SU_SUPERUSER": {
+   "role": "judge",
+   "used_by": [
+    "S02"
+   ]
+  },
+  "F_SU_SYSTEM_BIN": {
+   "role": "judge",
+   "used_by": [
+    "S02"
+   ]
+  },
+  "F_SU_SYSTEM_XBIN": {
+   "role": "judge",
+   "used_by": [
+    "S02"
+   ]
+  },
+  "F_THERMAL_TEMP": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_THERMAL_TYPE": {
+   "role": "judge",
+   "used_by": [
+    "K08"
+   ]
+  },
+  "G_RENDERER": {
+   "role": "judge",
+   "used_by": [
+    "H07"
+   ]
+  },
+  "G_VSIM_PROP_COUNT": {
+   "role": "judge",
+   "used_by": [
+    "I05"
+   ]
+  },
+  "G_dalvik_vm_isa_arm_variant": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_gsm_version_ril-impl": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_persist_gpu_renderer": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_persist_radio_vsim_dbg_iccid": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_persist_radio_vsim_dbg_imei": {
+   "role": "judge",
+   "used_by": [
+    "I07"
+   ]
+  },
+  "G_persist_radio_vsim_dbg_imsi": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_persist_radio_vsim_msisdn": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_persist_sys_display_dpi": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_persist_sys_display_height": {
+   "role": "judge",
+   "used_by": [
+    "I11"
+   ]
+  },
+  "G_persist_sys_display_width": {
+   "role": "judge",
+   "used_by": [
+    "I11"
+   ]
+  },
+  "G_persist_sys_fake_sensor": {
+   "role": "judge",
+   "used_by": [
+    "I10"
+   ]
+  },
+  "G_persist_vendor_resolution_main": {
+   "role": "judge",
+   "used_by": [
+    "I11"
+   ]
+  },
+  "G_ro_board_platform": {
+   "role": "judge",
+   "used_by": [
+    "H01",
+    "I08"
+   ]
+  },
+  "G_ro_build_date": {
+   "role": "judge",
+   "used_by": [
+    "I03"
+   ]
+  },
+  "G_ro_build_version_security_patch": {
+   "role": "judge",
+   "used_by": [
+    "I03"
+   ]
+  },
+  "G_ro_hardware": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_odm_build_id": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_product_first_api_level": {
+   "role": "judge",
+   "used_by": [
+    "I09"
+   ]
+  },
+  "G_ro_product_ota_host": {
+   "role": "judge",
+   "used_by": [
+    "I04"
+   ]
+  },
+  "L_GPS_LAST": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "L_NET_LAST": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "L_PROVIDERS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_BAT_CAPACITY": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_BAT_CYCLE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_BAT_HEALTH": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_MAPS_LINES": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_MAPS_SUSPECT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_SELF_CMDLINE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_SENSOR_NOISE": {
+   "role": "judge",
+   "used_by": [
+    "B01"
+   ]
+  },
+  "M_STATUS_SECCOMP": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_SVC_ALL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_SVC_COUNT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_SVC_SUSPECT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_VENDOR_PROP": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_WLAN_MAC_SYSFS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_AVAILABLE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_CGROUP_SYSTEMD": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_CONN_TRANSPORTS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_CPU_PARTS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_DEV_LIST": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_DT_COMPAT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_DT_MODEL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_IFACES": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_INPUT_RK805": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_LINK_ADDR": {
+   "role": "judge",
+   "used_by": [
+    "N01"
+   ]
+  },
+  "N_MOUNTS_LXC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_PROC_VERSION": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_STAT_SU": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_STAT_SYSTEM": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_THERMAL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_UNAME": {
+   "role": "judge",
+   "used_by": [
+    "K09"
+   ]
+  },
+  "N_WIFI_ENABLED": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_IMEI": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_LINE_NUMBER": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_NETWORK_TYPE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_OPERATOR": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_PHONE_TYPE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_SIM_STATE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_SUBSCRIBER_ID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_PID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_SELINUX": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_UID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_VERSION": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "P_FEATURES": {
+   "role": "judge",
+   "used_by": [
+    "H05",
+    "H06"
+   ]
+  },
+  "P_FEATURE_COUNT": {
+   "role": "judge",
+   "used_by": [
+    "S04"
+   ]
+  },
+  "P_HAS_CLOUDPHONE": {
+   "role": "judge",
+   "used_by": [
+    "S03"
+   ]
+  },
+  "P_HAS_VENDING": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "P_PKG_COUNT": {
+   "role": "judge",
+   "used_by": [
+    "S04"
+   ]
+  },
+  "RG_LOCALE": {
+   "role": "judge",
+   "used_by": [
+    "RG01",
+    "RG02"
+   ]
+  },
+  "RG_LOCALE_COUNTRY": {
+   "role": "judge",
+   "used_by": [
+    "RG02"
+   ]
+  },
+  "RG_NET_COUNTRY": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "RG_SIM_COUNTRY": {
+   "role": "judge",
+   "used_by": [
+    "RG01"
+   ]
+  },
+  "RG_TZ": {
+   "role": "judge",
+   "used_by": [
+    "RG01",
+    "RG02"
+   ]
+  },
+  "RG_TZ_OFFSET_H": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "R_CLEARKEY": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "R_WIDEVINE": {
+   "role": "judge",
+   "used_by": [
+    "R01"
+   ]
+  },
+  "R_WV_LEVEL": {
+   "role": "judge",
+   "used_by": [
+    "R01"
+   ]
+  },
+  "SEN_AOSP_STUB": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "SEN_COUNT": {
+   "role": "judge",
+   "used_by": [
+    "H04"
+   ]
+  },
+  "SEN_LIST": {
+   "role": "judge",
+   "used_by": [
+    "H04",
+    "H09"
+   ]
+  },
+  "SI_DEBUGGABLE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "SI_EMU_PROPS": {
+   "role": "judge",
+   "used_by": [
+    "SI04"
+   ]
+  },
+  "SI_FRIDA_27042": {
+   "role": "judge",
+   "used_by": [
+    "SI02"
+   ]
+  },
+  "SI_FRIDA_27043": {
+   "role": "judge",
+   "used_by": [
+    "SI02"
+   ]
+  },
+  "SI_HOOK_PKGS": {
+   "role": "judge",
+   "used_by": [
+    "SI03"
+   ]
+  },
+  "SI_TAGS": {
+   "role": "judge",
+   "used_by": [
+    "SI01"
+   ]
+  },
+  "S_ANDROID_ID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_BOOT_COUNT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_BT_ADDRESS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_BT_NAME": {
+   "role": "judge",
+   "used_by": [
+    "N02"
+   ]
+  },
+  "S_DEVICE_NAME": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_TIMEZONE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_WIFI_ON": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "T_ELAPSED_MS": {
+   "role": "judge",
+   "used_by": [
+    "K03"
+   ]
+  },
+  "T_UPTIME_MS": {
+   "role": "judge",
+   "used_by": [
+    "K03"
+   ]
+  },
+  "T_UPTIME_VS_PROC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "T_WALL_MS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "V_AMPLITUDE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "V_HAS_VIBRATOR": {
+   "role": "judge",
+   "used_by": [
+    "H05"
+   ]
+  },
+  "X_EXEC_GETPROP": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_EXEC_SU": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_EXEC_WHICH_SU": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_GETPROP_OK": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_TRI_MOUNTS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_TRI_VERSION": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "_PHASE": {
+   "role": "diagnostic",
+   "used_by": []
+  }
+ },
+ "version": 1
+}

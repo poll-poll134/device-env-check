@@ -147,6 +147,46 @@ scored = [r for r in rows_a53 if r[3] in ("HIT", "MISS")]
 check("旧计分数字不变（A53：35 计分 / 14 命中）",
       (len(scored), sum(1 for r in scored if r[3] == "HIT")) == (35, 14))
 
+
+# 9) 来源注册表与采集键表（B1b 产物）
+import glob as _glob
+import subprocess as _sub
+
+r = _sub.run([sys.executable, os.path.join(ROOT, "scripts/gen_sources.py"), "--check"],
+             cwd=ROOT, capture_output=True, text=True)
+check("docs/sources.json 与设计 §11 一致", r.returncode == 0, (r.stdout + r.stderr)[-200:])
+
+sources = json.load(open(os.path.join(ROOT, "docs/sources.json"), encoding="utf-8"))["sources"]
+design_ids = set(re.findall(r"^\| `([^`]+)`", design.split("只登记**实际使用的来源**", 1)[1]
+                            .split("新增来源必须同时更新注册表", 1)[0], re.M))
+# 合并单元格里的多个 id 也要收集
+for line in design.split("只登记**实际使用的来源**", 1)[1].split("新增来源必须同时更新注册表", 1)[0].splitlines():
+    if line.startswith("|") and "`" in line:
+        design_ids |= set(re.findall(r"`([^`]+)`", line.strip("|").split("|")[0]))
+check("sources.json 覆盖设计 §11 全部来源", design_ids <= set(sources),
+      f"缺 {sorted(design_ids - set(sources))}")
+check("REQUIRES 的来源均已注册", all(x in sources for req in score.REQUIRES.values() for x in req))
+
+r = _sub.run([sys.executable, os.path.join(ROOT, "scripts/gen_collect_key_map.py"), "--check"],
+             cwd=ROOT, capture_output=True, text=True)
+check("docs/collect-key-map.json 最新", r.returncode == 0, (r.stdout + r.stderr)[-200:])
+
+km = json.load(open(os.path.join(ROOT, "docs/collect-key-map.json"), encoding="utf-8"))["keys"]
+fixture_keys = set()
+for pth in _glob.glob(os.path.join(ROOT, "tests/fixtures/probe-*.txt")):
+    for line in open(pth, encoding="utf-8", errors="replace"):
+        if "=" in line and not line.startswith("==="):
+            fixture_keys.add(line.split("=", 1)[0].strip())
+check("collect-key-map 覆盖全部采集键", fixture_keys <= set(km),
+      f"缺 {sorted(fixture_keys - set(km))[:5]}")
+check("角色取值合法", {v["role"] for v in km.values()} <= {"judge", "profile", "diagnostic"})
+ids = {c[0] for c in score.CHECKS}
+bad_used = [k for k, v in km.items() if v["role"] == "judge" and
+            (not v["used_by"] or not set(v["used_by"]) <= ids)]
+check("judge 键均有合法 used_by", not bad_used, str(bad_used[:5]))
+bad_prof = [k for k, v in km.items() if v["role"] == "profile" and not k.startswith("FP_")]
+check("profile 键均为 FP_*", not bad_prof, str(bad_prof[:5]))
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
