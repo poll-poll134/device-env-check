@@ -99,6 +99,10 @@ check("规则指纹未变", score.ruleset_fingerprint() == "39e2274d07380345")
 t = score.test_rows(kv_of("probe-cloud-redmi.txt"))
 check("tests[] 不含 identity_consistency 字段", all("identity_consistency" not in x for x in t))
 
+# 8b) 输出层脱敏（canary 会检查 JSON 无明文）
+_mask_ic = score.identity_consistency({"S_DEVICE_NAME": "CanaryPhoneXYZ"})
+check("敏感来源输出已脱敏", "CanaryPhoneXYZ" not in json.dumps(_mask_ic, ensure_ascii=False))
+
 # 9) score --json 输出该字段
 tmp = tempfile.mkdtemp()
 sj = os.path.join(tmp, "s.json")

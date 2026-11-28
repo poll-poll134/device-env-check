@@ -686,7 +686,9 @@ def identity_consistency(kv):
         for k in keys:
             raw = fp.get(k) if k.startswith("FP_") else kv.get(k)
             field = _profile_field(raw, k)
-            sources[k] = field
+            # 输出层脱敏：比较用原值，JSON/报告里不得出现明文敏感值（canary 会检查）
+            sources[k] = {"value": mask_value(k, field["value"]) if field["value"] else None,
+                          "source": k, "status": field["status"]}
             if field["status"] == "OK" and field["value"]:
                 usable.append((k, _norm_value(fact, field["value"])))
         vals = {v for _, v in usable}
