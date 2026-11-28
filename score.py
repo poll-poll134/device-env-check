@@ -657,11 +657,17 @@ def _att01_result(kv, verdict):
 
 
 def _cam01_result(kv, verdict):
-    """CAM01 动态规则（§14.8）：相机数据不可用 = 证据缺失，按 #44 记 UNKNOWN。"""
+    """CAM01 动态规则（§14.8）：相机数据不可用 = 证据缺失，按 #44 记 UNKNOWN。
+
+    权限被拒（SecurityException）用 permission_denied；
+    其它不可用（no-frame/timeout 等）用 insufficient_evidence。
+    """
     if verdict != "INFO":
         return None
     cam = kv.get("CAM_FRAMES", "")
     if cam.startswith("ERR") or any(x in cam for x in ("no-frame", "no-camera", "timeout", "failed")):
+        if "SecurityException" in cam:
+            return "UNKNOWN", None, "permission_denied"
         return "UNKNOWN", None, "insufficient_evidence"
     return None
 
@@ -682,12 +688,12 @@ def _collection_status(cid, status, reason):
     """采集状态（设计 §10）：只有 UNKNOWN 时才不是 OK。"""
     if status != "UNKNOWN":
         return "OK"
-    if reason in ("timeout", "platform_error"):
+    if reason in ("timeout", "platform_error", "parse_error"):
         return "ERROR"
-    if reason in ("soc_missing", "topology_missing"):
-        return "MISSING"
-    if cid == "CAM01":
+    if reason == "permission_denied":
         return "DENIED"
+    if reason in ("soc_missing", "topology_missing", "insufficient_evidence", "source_missing"):
+        return "MISSING"
     return "MISSING"
 
 
@@ -699,8 +705,6 @@ def test_rows(kv, rows=None):
     for cid, cat, name, verdict, detail in rows:
         status, finding, reason = "COMPLETED", verdict, None
         rule_reason = None
-        if verdict == "INFO" and cid not in INFO:
-            status, finding, rule_reason = "COMPLETED", "INFO", None
         if cid == "ATT01":
             special = _att01_result(kv, verdict)
             if special:
@@ -715,8 +719,9 @@ def test_rows(kv, rows=None):
                 status, finding, reason = special
         elif verdict == "INFO":
             rule_reason = INFO_REASON.get(cid)
-            if rule_reason is None:  # 理论上不会发生：所有 INFO 判据都应有原因码
-                status, finding, reason = "UNKNOWN", None, "no_info_reason"
+            if rule_reason is None:
+                # 判据执行异常会降级为 INFO（evaluate 的 except 分支），B1 视为本次无有效结果
+                status, finding, reason = "UNKNOWN", None, "parse_error"
         out.append(dict(
             test_id=cid,
             test_version=TEST_VERSION,
@@ -734,7 +739,7 @@ def test_rows(kv, rows=None):
             # B1 不产出结构化 evidence（B2 起逐步填充）；字段保留以便消费者统一处理
             evidence=None,
             collection_status=_collection_status(cid, status, reason),
-            permission_state="denied" if (cid == "CAM01" and status == "UNKNOWN") else "unknown",
+            permission_state="denied" if reason == "permission_denied" else "unknown",
             applicable=True,
             error_code=None,
             duration_ms=None,

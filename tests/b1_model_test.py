@@ -100,9 +100,11 @@ check("H01 有 SoC 无拓扑 → UNKNOWN/topology_missing",
 
 # 3b) CAM01 动态规则
 cam_err = by_id(score.test_rows(kv_of("probe-err.txt")))["CAM01"]
-check("CAM01 数据不可用 → UNKNOWN/insufficient_evidence",
+check("CAM01 权限拒绝 → UNKNOWN/permission_denied",
       (cam_err["execution_status"], cam_err["result_reason"])
-      == ("UNKNOWN", "insufficient_evidence"), str(cam_err))
+      == ("UNKNOWN", "permission_denied"), str(cam_err))
+check("CAM01 权限拒绝 → collection_status=DENIED / permission_state=denied",
+      (cam_err["collection_status"], cam_err["permission_state"]) == ("DENIED", "denied"))
 cam_ok = by_id(score.test_rows(kv_of("probe-cloud-a53.txt")))["CAM01"]
 check("CAM01 有相机数据 → COMPLETED/HIT",
       (cam_ok["execution_status"], cam_ok["finding"]) == ("COMPLETED", "HIT"), str(cam_ok))
