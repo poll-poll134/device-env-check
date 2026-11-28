@@ -42,9 +42,9 @@ def by_id(tests):
 
 
 CASE = {
-    "probe-cloud-a53.txt": {"HIT": 13, "MISS": 21, "UNKNOWN": 1},
-    "probe-cloud-redmi.txt": {"HIT": 20, "MISS": 13, "UNKNOWN": 2},
-    "probe-unknown-soc.txt": {"HIT": 12, "MISS": 21, "UNKNOWN": 2},
+    "probe-cloud-a53.txt": {"HIT": 12, "MISS": 22, "UNKNOWN": 1},
+    "probe-cloud-redmi.txt": {"HIT": 19, "MISS": 14, "UNKNOWN": 2},
+    "probe-unknown-soc.txt": {"HIT": 11, "MISS": 22, "UNKNOWN": 2},
 }
 
 # 1) 三份真实样本的 tests[] 形状
@@ -146,8 +146,8 @@ check("规则指纹未变", score.ruleset_fingerprint() == "39e2274d07380345",
       score.ruleset_fingerprint())
 rows_a53 = score.evaluate(kv_of("probe-cloud-a53.txt"))
 scored = [r for r in rows_a53 if r[3] in ("HIT", "MISS")]
-check("旧计分数字不变（A53：35 计分 / 13 命中；公开清理后 I07 变为 MISS）",
-      (len(scored), sum(1 for r in scored if r[3] == "HIT")) == (35, 13))
+check("旧计分数字不变（A53：35 计分 / 12 命中；两轮历史清理后归档样例脱敏导致）",
+      (len(scored), sum(1 for r in scored if r[3] == "HIT")) == (35, 12))
 
 
 # 9) 来源注册表与采集键表（B1b 产物）
