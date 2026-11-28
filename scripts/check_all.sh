@@ -47,11 +47,18 @@ step "证据完整性" python3 tests/evidence_check.py
 step "样本隐私" python3 tests/fixtures_check.py
 step "明文标识扫描" python3 tests/repo_id_check.py
 step "解析鲁棒性" python3 tests/robustness_test.py
+step "B1 设计来源声明表" python3 tests/design_table_test.py
+step "CI 步骤引用" python3 tests/ci_steps_test.py
+step "文档引用" python3 tests/doc_paths_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh
 step "变异测试（改坏判据必被发现）" ./tests/mutation_test.sh
 step "交付脱敏 canary" ./tests/canary_test.sh
+step "分析工具冒烟" python3 tests/tools_smoke_test.py
+step "分析工具版本隔离" python3 tests/tools_version_test.py
+step "稳定性工具契约" python3 tests/stability_test.py
+step "CLI 错误路径" python3 tests/cli_error_test.py
 
 echo "==> 报告生成与校验"
 FIX=tests/fixtures/probe-cloud-a53.txt
@@ -76,6 +83,12 @@ elif command -v "$KOTLINC" >/dev/null 2>&1; then
   if "$KOTLINC" -include-runtime -d "$TMP/gate.jar" \
       gate/src/com/yourco/gate/GateCore.kt gate/src/com/yourco/gate/GateSelfTest.kt >"$TMP/kotlinc.log" 2>&1; then
     step "Gate 自测" java -jar "$TMP/gate.jar"
+    if "$KOTLINC" -include-runtime -d "$TMP/gate_io.jar" \
+        gate/src/com/yourco/gate/GateCore.kt gate/src/com/yourco/gate/GateIoTest.kt >"$TMP/kotlinc_io.log" 2>&1; then
+      step "Gate 采集 I/O" java -jar "$TMP/gate_io.jar"
+    else
+      echo "  FAIL  Gate IO 编译"; tail -5 "$TMP/kotlinc_io.log" | sed 's/^/        /'; fails=$((fails + 1))
+    fi
   else
     echo "  FAIL  Gate 编译"; tail -5 "$TMP/kotlinc.log" | sed 's/^/        /'; fails=$((fails + 1))
   fi
@@ -85,6 +98,19 @@ else
   else
     echo "  SKIP  未安装 kotlinc"; skips=$((skips + 1))
   fi
+fi
+
+echo "==> 探针采集辅助类（纯 JVM）"
+if command -v javac >/dev/null 2>&1; then
+  mkdir -p "$TMP/netif"
+  if javac -encoding UTF-8 -d "$TMP/netif" apk/src/com/dsh/probe/NetIfaces.java \
+      apk/test/com/dsh/probe/NetIfacesTest.java >"$TMP/javac.log" 2>&1; then
+    step "N_IFACES 回归" java -cp "$TMP/netif" com.dsh.probe.NetIfacesTest
+  else
+    echo "  FAIL  编译"; tail -5 "$TMP/javac.log" | sed 's/^/        /'; fails=$((fails + 1))
+  fi
+else
+  echo "  SKIP  未安装 javac"; skips=$((skips + 1))
 fi
 
 echo
