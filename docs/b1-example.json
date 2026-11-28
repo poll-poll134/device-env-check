@@ -62,10 +62,10 @@
  },
  "sample": "tests/fixtures/probe-cloud-redmi.txt",
  "summary": {
-  "hit": 21,
+  "hit": 20,
   "model": "Redmi K30",
   "rows_total": 46,
-  "score": 38.2,
+  "score": 41.2,
   "total": 34
  },
  "tests": [
@@ -424,9 +424,9 @@
    "error_code": null,
    "evidence": null,
    "execution_status": "COMPLETED",
-   "finding": "HIT",
+   "finding": "MISS",
    "judges_availability": false,
-   "legacy_verdict": "HIT",
+   "legacy_verdict": "MISS",
    "name": "App 可直接读到 vsim IMEI",
    "permission_state": "unknown",
    "result_reason": null,
