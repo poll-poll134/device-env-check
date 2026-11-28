@@ -235,6 +235,12 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 `tests/fixtures/` 归档样例中的 IMEI 不再是可读值，`I07` 在样例上由 HIT 变为 MISS；
 `docs/evidence/` 的日期化证据已按脱敏后原始数据重新记录复算数字与 SHA-256。
 
+## 6.1 公开清理与归档样例说明
+
+仓库转公开前执行了 git 历史清理（删除历史 `*.apk`，并将历史中的 vsim IMEI 明文替换为 `***REMOVED***`）。
+`tests/fixtures/` 归档样例中的 IMEI 不再是可读值，`I07` 在样例上由 HIT 变为 MISS；
+`docs/evidence/` 的日期化证据已按脱敏后原始数据重新记录复算数字与 SHA-256。
+
 ## 7. CI 门禁
 
 | job | 内容 |
@@ -243,7 +249,7 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 | `gate-tests`（4 项） | Gate 纯逻辑 30 项 + 采集 I/O 16 项 + 探针 N_IFACES 回归（不依赖 Android SDK） |
 | `kotlin-parity`（4 项） | 8 个样本 parity + 变异测试 + 全路径 canary |
 
-> 单一事实来源：`.github/workflows/ci.yml`；本地用 `./scripts/check_all.sh`（26 项，含 Gate 编译与 N_IFACES）复现。
+> 单一事实来源：`.github/workflows/ci.yml`；本地用 `./scripts/check_all.sh` 复现（输出末尾会给出实际通过项数，避免文档写死数字漂移）。
 
 ## 8. 未覆盖项（明确标注）
 
