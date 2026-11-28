@@ -87,7 +87,7 @@
    "cat": "I",
    "name": "Build.DISPLAY 带 test-keys 但 TAGS=release-keys",
    "verdict": "MISS",
-   "detail": "DISPLAY=PJA110_16.0.5.702(CN01) TAGS=release-keys"
+   "detail": "DISPLAY=PJA110_<REDACTED_IP>(CN01) TAGS=release-keys"
   },
   {
    "id": "I03",
@@ -248,14 +248,14 @@
    "cat": "A",
    "name": "KeyStore 证明缺失或非硬件级",
    "verdict": "MISS",
-   "detail": "chain=4 ext=true issuer=2.5.4.5=#13206235383338376637623535373262366562623138396"
+   "detail": "chain=4 ext=true issuer=<REDACTED_IP>=#13206235383338376637623535373262366562623138396"
   },
   {
    "id": "ATT02",
    "cat": "A",
    "name": "证明链签发者非可信硬件根",
    "verdict": "INFO",
-   "detail": "chain=4 ext=true issuer=2.5.4.5=#13206235383338376637623535373262366562623138396"
+   "detail": "chain=4 ext=true issuer=<REDACTED_IP>=#13206235383338376637623535373262366562623138396"
   },
   {
    "id": "SI01",
@@ -357,7 +357,7 @@
   "B_HARDWARE": "qcom",
   "B_FINGERPRINT": "OnePlus/PJA110/OP5943L1:16/BP2A.250605.015/T.4668907-22a0229-225984e:user/release-keys",
   "B_ID": "BP2A.250605.015",
-  "B_DISPLAY": "PJA110_16.0.5.702(CN01)",
+  "B_DISPLAY": "PJA110_<REDACTED_IP>(CN01)",
   "B_TAGS": "release-keys",
   "B_TYPE": "user",
   "B_HOST": "kvm-slave-build-s-system-10985963",
@@ -433,7 +433,7 @@
   "D_IDENTIFICATION": "DeviceProductInfo{name=, manufacturerPnpId=QCM, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=1}",
   "N_WIFI_ENABLED": "true",
   "N_CONN_TRANSPORTS": "WIFI,",
-  "N_LINK_ADDR": "<REDACTED_IP>/64 <REDACTED_IP>/24 iface=wlan0",
+  N_LINK_ADDR": "<REDACTED_IP>/64 <REDACTED_IP>/24 iface=wlan0",
   "N_IFACES": "ERR:NullPointerException:Attempt to invoke interface method 'boolean java.util.Enumeration.hasMoreElements()' on a null object reference",
   "BT_ADDRESS_API": "ERR:*******************************************************************************************************************************ss",
   "BT_NAME_API": "ERR:SecurityException:Need android.permission.BLUETOOTH_CONNECT permission for android.content.AttributionSource@94f09300: getName",
@@ -511,7 +511,7 @@
   "RG_LOCALE_COUNTRY": "CN",
   "RG_TZ": "Asia/Shanghai",
   "RG_TZ_OFFSET_H": "8",
-  "ATT_RESULT": "chain=4 ext=true issuer=2.5.4.5=#13206235383338376637623535373262366562623138396462313635353534396137,2.5.4.12=#0c03544545",
+  "ATT_RESULT": "chain=4 ext=true issuer=<REDACTED_IP>=#13206235383338376637623535373262366562623138396462313635353534396137,<REDACTED_IP>=#0c03544545",
   "SI_TAGS": "release-keys",
   "SI_DEBUGGABLE": "false",
   "SI_FRIDA_27042": "closed",
