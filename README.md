@@ -71,6 +71,10 @@ adb install apk/out/app-release.apk
 点图标 → 一个按钮 → 约 10 秒出结果 → 可导出交付包到
 `/sdcard/Android/data/com.dsh.probe/files/deliver/`。
 
+App 导出的包含三个文件：`01-report.md`（结论与逐项）、`02-raw-data.txt`（脱敏原始键值）、
+`03-summary.txt`（机器可读摘要：model/score/hit/scored）。无焦点窗口的设备（如部分云机）
+可用 `--ez export true` 触发无人值守导出，日志标签 `DSHPROBE` 会输出 `EXPORT_OK <路径>`。
+
 ### 电脑批处理
 
 ```bash
