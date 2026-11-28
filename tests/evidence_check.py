@@ -99,11 +99,18 @@ for p in docs:
             fails += 1
 
 # 4) 验收文档引用的构建 commit 必须与证据一致
+#    只对 B0 批次证据做该校验：后续阶段（B1+）的证据不要求出现在 b0-acceptance.md 中，
+#    否则每加一份新阶段证据都要改 B0 验收文档（未来耦合）。历史文档无批次字段 → 视为 B0。
 acc = os.path.join(ROOT, "docs/b0-acceptance.md")
 if os.path.exists(acc) and len(docs) > 0:
     ev_commits = set()
     for p in docs:
-        m = re.search(r"代码 commit \| `([0-9a-f]{6,40})`", open(p, encoding="utf-8").read())
+        t = open(p, encoding="utf-8").read()
+        bm = re.search(r"验收批次 \| (\w+) \|", t)
+        batch = bm.group(1) if bm else "B0"
+        if batch != "B0":
+            continue
+        m = re.search(r"代码 commit \| `([0-9a-f]{6,40})`", t)
         if m:
             ev_commits.add(m.group(1))
     acc_text = open(acc, encoding="utf-8").read()

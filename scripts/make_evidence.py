@@ -59,6 +59,8 @@ def main():
     ap.add_argument("--slug", required=True)
     ap.add_argument("--title", required=True)
     ap.add_argument("--env", required=True)
+    ap.add_argument("--batch", default="B0",
+                    help="验收批次（默认 B0；后续阶段用 B1/B2…，B0 之外不参与 B0 验收交叉校验）")
     ap.add_argument("--allow-dirty", action="store_true",
                     help="允许从有未提交改动的工作树生成证据（会标记为不可复现）")
     a = ap.parse_args()
@@ -147,6 +149,7 @@ def main():
         "",
         "| 项 | 值 |",
         "|---|---|",
+        f"| 验收批次 | {args.batch} |",
         f"| 代码 commit | `{commit}` |",
         f"| 工作树 | {'dirty（不可复现）' if dirty else 'clean'} |",
         f"| 源码 diff 摘要 | `{diff_hash}` |",
