@@ -167,7 +167,7 @@ Android 要求同一包名的更新必须使用同一签名，因此密钥不可
 
 ```
 gsm.version.ril-impl         = vsim-ril 1.0
-persist.radio.vsim.*         = 75 条
+persist.radio.vsim.*         = 75 条（设备 getprop 枚举；探针只采集其中 4 条关键项）
 persist.radio.vsim.dbg.imei  = 4901*********18（样本为合成测试号）
 persist.sys.fake_sensor      = 0
 CPU 拓扑                      = 4×A76 + 4×A55（宣称 2+6）
