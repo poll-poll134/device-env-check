@@ -243,6 +243,18 @@ _known = {"environment/container", "environment/identity", "environment/hardware
 check("category 取值在词表内", {t["category"] for t in tests_redmi} <= _known,
       str({t["category"] for t in tests_redmi} - _known))
 
+
+# 12) B1 样例文档（docs/b1-example.json）
+r = _sub.run([sys.executable, os.path.join(ROOT, "scripts/gen_b1_example.py"), "--check"],
+             cwd=ROOT, capture_output=True, text=True)
+check("docs/b1-example.json 最新", r.returncode == 0, (r.stdout + r.stderr)[-200:])
+ex = json.load(open(os.path.join(ROOT, "docs/b1-example.json"), encoding="utf-8"))
+check("样例含 46 条 tests", len(ex["tests"]) == 46)
+check("样例不含 raw 采集数据", "raw" not in ex)
+check("样例 profile/assessment 齐备",
+      isinstance(ex.get("device_profile"), dict) and isinstance(ex.get("environment_assessment"), dict))
+check("样例全部为环境链", all(t["chain"] == "environment" for t in ex["tests"]))
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
