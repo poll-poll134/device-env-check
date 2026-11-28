@@ -35,7 +35,14 @@ try:
 except Exception:
     HARD = set()
 
-C = json.load(open(cloud_p, encoding="utf-8"))
+try:
+    C = json.load(open(cloud_p, encoding="utf-8"))
+except (OSError, ValueError) as e:
+    print(f"无法读取输入 score JSON: {cloud_p}: {e}")
+    sys.exit(3)
+if not isinstance(C.get("rows"), list):
+    print(f"输入 score JSON 缺少 rows 列表（{cloud_p}），请用当前 score.py 重新生成")
+    sys.exit(3)
 try:
     from score import RULESET_VERSION, ruleset_fingerprint
     CUR_FP, CUR_VER = ruleset_fingerprint(), RULESET_VERSION
@@ -65,6 +72,9 @@ for p in base_ps:
         continue
     if fp != CUR_FP:
         rejected.append((p, d, f"规则指纹不符（基线 {rs.get('version','?')}/{fp[:8]}，当前 {CUR_VER}/{CUR_FP[:8]}）"))
+        continue
+    if not isinstance(d.get("rows"), list):
+        rejected.append((p, d, "缺少 rows 列表（请用当前 score.py 重新生成）"))
         continue
     _hits = sum(1 for x in d.get("rows", []) if x.get("verdict") == "HIT")
     if _hits >= 3:

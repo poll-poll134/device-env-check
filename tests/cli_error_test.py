@@ -66,6 +66,40 @@ try:
     r = run(["deliver.py", "--check", bind])
     check("deliver --check 二进制目录 → rc=0", r.returncode == 0, r.stdout[-200:])
 
+
+    # 7) score JSON 结构不完整：可读错误而非 traceback（外部/旧版本 JSON 常见）
+    import json as _json
+    base = os.path.join(TMP, "base.json")
+    run(["score.py", os.path.join(ROOT, "tests/fixtures/probe-cloud-a53.txt"), "--json", base])
+    d = _json.load(open(base, encoding="utf-8"))
+    no_rows = os.path.join(TMP, "no_rows.json")
+    open(no_rows, "w").write(_json.dumps({k: v for k, v in d.items() if k != "rows"}))
+    no_detail = os.path.join(TMP, "no_detail.json")
+    open(no_detail, "w").write(_json.dumps(
+        {**d, "rows": [{k: v for k, v in r.items() if k != "detail"} for r in d["rows"]]}))
+    real = os.path.join(TMP, "real.json")
+    run(["score.py", os.path.join(ROOT, "tests/fixtures/probe-real-pja110.txt"), "--json", real])
+
+    r = run(["report_doc.py", os.path.join(ROOT, "tests/fixtures/probe-cloud-a53.txt"),
+             no_rows, os.path.join(TMP, "r1.md")])
+    check("report_doc 缺 rows → rc=2", r.returncode == 2, f"rc={r.returncode}")
+    check("report_doc 缺 rows → 可读提示", "缺少 rows" in (r.stdout + r.stderr), (r.stdout + r.stderr)[:200])
+    check("report_doc 缺 rows → 无 Traceback", "Traceback" not in r.stderr, r.stderr[-200:])
+
+    r = run(["report_doc.py", os.path.join(ROOT, "tests/fixtures/probe-cloud-a53.txt"),
+             no_detail, os.path.join(TMP, "r2.md")])
+    check("report_doc 缺 detail → 仍可生成（容错为空）", r.returncode == 0, (r.stdout + r.stderr)[-200:])
+
+    r = run(["compare_multi.py", no_rows, real, "--out", os.path.join(TMP, "d1.md")])
+    check("compare_multi 云机缺 rows → rc=3", r.returncode == 3, f"rc={r.returncode}")
+    check("compare_multi 云机缺 rows → 可读提示",
+          "缺少 rows" in (r.stdout + r.stderr), (r.stdout + r.stderr)[:200])
+
+    r = run(["compare_multi.py", base, no_rows, "--out", os.path.join(TMP, "d2.md")])
+    check("compare_multi 基线缺 rows → 明确拒绝",
+          "缺少 rows" in (r.stdout + r.stderr) and "Traceback" not in r.stderr,
+          (r.stdout + r.stderr)[:200])
+
     # 6) 正常路径不受影响
     r = run(["score.py", os.path.join(ROOT, "tests/fixtures/probe-cloud-a53.txt"),
              "--json", os.path.join(TMP, "ok.json")])

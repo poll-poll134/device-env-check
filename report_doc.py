@@ -31,8 +31,19 @@ def main():
             k, _, v = line.rstrip("\n").partition("=")
             kv[k.strip()] = v.strip()
 
-    js = json.load(open(score_p, encoding="utf-8"))
-    rows = js["rows"]
+    try:
+        js = json.load(open(score_p, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        print(f"无法读取评分 JSON: {score_p}: {e}")
+        return 2
+    rows = js.get("rows")
+    if not isinstance(rows, list):
+        print(f"评分 JSON 缺少 rows 列表（{score_p}），请用当前 score.py 重新生成")
+        return 2
+    for r in rows:
+        if not isinstance(r, dict) or "id" not in r or "verdict" not in r:
+            print(f"评分 JSON 的 rows 结构不完整（{score_p}），请用当前 score.py 重新生成")
+            return 2
     hits = [r for r in rows if r["verdict"] == "HIT"]
     miss = [r for r in rows if r["verdict"] == "MISS"]
     info = [r for r in rows if r["verdict"] == "INFO"]
@@ -107,7 +118,7 @@ def main():
     a("|---|---|---|---|---|")
     order = {"HIT": 0, "MISS": 1, "INFO": 2}
     for r in sorted(rows, key=lambda x: (order.get(x["verdict"], 3), x["id"])):
-        ev = (r["detail"] or "").replace("|", "\\|")[:70]
+        ev = (r.get("detail") or "").replace("|", "\\|")[:70]
         mark = {"HIT": "**HIT**", "MISS": "MISS", "INFO": "INFO"}.get(r["verdict"], "")
         perm = PERM_NEEDED.get(r["id"], "—")
         a(f"| `{r['id']}` | {r['name']} | {perm} | `{ev}` | {mark} |")
@@ -124,7 +135,7 @@ def main():
         a(f"| 检测方法 | {method} |")
         a(f"| 参考实现 | `{code}` |")
         a(f"| 期望结果 | {expect} |")
-        a(f"| 实测 | `{(r['detail'] or '')[:160]}` |")
+        a(f"| 实测 | `{(r.get('detail') or '')[:160]}` |")
         if r["id"] in PERM_NEEDED:
             a(f"| 所需权限 | {PERM_NEEDED[r['id']]}（临时授予，采集后撤销） |")
         a(f"| 判定 | HIT（优先级 {pri}） |")
@@ -160,7 +171,7 @@ def main():
     a("| ID | 检测项 | 实测 |")
     a("|---|---|---|")
     for r in miss:
-        ev = (r["detail"] or "").replace("|", "\\|")[:80]
+        ev = (r.get("detail") or "").replace("|", "\\|")[:80]
         a(f"| `{r['id']}` | {r['name']} | `{ev}` |")
     a("")
     a("未命中表示该进程未能读取对应内容，或读取到的值与预期一致；不代表该内容在设备上不存在。")
@@ -171,7 +182,7 @@ def main():
         a("| ID | 检测项 | 实测 | 原因 |")
         a("|---|---|---|---|")
         for r in info:
-            ev = (r["detail"] or "").replace("|", "\\|")[:70]
+            ev = (r.get("detail") or "").replace("|", "\\|")[:70]
             a(f"| `{r['id']}` | {r['name']} | `{ev}` | 需对照基线或需额外权限，本条不下结论 |")
         a("")
     a("## 8. 修复建议（按优先级）")
