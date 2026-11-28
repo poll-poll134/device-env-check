@@ -2,29 +2,29 @@
 
 > B0 范围：Issue #18–#30 的缺陷修复，以及 #24 的 Phase 1 设计修订。
 > 本文件用于独立复核：每一项给出修复提交、验证命令、实际输出。
-> **构建 commit：`cc1e81a`**（工作树 clean，APK SHA-256 `83a539c7…`，规则指纹 `39e2274d`）
+> **构建 commit：`a4e984a`**（工作树 clean，APK SHA-256 `83a539c7…`，规则指纹 `39e2274d`）
 
 ## 1. 结论
 
 | Issue | 问题 | 修复提交 | 验证方式 | 状态 |
 |---|---|---|---|---|
-| #18 | procfs 用 File.length() 定长读取恒为空 | `1e0f992` | procfs 回归（Linux/Android） | 通过（macOS 跳过） |
-| #19 | 规则指纹未覆盖辅助函数与全局常量 | `a51ffb5` | `tests/fingerprint_test.py` | 通过 |
-| #20 | 脱敏 tail=0、两端不一致、OAID 遗漏 | `1e0f992` | canary 两端对拍 | 通过 |
-| #21 | CI 未跑 Gate；JSON 脱敏空跑 | `a51ffb5` | CI gate-tests + `--check-json` | 通过 |
-| #22 | release 依赖 debug keystore | `1e0f992` | 正反构建验证 | 通过 |
-| #23 | 缺真实设备复测证据 | `a51ffb5`→`b0d879a` | `docs/evidence/` | 通过（未知 SoC 待现场） |
-| #24 | Phase 1 设计 | `efe39ed`/`a70c2ff`/`741d554` | 设计文档评审 | 待评审 |
-| #25 | 报告正文明文输出 FP_OAID | `a51ffb5` | canary 全交付物扫描 | 通过 |
-| #26 | 截断源仍计完整覆盖 | `22ef2ee` | Gate 边界测试 | 通过 |
-| #27 | 指纹未覆盖 evaluate() | `22ef2ee` | fingerprint 回归 | 通过 |
-| #28 | 映射缺一项闭合、INFO 映射错误 | `741d554` | `scripts/sync_docs.py --check` | 通过 |
-| #29 | 证据 commit 与指纹时间线不一致 | `4dcb848`/`bb6b4eb` | `tests/evidence_check.py` | 通过 |
-| #32 | CI 浅克隆无法校验历史 commit | `4dcb848` | 浅克隆复现 + `fetch-depth: 0` | 通过 |
-| #33 | dirty tree 证据不可追溯 | `b0d879a` | 证据要求 clean + diff 摘要 | 通过 |
-| #41 | 证据数据不可复算（掩码破坏 I07、相机未入库） | `cc1e81a` | 证据数字必须可由入库数据复算 | 通过 |
-| #34 | 设计文档残留旧状态映射 | `4dcb848` | `tests/doc_rules_check.py`（含反向验证） | 通过 |
-| #30 | README 维度数 7 vs 8 类 | `741d554` | 自动生成 + V14 校验 | 通过 |
+| #18 | procfs 用 File.length() 定长读取恒为空 | `8550872` | procfs 回归（Linux/Android） | 通过（macOS 跳过） |
+| #19 | 规则指纹未覆盖辅助函数与全局常量 | `623b385` | `tests/fingerprint_test.py` | 通过 |
+| #20 | 脱敏 tail=0、两端不一致、OAID 遗漏 | `8550872` | canary 两端对拍 | 通过 |
+| #21 | CI 未跑 Gate；JSON 脱敏空跑 | `623b385` | CI gate-tests + `--check-json` | 通过 |
+| #22 | release 依赖 debug keystore | `8550872` | 正反构建验证 | 通过 |
+| #23 | 缺真实设备复测证据 | `623b385`→`56fc934` | `docs/evidence/` | 通过（未知 SoC 待现场） |
+| #24 | Phase 1 设计 | `f52c76a`/`cf81f27`/`77c4896` | 设计文档评审 | 待评审 |
+| #25 | 报告正文明文输出 FP_OAID | `623b385` | canary 全交付物扫描 | 通过 |
+| #26 | 截断源仍计完整覆盖 | `2dd3c3f` | Gate 边界测试 | 通过 |
+| #27 | 指纹未覆盖 evaluate() | `2dd3c3f` | fingerprint 回归 | 通过 |
+| #28 | 映射缺一项闭合、INFO 映射错误 | `77c4896` | `scripts/sync_docs.py --check` | 通过 |
+| #29 | 证据 commit 与指纹时间线不一致 | `6508407`/`fc81b2b` | `tests/evidence_check.py` | 通过 |
+| #32 | CI 浅克隆无法校验历史 commit | `6508407` | 浅克隆复现 + `fetch-depth: 0` | 通过 |
+| #33 | dirty tree 证据不可追溯 | `56fc934` | 证据要求 clean + diff 摘要 | 通过 |
+| #41 | 证据数据不可复算（掩码破坏 I07、相机未入库） | `a4e984a` | 证据数字必须可由入库数据复算 | 通过 |
+| #34 | 设计文档残留旧状态映射 | `6508407` | `tests/doc_rules_check.py`（含反向验证） | 通过 |
+| #30 | README 维度数 7 vs 8 类 | `77c4896` | 自动生成 + V14 校验 | 通过 |
 
 ## 2. #28 判据映射闭合
 
@@ -58,7 +58,7 @@ $ python3 scripts/sync_docs.py --check
 
 ## 3. #29 证据可追溯
 
-**根因**：上一轮证据文档在提交代码前生成，`git rev-parse HEAD` 取到的是旧提交（`a70c2ff`），但工作树已含新指纹（`39e2274d`），导致 commit 与指纹时间线不一致。
+**根因**：上一轮证据文档在提交代码前生成，`git rev-parse HEAD` 取到的是旧提交（`cf81f27`），但工作树已含新指纹（`39e2274d`），导致 commit 与指纹时间线不一致。
 
 **修复**：
 
@@ -70,7 +70,7 @@ $ python3 scripts/sync_docs.py --check
 2. 新增 `tests/evidence_check.py` 并接入 CI：校验原始数据哈希、commit 是否在历史中、必填字段是否齐备。
 3. 按“先提交代码 → 再构建 → 再复测 → 再生成证据”的顺序重做。
 
-**当前证据**（构建 commit `cc1e81a`，工作树 clean，数字可由入库数据复算）：
+**当前证据**（构建 commit `a4e984a`，工作树 clean，数字可由入库数据复算）：
 
 | 记录 | 结果 | APK SHA-256 |
 |---|---|---|
@@ -122,13 +122,10 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 合并后 master 应转绿。
 
 **合并方式约束**：必须使用「Create a merge commit」，不能 Squash/Rebase。
-理由：证据引用构建 commit `b0d879a`，重写提交会让该 commit 不可达，导致 `evidence_check` 失败。
+理由：证据引用构建 commit `56fc934`，重写提交会让该 commit 不可达，导致 `evidence_check` 失败。
 
-## 6.1 公开清理与归档样例说明
 
-仓库转公开前执行了 git 历史清理（删除历史 `*.apk`，并将历史中的 vsim IMEI 明文替换为 `***REMOVED***`）。
-`tests/fixtures/` 归档样例中的 IMEI 不再是可读值，`I07` 在样例上由 HIT 变为 MISS；
-`docs/evidence/` 的日期化证据已按脱敏后原始数据重新记录复算数字与 SHA-256。
+
 
 ## 6.1 公开清理与归档样例说明
 
