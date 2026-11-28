@@ -80,7 +80,7 @@ B1 不新增检测能力，不改变判据语义。它解决的是长期资产�
 | 字段 | 来源 | 取值 | 含义 |
 |---|---|---|---|
 | `rule_info_reason` | `docs/check-mapping.json` | `non_discriminative` / `insufficient_evidence` / `legacy_downgraded` / `permission_denied` | **规则治理元数据**：这条判据为什么不计分 |
-| `result_reason` | 本次执行 | `permission_denied` / `source_missing` / `timeout` / `parse_error` / `insufficient_evidence` / `not_supported` | **本次为什么没得出结果** |
+| `result_reason` | 本次执行 | `permission_denied` / `source_missing` / `timeout` / `parse_error` / `insufficient_evidence` / `not_supported` / `soc_missing` / `topology_missing` | **本次为什么没得出结果** |
 
 禁止把静态 `rule_info_reason` 复制进每次运行结果——"规则判别力弱"与"这次没采到数据"是不同事实。
 
@@ -235,7 +235,7 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 11. 现有 parity / canary / 指纹 / Gate / 证据流水线不回归
 12. 真实设备证据：两台设备各跑一次，`tests[]` 与旧结论逐项一致
 13. 46 条判据逐条标注"依赖来源"与"来源不可用时是否仍可判定"，可读性判据保持 `MISS`
-14. `h01()` 的动态 INFO 在 `probe-unknown-soc.txt` 上产出 `UNKNOWN + insufficient_evidence`，`legacy_verdict` 仍为 `INFO`
+14. `h01()` 的动态 INFO 在 `probe-unknown-soc.txt` 上产出 `UNKNOWN + soc_missing/topology_missing`，`legacy_verdict` 仍为 `INFO`
 
 ## 7. 风险与回滚
 
@@ -336,7 +336,7 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 | I09 / S04 / N01 / RG02 | `non_discriminative` |
 | I08 | `superseded`（待 B4 合并到 H01，`target` 指向 H01） |
 | H02 | 已列入 `remove`，B1 仍在 `rows[]` 中呈现；`rule_info_reason` 用 `non_discriminative` |
-| H01 | **动态 INFO**：SoC 未收录/信息缺失/CPU 拓扑缺失时返回 INFO。映射为 `UNKNOWN + insufficient_evidence`，不是静态降级 |
+| H01 | **动态 INFO**：SoC 未收录/信息缺失/CPU 拓扑缺失时返回 INFO。映射为 `UNKNOWN + soc_missing` / `topology_missing`，不是静态降级 |
 
 > `superseded` 是本次设计新增的原因码：用于"已被其他判据取代"的过渡状态。
 > 实现时需同步加入 `scripts/sync_docs.py` 的允许集与映射条目。
