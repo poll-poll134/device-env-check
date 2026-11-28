@@ -9,7 +9,7 @@
                         --probe probe-zero.txt [--camera camera.txt] \
                         [--discriminate 判别力报告.md]
 
-校验项（共 20 条）:
+校验项（共 26 条）:
     V1   逐项表行数 == 检测项总数
     V2   汇总行可解析（解析失败即报错）
     V2b  命中 + 未命中 == 计分
@@ -35,6 +35,8 @@ import argparse
 import json
 import os
 import re
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys
 
 PERM_NEEDED = {"CAM01": "CAMERA"}
@@ -208,6 +210,80 @@ def main():
                ("" if not bad else "（" + "；".join(bad) + "）"))
         except Exception as e:
             ok(False, "V14", f"README 校验异常: {e}")
+
+    # ---------------- B1 结果模型（V15–V20）----------------
+    print()
+    print("== B1 结果模型 ==")
+    from score import CHECKS as _CHECKS, PROFILE_STATUS as _PSTATUS
+
+    _ids = [c[0] for c in _CHECKS]
+    tests = js.get("tests")
+    if not isinstance(tests, list):
+        ok(False, "V15", "score JSON 缺少 tests[]（B1 需用当前 score.py 重新生成）")
+        tests = []
+    else:
+        ok([t.get("test_id") for t in tests] == _ids, "V15",
+           f"tests[] {len(tests)} 条 / CHECKS {len(_ids)} 条（ID 与顺序一致）")
+
+    if tests:
+        def _derive(t):
+            if t.get("execution_status") != "COMPLETED":
+                return "INFO"
+            return t.get("finding") or "INFO"
+        _bad = [t.get("test_id") for t in tests if t.get("legacy_verdict") != _derive(t)]
+        ok(not _bad, "V16", "legacy_verdict 可由 execution_status + finding 派生" +
+           ("" if not _bad else f"（不一致 {_bad[:5]}）"))
+
+    # V17：报告三段顺序 + 环境段行数 == chain=environment 数量
+    _i_env = md.find("## 环境判据（计分）")
+    _i_cap = md.find("## 能力矩阵")
+    _i_qual = md.find("## 数据质量")
+    _chain_n = sum(1 for t in tests if t.get("chain") == "environment")
+    _env_rows = -1
+    if 0 <= _i_env < _i_cap:
+        _m = re.search(r"## 4\. 逐项结果\n\n(.*?)\n## ", md[_i_env:_i_cap], re.S)
+        if _m:
+            _env_rows = len(re.findall(r"^\| `[A-Z0-9]+` \|", _m.group(1), re.M))
+    ok(_i_env >= 0 and _i_cap > _i_env and _i_qual > _i_cap and _env_rows == _chain_n,
+       "V17", f"报告三段顺序与环境段行数 {_env_rows} / chain=environment {_chain_n}")
+
+    # V18：device_profile 字段对象与状态合法（不校验 value 非空）
+    _prof = js.get("device_profile")
+    _bad = []
+    _req = {"identity": ("model", "soc_claimed"),
+            "system": ("android", "security_patch"),
+            "runtime": ("selinux",),
+            "collector": ("probe_version", "ruleset", "fingerprint")}
+    if not isinstance(_prof, dict):
+        _bad.append("缺少 device_profile")
+    else:
+        for _sec, _fields in _req.items():
+            _part = _prof.get(_sec)
+            if not isinstance(_part, dict):
+                _bad.append(f"缺少 {_sec}")
+                continue
+            for _f in _fields:
+                _item = _part.get(_f)
+                if not (isinstance(_item, dict) and set(_item) == {"value", "source", "status"}
+                        and _item["status"] in _PSTATUS):
+                    _bad.append(f"{_sec}.{_f}")
+    ok(not _bad, "V18", "device_profile 字段对象与状态合法" +
+       ("" if not _bad else f"（{_bad[:5]}）"))
+
+    # V19：tests[].sources 均存在于来源注册表
+    try:
+        _reg = json.load(open(os.path.join(ROOT, "docs/sources.json"), encoding="utf-8"))["sources"]
+        _missing = sorted({s for t in tests for s in t.get("sources", []) if s not in _reg})
+        ok(not _missing, "V19", "tests[].sources 均已登记" +
+           ("" if not _missing else f"（缺 {_missing[:5]}）"))
+    except Exception as e:
+        ok(False, "V19", f"无法读取 docs/sources.json: {e}")
+
+    # V20：tests[] 无明文敏感值（14~16 位连续数字是最直接的泄漏信号）
+    _txt = json.dumps(tests, ensure_ascii=False) if tests else ""
+    _digits = re.findall(r"\d{14,16}", _txt)
+    ok(not _digits, "V20", "tests[] 无明文长数字标识" +
+       ("" if not _digits else f"（命中 {_digits[:3]}）"))
 
     print()
     if fails:

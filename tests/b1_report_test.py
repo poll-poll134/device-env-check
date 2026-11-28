@@ -66,6 +66,17 @@ try:
     # 能力矩阵占位不计数
     cap = text[i_cap:i_qual]
     check("能力矩阵段标注占位、不分段计数", "B2" in cap or "占位" in cap)
+
+    # validate 必须包含 B1 的 V15–V20 且通过
+    rj = os.path.join(tmp, "b.json")
+    disc = os.path.join(tmp, "d.md")
+    run(["score.py", "tests/fixtures/probe-real-pja110.txt", "--json", rj])
+    run(["compare_multi.py", sj, rj, "--out", disc])
+    v = run(["validate.py", "--report", report, "--score", sj, "--probe", fix,
+             "--discriminate", disc])
+    check("validate 通过（含 B1 校验）", v.returncode == 0, (v.stdout + v.stderr)[-300:])
+    for code in ("V15", "V16", "V17", "V18", "V19", "V20"):
+        check(f"validate 输出 {code}", f"{code} " in v.stdout, v.stdout[-200:])
 finally:
     import shutil
     shutil.rmtree(tmp, ignore_errors=True)
