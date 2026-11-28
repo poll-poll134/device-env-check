@@ -20,7 +20,7 @@
 ```
 gsm.version.ril-impl        = vsim-ril 1.0
 persist.radio.vsim.*        = 75 条
-persist.radio.vsim.dbg.imei = 352233722868585
+persist.radio.vsim.dbg.imei = <REDACTED>
 ```
 
 以及：
@@ -39,7 +39,7 @@ CPU 拓扑                     = 4×A76 + 4×A55（宣称 SM-A5360 / Exynos 1280
 | 虚拟 SIM（vsim） | 未报告 | **命中 3 项** | 属性名直接暴露 |
 | CPU 拓扑 | 采集 `cpu_topology` 指纹，未判定 | **命中** | 4+4 与宣称 SoC 不符 |
 | 伪造传感器属性 | 未报告 | **命中** | `persist.sys.fake_sensor` |
-| 内网 OTA | 未报告 | **命中** | `192.168.1.1:8888` |
+| 内网 OTA | 未报告 | **命中** | `192.0.2.1:8888` |
 | 安全补丁 vs 构建日期 | 未报告 | **命中** | 2026 补丁 / 2023 构建 |
 | 容器痕迹 | 未报告 | 未命中 | 该镜像已修 |
 | 设备证明 | 未报告 | 未判定 | 双方结果相同（chain=4 ext=true） |
