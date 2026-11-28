@@ -131,7 +131,7 @@ Android 要求同一包名的更新必须使用同一签名，因此密钥不可
 
 1. 先用备份恢复；确认备份也不可用后，才进入下列步骤
 2. 新包名发布：修改 `apk/AndroidManifest.xml` 中 `package`（如 `com.dsh.probe2`），
-   同时更新 `run.sh` 的 `PKG` 与 `build_apk.py`/`verify_apk.sh` 中的包名断言
+   同时更新 `run.sh` 的 `PKG` 与 `build_apk.sh` / `apk/verify_apk.sh` 中的包名断言
 3. 生成新密钥：`keytool -genkeypair ...`，重新走一遍 `./apk/release.sh`
 4. 已安装用户必须**卸载重装**（同包名不同签名无法覆盖，且卸载会清空应用数据）
 5. 后端侧注意：包名变化会导致上报数据断档，需要按新包名重新建立关联

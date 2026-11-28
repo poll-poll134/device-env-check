@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""文档中的脚本/文件引用一致性
+
+扫描 README 与 docs/*.md 里反引号包裹的文件名（.py/.sh/.kt/.java/.json），
+要求：路径存在，或同名文件在仓库中存在（允许简写）；跨 PR 引用单独白名单。
+
+背景：README 曾把 `build_apk.sh` 写成 `build_apk.py`，文档指错脚本名后
+读者会直接执行失败。
+"""
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TARGETS = [os.path.join(ROOT, "README.md")] + sorted(
+    os.path.join(ROOT, "docs", f) for f in os.listdir(os.path.join(ROOT, "docs"))
+    if f.endswith(".md"))
+
+# 仓库中所有文件名（用于允许"简写"引用）
+basenames = set()
+for dirpath, _dirnames, filenames in os.walk(ROOT):
+    if "/.git" in dirpath or "/out" in dirpath:
+        continue
+    basenames.update(filenames)
+
+# 生成产物或跨 PR 引用（当前分支不存在的文件）
+ALLOW = {
+    "score-zero.json",      # 运行期生成
+    "probe-zero.txt",       # 运行期生成
+    "docs/b1-design.md",    # 由 PR #37 引入
+    "scripts/check_all.sh", # 由 PR #40 引入
+    "jni/rawprobe.c",       # 路径写法见 README 上下文
+}
+
+PATH_RE = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|kt|java|json))`")
+
+fails = 0
+checked = 0
+for path in TARGETS:
+    if not os.path.exists(path):
+        continue
+    text = open(path, encoding="utf-8").read()
+    for m in PATH_RE.finditer(text):
+        ref = m.group(1)
+        if ref in ALLOW or ref.startswith(("http", "/")):
+            continue
+        checked += 1
+        if os.path.exists(os.path.join(ROOT, ref)):
+            continue
+        if os.path.basename(ref) in basenames:
+            continue
+        print(f"  [FAIL] {os.path.relpath(path, ROOT)}: 引用了不存在的文件 {ref}")
+        fails += 1
+
+if fails:
+    print(f"[FAIL] {fails} 处文档引用问题（检查 {checked} 个引用）")
+    sys.exit(1)
+print(f"[PASS] 文档中的 {checked} 个脚本/文件引用均有效")
