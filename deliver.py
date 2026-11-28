@@ -18,10 +18,39 @@ def write(src, dst):
     print(f"written: {dst}")
 
 
-def check(paths):
-    bad = 0
+def _iter_files(paths):
+    """--check 支持目录：递归展开为文件列表（交付包校验场景）"""
+    import os
+    out = []
     for p in paths:
-        for ln in open(p, encoding="utf-8", errors="replace"):
+        if os.path.isdir(p):
+            for dirpath, _dirs, files in os.walk(p):
+                for f in files:
+                    out.append(os.path.join(dirpath, f))
+        else:
+            out.append(p)
+    return out
+
+
+def check(paths):
+    """校验交付文件无明文敏感值。
+
+    - 目录会递归展开（交付包整体校验）
+    - 二进制文件（zip/png/dex 等无法按 UTF-8 解码）跳过
+    """
+    bad = 0
+    for p in _iter_files(paths):
+        try:
+            data = open(p, "rb").read()
+        except OSError as e:
+            print(f"[FAIL] 无法读取: {p}: {e}")
+            bad += 1
+            continue
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            continue  # 二进制文件跳过
+        for ln in text.splitlines():
             if "=" not in ln:
                 continue
             k, v = ln.split("=", 1)
@@ -29,7 +58,7 @@ def check(paths):
             if is_sensitive(k.strip()) and v and "*" not in v and not v.startswith("ERR"):
                 print(f"[FAIL] {p}: {k.strip()} 含明文值")
                 bad += 1
-    print("[PASS] 交付文件无明文敏感值" if not bad else f"[FAIL] {bad} 处未脱敏")
+    print("[PASS] 交付文件无明文敏感值" if not bad else f"[FAIL] {bad} 处未脱敏/不可读")
     return 0 if not bad else 1
 
 

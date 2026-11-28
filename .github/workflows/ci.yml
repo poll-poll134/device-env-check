@@ -67,6 +67,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: CLI 错误路径与目录校验
+        run: python3 tests/cli_error_test.py
       - name: 安装 Kotlin
         run: |
           set -euo pipefail

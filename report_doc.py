@@ -4,6 +4,7 @@
 用法: python3 report_doc.py <probe.txt> <score.json> <out.md>
 """
 import json
+import os
 
 from mask import mask_text
 import sys
@@ -16,7 +17,14 @@ PERM_NEEDED = {"CAM01": "CAMERA"}
 
 
 def main():
+    if len(sys.argv) < 4:
+        print("用法: python3 report_doc.py <probe.txt> <score.json> <out.md>")
+        return 2
     probe_p, score_p, out_p = sys.argv[1], sys.argv[2], sys.argv[3]
+    for label, path in (("探针输出", probe_p), ("评分 JSON", score_p)):
+        if not os.path.isfile(path):
+            print(f"找不到{label}: {path}")
+            return 2
     kv = {}
     for line in open(probe_p, encoding="utf-8", errors="replace"):
         if "=" in line and not line.startswith("==="):
@@ -193,4 +201,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

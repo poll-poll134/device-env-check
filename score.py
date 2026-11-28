@@ -514,8 +514,11 @@ def main():
     if not os.path.exists(a.probe):
         print(f"{R}找不到探针输出: {a.probe}{RST}")
         return 2
+    if not os.path.isfile(a.probe):
+        print(f"{R}探针输出路径不是文件: {a.probe}（是不是传了目录？）{RST}")
+        return 2
     kv = parse(a.probe)
-    if a.camera and os.path.exists(a.camera):
+    if a.camera and os.path.isfile(a.camera):
         for line in open(a.camera, encoding="utf-8", errors="replace"):
             if line.startswith("CAM_FRAMES="):
                 kv["CAM_FRAMES"] = line.split("=", 1)[1].strip()
