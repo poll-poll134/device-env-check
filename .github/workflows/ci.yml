@@ -28,6 +28,8 @@ jobs:
           python3 compare_multi.py "$OUT/score.json" "$OUT/base.json" --out "$OUT/disc.md"
           python3 validate.py --report "$OUT/report.md" --score "$OUT/score.json" \
             --probe "$FIX" --discriminate "$OUT/disc.md"
+      - name: 分析工具规则版本隔离
+        run: python3 tests/tools_version_test.py
       - name: 规则指纹回归
         run: python3 tests/fingerprint_test.py
       - name: 文档与判据定义同步
