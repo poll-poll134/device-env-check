@@ -44,6 +44,83 @@ INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT
 # 判据集版本：判据语义、阈值、INFO 条件发生任何变化都必须递增
 RULESET_VERSION = "1.1.0"
 
+# ---------------- B1 结果模型元数据 ----------------
+# 来源声明：与 docs/b1-design.md §14.7 双向一致（tests/b1_model_test.py 校验）
+REQUIRES = {
+    "ATT01": ['api.keystore'],
+    "ATT02": ['api.keystore'],
+    "B01": ['api.sensor'],
+    "CAM01": ['api.camera2'],
+    "H01": ['api.build', 'proc.cpuinfo', 'prop'],
+    "H02": ['api.display'],
+    "H03": ['api.camera2'],
+    "H04": ['api.sensor'],
+    "H05": ['api.pkgmanager', 'api.vibrator'],
+    "H06": ['api.pkgmanager'],
+    "H07": ['api.build', 'api.gles', 'prop'],
+    "H09": ['api.sensor'],
+    "I01": ['api.build'],
+    "I02": ['api.build'],
+    "I03": ['prop'],
+    "I04": ['prop'],
+    "I05": ['prop'],
+    "I06": ['prop'],
+    "I07": ['prop'],
+    "I08": ['api.build', 'prop'],
+    "I09": ['api.build', 'prop'],
+    "I10": ['prop'],
+    "I11": ['proc.cpuinfo', 'prop'],
+    "K01": ['proc.mounts'],
+    "K02": ['proc.cgroup'],
+    "K03": ['api.clock'],
+    "K04": ['proc.devicetree'],
+    "K05": ['proc.version'],
+    "K06": ['fs.dev'],
+    "K07": ['proc.input'],
+    "K08": ['sys.thermal'],
+    "K09": ['native.uname'],
+    "N01": ['net.iface'],
+    "N02": ['api.settings'],
+    "N03": ['api.pkgmanager'],
+    "R01": ['api.drm'],
+    "RG01": ['api.telephony'],
+    "RG02": ['api.telephony'],
+    "S01": ['fs.system'],
+    "S02": ['fs.system'],
+    "S03": ['api.pkgmanager'],
+    "S04": ['api.pkgmanager'],
+    "SI01": ['api.build'],
+    "SI02": ['net.loopback'],
+    "SI03": ['api.pkgmanager'],
+    "SI04": ['prop'],
+}
+
+# 判定对象就是"来源是否可用"的判据：读取失败即观测结果（§14.1）
+JUDGES_AVAILABILITY = {"K04", "K05", "K06", "K07"}
+
+# B1 结果分类：chain + category（设计 §2.1；B1 全部为环境链，能力链留给 B2）
+CATEGORY_EN = {
+    "K": "container", "I": "identity", "H": "hardware", "N": "network",
+    "S": "system", "B": "behavior", "R": "region", "A": "attestation",
+}
+TEST_VERSION = 1
+
+# 运行时 INFO 原因码：与 docs/check-mapping.json 的 info_reason 一致（测试校验）
+INFO_REASON = {
+    "K03": "legacy_downgraded",
+    "K08": "insufficient_evidence",
+    "I08": "superseded",
+    "I09": "non_discriminative",
+    "H02": "non_discriminative",
+    "R01": "deferred",
+    "B01": "insufficient_evidence",
+    "RG02": "non_discriminative",
+    "ATT02": "insufficient_evidence",
+    "N01": "non_discriminative",
+    "S04": "non_discriminative",
+    "CAM01": "insufficient_evidence",
+}
+
 CHECKS = []  # (id, cat, name, verdict_fn, detail_fn)
 
 
@@ -489,6 +566,340 @@ def _sen_vendors(s):
     return out
 
 
+# 画像字段状态取值（设计 §3.1）
+PROFILE_STATUS = ("OK", "UNKNOWN", "NOT_COLLECTED", "DENIED", "NOT_SUPPORTED")
+
+
+def _profile_field(raw, source):
+    """观察事实字段：只存原值 + 来源 + 状态，不猜测、不填 unknown 占位。"""
+    v = (raw or "").strip()
+    if not v:
+        return {"value": None, "source": source, "status": "NOT_COLLECTED"}
+    if v.startswith("ERR:"):
+        st = "DENIED" if "SecurityException" in v else "UNKNOWN"
+        return {"value": None, "source": source, "status": st}
+    if "*" in v and len(v) > 2:
+        # 已脱敏值（证据副本/测试夹具）不可用于一致性比较
+        return {"value": None, "source": source, "status": "UNKNOWN"}
+    if v.lower() in ("unknown", "absent", "null", "none", "n/a"):
+        return {"value": None, "source": source, "status": "UNKNOWN"}
+    return {"value": v, "source": source, "status": "OK"}
+
+
+def device_profile(kv):
+    """设备画像（设计 §3.1）：只存观察事实，字段 = 值 + 来源 + 状态。"""
+    return {
+        "identity": {
+            "model": _profile_field(kv.get("B_MODEL"), "Build.MODEL"),
+            "soc_claimed": _profile_field(kv.get("B_SOC_MODEL"), "Build.SOC_MODEL"),
+        },
+        "system": {
+            "android": _profile_field(kv.get("B_RELEASE"), "Build.VERSION.RELEASE"),
+            "security_patch": _profile_field(kv.get("B_SECPATCH"),
+                                             "ro.build.version.security_patch"),
+        },
+        "runtime": {
+            "selinux": _profile_field(kv.get("PROBE_SELINUX"), "/proc/self/attr/current"),
+        },
+        "collector": {
+            "probe_version": _profile_field(kv.get("PROBE_VERSION"), "probe"),
+            "ruleset": {"value": RULESET_VERSION, "source": "score", "status": "OK"},
+            "fingerprint": {"value": ruleset_fingerprint(), "source": "score", "status": "OK"},
+        },
+    }
+
+
+def environment_assessment():
+    """派生画像（设计 §3.2）：B1 只留 schema 不产生值（kind_hint/confidence 不填）。"""
+    return {
+        "kind_hint": None,
+        "confidence": None,
+        "rule_version": RULESET_VERSION,
+        "evidence": [],
+    }
+
+
+# ---------------- B2 身份一致性（设计 docs/b2-design.md）----------------
+# 事实 → 来源键（顺序仅用于报告展示）
+IDENTITY_FACTS = {
+    "model": ["B_MODEL", "F_DT_MODEL", "N_DT_MODEL"],
+    "device_name": ["S_DEVICE_NAME"],
+    "brand": ["B_BRAND", "FP_BRAND"],
+    "product": ["B_PRODUCT", "FP_PRODUCT"],
+    "device_codename": ["B_DEVICE", "FP_DEVICE"],
+    "android_release": ["B_RELEASE", "FP_RELEASE"],
+    "release_sdk": ["B_RELEASE", "B_SDK"],
+    "build_id": ["B_ID", "FP_ID"],
+    "incremental": ["B_INCREMENTAL", "FP_INCREMENTAL"],
+    "build_type": ["B_TYPE", "FP_TYPE"],
+    "security_patch": ["B_SECPATCH", "G_ro_build_version_security_patch"],
+    "soc_platform": ["B_SOC_MODEL", "G_ro_board_platform"],
+    "gpu_renderer": ["G_RENDERER", "G_persist_gpu_renderer"],
+    "display_resolution": ["SYS_WxH", "G_persist_vendor_resolution_main"],
+    "hardware_vendor": ["B_HARDWARE", "G_ro_hardware"],
+    "kernel_version": ["F_PROC_VERSION", "N_PROC_VERSION"],
+}
+
+# 平台别名组（同组内视为同一平台；未知平台不强分类）
+PLATFORM_ALIASES = {
+    "sm7150": {"sm7150", "sm6150"},
+    "sm8550": {"sm8550", "kalama"},
+    "exynos1280": {"exynos1280", "universal8825", "s5e8825"},
+}
+# Android 发布版 ↔ SDK 映射（只收录当前支持范围）
+RELEASE_SDK = {"12": 31, "13": 33, "14": 34, "15": 35, "16": 36}
+
+
+def _norm_value(fact, v):
+    """按事实归一化：去空白、大小写折叠；内核只取 x.y.z 前缀。"""
+    val = (v or "").strip()
+    if not val:
+        return ""
+    if fact == "gpu_renderer":
+        # G_RENDERER 形如 "Adreno (TM) 618 | vendor=..."，只比渲染器名
+        return val.split("|")[0].strip().lower()
+    if fact == "display_resolution":
+        return re.sub(r"@\d+", "", val).replace(" ", "").lower()
+    if fact == "kernel_version":
+        m = re.search(r"(\d+\.\d+(\.\d+)?)", val)
+        return m.group(1) if m else val.lower()
+    return re.sub(r"\s+", " ", val).lower()
+
+
+def _fingerprint_parts(kv):
+    """把 B_FINGERPRINT 拆成 8 段（brand/product/device:release/id/incremental:type/tags）。"""
+    fp = (kv.get("B_FINGERPRINT") or "").strip()
+    if not fp:
+        return {}
+    try:
+        head, rest = fp.split(":", 1)
+        brand, product, device = head.split("/")
+        release_id_inc, rest2 = rest.split(":", 1)
+        rel, bid, inc = release_id_inc.split("/")
+        typ, tags = (rest2.split("/", 1) + [""])[:2]
+    except ValueError:
+        return {}
+    return {"FP_BRAND": brand, "FP_PRODUCT": product, "FP_DEVICE": device,
+            "FP_RELEASE": rel, "FP_ID": bid, "FP_INCREMENTAL": inc,
+            "FP_TYPE": typ, "FP_TAGS": tags}
+
+
+def identity_consistency(kv):
+    """B2：同一事实的多来源一致性（派生结论，不计分、不影响 tests[]）"""
+    fp = _fingerprint_parts(kv)
+    facts = []
+    for fact, keys in IDENTITY_FACTS.items():
+        sources = {}
+        usable = []
+        if fact == "display_resolution":
+            w = (kv.get("G_persist_sys_display_width") or "").strip()
+            h = (kv.get("G_persist_sys_display_height") or "").strip()
+            if w.upper() == "ABSENT":
+                w = ""
+            if h.upper() == "ABSENT":
+                h = ""
+            syn = f"{w}x{h}" if (w and h) else ""
+            for k, raw in (("SYS_WxH", syn),
+                           ("G_persist_vendor_resolution_main",
+                            kv.get("G_persist_vendor_resolution_main"))):
+                field = _profile_field(raw, k)
+                sources[k] = {"value": mask_value(k, field["value"]) if field["value"] else None,
+                              "source": k, "status": field["status"]}
+                if field["status"] == "OK" and field["value"]:
+                    usable.append((k, _norm_value(fact, field["value"])))
+            vals = {v for _, v in usable}
+            conclusion, reason = "insufficient", None
+            if not usable:
+                reason = "no_usable_source"
+            elif len(usable) == 1:
+                reason = "single_source"
+            elif len(vals) == 1:
+                conclusion = "consistent"
+            else:
+                conclusion = "conflict"
+            facts.append({"fact": fact, "conclusion": conclusion,
+                          "sources": sources, "reason": reason})
+            continue
+        for k in keys:
+            raw = fp.get(k) if k.startswith("FP_") else kv.get(k)
+            field = _profile_field(raw, k)
+            # 输出层脱敏：比较用原值，JSON/报告里不得出现明文敏感值（canary 会检查）
+            sources[k] = {"value": mask_value(k, field["value"]) if field["value"] else None,
+                          "source": k, "status": field["status"]}
+            if field["status"] == "OK" and field["value"]:
+                usable.append((k, _norm_value(fact, field["value"])))
+        vals = {v for _, v in usable}
+        if fact == "release_sdk":
+            rel = (kv.get("B_RELEASE") or "").strip()
+            sdk = (kv.get("B_SDK") or "").strip()
+            conclusion, reason = "insufficient", None
+            if not (rel and sdk):
+                reason = "no_usable_source"
+            elif rel not in RELEASE_SDK:
+                reason = "release_not_in_map"
+            elif str(RELEASE_SDK[rel]) == sdk:
+                conclusion = "consistent"
+            else:
+                conclusion = "conflict"
+            facts.append({"fact": fact, "conclusion": conclusion,
+                          "sources": sources, "reason": reason})
+            continue
+        conclusion, reason = "insufficient", None
+        if not usable:
+            reason = "no_usable_source"
+        elif len(usable) == 1:
+            reason = "single_source"
+        elif len(vals) == 1:
+            conclusion = "consistent"
+        else:
+            if fact == "soc_platform":
+                groups = {next((g for g, alias in PLATFORM_ALIASES.items() if v in alias), v)
+                          for v in vals}
+                if len(groups) == 1:
+                    conclusion = "consistent"
+                else:
+                    conclusion, reason = "conflict", "alias_unknown"
+            else:
+                conclusion = "conflict"
+        facts.append({"fact": fact, "conclusion": conclusion,
+                      "sources": sources, "reason": reason})
+    summary = {"consistent": 0, "conflict": 0, "insufficient": 0}
+    for f in facts:
+        summary[f["conclusion"]] += 1
+    return {"facts": facts, "summary": summary}
+
+
+def load_result(path):
+    """读取 score JSON 并做最小结构校验；结构不符时抛 ValueError（可读消息）。
+
+    交付与分析工具统一走这里，避免旧版本/损坏 JSON 直接 traceback。
+    """
+    import json as _json
+    try:
+        d = _json.load(open(path, encoding="utf-8"))
+    except OSError as e:
+        raise ValueError(f"无法读取 {path}: {e}")
+    except ValueError as e:
+        raise ValueError(f"{path} 不是合法 JSON: {e}")
+    rows = d.get("rows")
+    if not isinstance(rows, list):
+        raise ValueError(f"{path} 缺少 rows 列表，请用当前 score.py 重新生成")
+    for r in rows:
+        if not isinstance(r, dict) or "id" not in r or "verdict" not in r:
+            raise ValueError(f"{path} 的 rows 结构不完整，请用当前 score.py 重新生成")
+    return d
+
+
+def legacy_verdict(test):
+    """B1 结果 → 旧判定（rows[] 删除前的唯一过渡映射）。"""
+    if test.get("execution_status") != "COMPLETED":
+        return "INFO"
+    return test.get("finding") or "INFO"
+
+
+def _att01_result(kv, verdict):
+    """ATT01 值依赖规则（§14.8）：MISS 时再看 ATT_RESULT 决定 UNKNOWN。"""
+    if verdict != "MISS":
+        return None
+    r = kv.get("ATT_RESULT", "")
+    if r.startswith("TIMEOUT"):
+        return "UNKNOWN", None, "timeout"
+    if r.startswith("ERR:"):
+        return "UNKNOWN", None, "platform_error"
+    return None
+
+
+def _cam01_result(kv, verdict):
+    """CAM01 动态规则（§14.8）：相机数据不可用 = 证据缺失，按 #44 记 UNKNOWN。
+
+    权限被拒（SecurityException）用 permission_denied；
+    其它不可用（no-frame/timeout 等）用 insufficient_evidence。
+    """
+    if verdict != "INFO":
+        return None
+    cam = kv.get("CAM_FRAMES", "")
+    if cam.startswith("ERR") or any(x in cam for x in ("no-frame", "no-camera", "timeout", "failed")):
+        if "SecurityException" in cam:
+            return "UNKNOWN", None, "permission_denied"
+        return "UNKNOWN", None, "insufficient_evidence"
+    return None
+
+
+def _h01_result(kv, verdict):
+    """H01 动态规则（§14.8）：SoC/拓扑缺失导致的 INFO → UNKNOWN。"""
+    if verdict != "INFO":
+        return None
+    reason = "soc_missing" if not soc_string(kv) else "topology_missing"
+    return "UNKNOWN", None, reason
+
+
+COLLECTION_STATUS = ("OK", "MISSING", "DENIED", "ERROR")
+PERMISSION_STATE = ("granted", "denied", "unknown")
+
+
+def _collection_status(cid, status, reason):
+    """采集状态（设计 §10）：只有 UNKNOWN 时才不是 OK。"""
+    if status != "UNKNOWN":
+        return "OK"
+    if reason in ("timeout", "platform_error", "parse_error"):
+        return "ERROR"
+    if reason == "permission_denied":
+        return "DENIED"
+    if reason in ("soc_missing", "topology_missing", "insufficient_evidence", "source_missing"):
+        return "MISSING"
+    return "MISSING"
+
+
+def test_rows(kv, rows=None):
+    """生成 B1 `tests[]`：与 rows[] 由同一次 evaluate() 产出（设计 §6 第 2 条）。"""
+    if rows is None:
+        rows = evaluate(kv)
+    out = []
+    for cid, cat, name, verdict, detail in rows:
+        status, finding, reason = "COMPLETED", verdict, None
+        rule_reason = None
+        if cid == "ATT01":
+            special = _att01_result(kv, verdict)
+            if special:
+                status, finding, reason = special
+        elif cid == "CAM01":
+            special = _cam01_result(kv, verdict)
+            if special:
+                status, finding, reason = special
+        elif cid == "H01":
+            special = _h01_result(kv, verdict)
+            if special:
+                status, finding, reason = special
+        elif verdict == "INFO":
+            rule_reason = INFO_REASON.get(cid)
+            if rule_reason is None:
+                # 判据执行异常会降级为 INFO（evaluate 的 except 分支），B1 视为本次无有效结果
+                status, finding, reason = "UNKNOWN", None, "parse_error"
+        out.append(dict(
+            test_id=cid,
+            test_version=TEST_VERSION,
+            chain="environment",
+            category="environment/" + CATEGORY_EN.get(cat, cat.lower()),
+            cat=cat,
+            name=name,
+            execution_status=status,
+            finding=finding,
+            sources=list(REQUIRES.get(cid, [])),
+            judges_availability=cid in JUDGES_AVAILABILITY,
+            rule_info_reason=rule_reason,
+            result_reason=reason,
+            legacy_verdict=legacy_verdict(dict(execution_status=status, finding=finding)),
+            # B1 不产出结构化 evidence（B2 起逐步填充）；字段保留以便消费者统一处理
+            evidence=None,
+            collection_status=_collection_status(cid, status, reason),
+            permission_state="denied" if reason == "permission_denied" else "unknown",
+            applicable=True,
+            error_code=None,
+            duration_ms=None,
+        ))
+    return out
+
+
 def parse(path):
     kv = {}
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -514,8 +925,11 @@ def main():
     if not os.path.exists(a.probe):
         print(f"{R}找不到探针输出: {a.probe}{RST}")
         return 2
+    if not os.path.isfile(a.probe):
+        print(f"{R}探针输出路径不是文件: {a.probe}（是不是传了目录？）{RST}")
+        return 2
     kv = parse(a.probe)
-    if a.camera and os.path.exists(a.camera):
+    if a.camera and os.path.isfile(a.camera):
         for line in open(a.camera, encoding="utf-8", errors="replace"):
             if line.startswith("CAM_FRAMES="):
                 kv["CAM_FRAMES"] = line.split("=", 1)[1].strip()
@@ -581,6 +995,10 @@ def main():
                            heur_hit=e_hit, heur_total=len(e_rows),
                            hit=hits, total=total,
                            rows=[dict(id=r[0], cat=r[1], name=r[2], verdict=r[3], detail=r[4]) for r in rows],
+                           tests=test_rows(kv, rows),
+                           device_profile=device_profile(kv),
+                           environment_assessment=environment_assessment(),
+                           identity_consistency=identity_consistency(kv),
                            ruleset=dict(version=RULESET_VERSION, fingerprint=ruleset_fingerprint(),
                                         checks=len(CHECKS)),
                            probe=dict(version=kv.get("PROBE_VERSION", "unknown")),

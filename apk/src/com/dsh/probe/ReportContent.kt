@@ -44,6 +44,62 @@ object ReportContent {
         l("> 相对指数 = 未命中 ÷ 计分 × 100，仅用于同一设备不同时间的纵向对比，不代表安全等级。")
         l()
 
+        // ---- B1 设备画像（观察事实） ----
+        l("## 设备画像（观察事实）")
+        l()
+        l("| 段 | 字段 | 值 | 来源 | 状态 |")
+        l("|---|---|---|---|---|")
+        Consistency.deviceProfile(kv).forEach { (sec, fields) ->
+            fields.forEach { (name, f) ->
+                l("| $sec | $name | `${f.value ?: "-"}` | ${f.source} | ${f.status} |")
+            }
+        }
+        l()
+
+        // ---- B2 身份多来源一致性（不计分） ----
+        val cons = Consistency.identity(kv)
+        l("## 身份多来源一致性（不计分）")
+        l()
+        l("一致 ${cons.consistent} · 冲突 ${cons.conflict} · 证据不足 ${cons.insufficient}")
+        l()
+        if (cons.conflicts.isNotEmpty()) {
+            l("| 事实 | 来源值 | 结论 |")
+            l("|---|---|---|")
+            cons.conflicts.forEach { f ->
+                val vals = f.sources.entries.filter { it.value.status == "OK" }
+                    .joinToString("；") { (k, v) -> "`$k`=`${Sensitive.maskValue(k, v.value ?: "")}`" }
+                l("| `${f.fact}` | $vals | 冲突 |")
+            }
+            l()
+        }
+        if (cons.insufficients.isNotEmpty()) {
+            l("证据不足的事实： " + cons.insufficients.joinToString("、") {
+                "`${it.fact}`（${it.reason ?: "unknown"}）"
+            })
+            l()
+        }
+        l("> 一致性结论只比对同一事实的多来源，不构成评分；缺失/权限拒绝不计为冲突。")
+        l()
+
+        // ---- 数据质量 ----
+        val q = Consistency.quality(r)
+        l("## 数据质量")
+        l()
+        l("| 项 | 值 |")
+        l("|---|---|")
+        l("| 采集项数 | ${q.collected} |")
+        l("| 得出结论（计分） | ${q.scored} |")
+        l("| 命中 / 未命中 | ${q.hit} / ${q.miss} |")
+        l("| 证据不足（INFO） | ${q.info} |")
+        if (q.gaps.isNotEmpty()) {
+            l()
+            l("证据缺口：")
+            q.gaps.forEach { l("- `${it.id}`：`${it.detail.take(60)}`") }
+        }
+        l()
+        l("> 数据质量段只描述证据可用性，不参与评分。")
+        l()
+
         val hits = r.items.filter { it.verdict == "HIT" }
         val groups = hits.groupBy { Scorer.CAT_NAME[it.cat] ?: it.cat }
         if (hits.isNotEmpty()) {

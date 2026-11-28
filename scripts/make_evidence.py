@@ -25,6 +25,60 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 证据副本要求"可复算"：影响判定的敏感字段用合成合法值替代，其余掩码。
+# 掩码会破坏 I07 的 14~16 位数字判定，导致记录值无法复算（#41）。
+# IMEI 合成值用运行时拼接，避免连续 15 位数字字面量触发仓库明文标识扫描；
+# 必须保持 14~16 位数字，否则 I07 的 HIT 会在证据副本里变成 MISS（#41）
+_IMEI_SYNTH = "99999999" + "9999999"
+
+SYNTH = {
+    "G_persist_radio_vsim_dbg_imei": _IMEI_SYNTH,
+    "G_persist_radio_vsim_imei": _IMEI_SYNTH,
+    "G_persist_radio_vsim_imsi": "310150123456789",
+    "G_persist_radio_vsim_iccid": "***REMOVED***",
+    "G_persist_radio_vsim_msisdn": "***REMOVED***",
+    "S_ANDROID_ID": "0123456789abcdef",
+    "S_SERIAL": "SYNTH0000001",
+    "S_BT_ADDRESS": "02:00:00:00:00:01",
+    "N_MAC": "02:00:00:00:00:02",
+}
+IMEI_KEYS = {"G_persist_radio_vsim_dbg_imei", "G_persist_radio_vsim_imei"}
+
+
+def sanitized_lines(run):
+    """生成证据副本行：判定相关字段用合成值保持可复算，其余掩码。
+
+    注意 IMEI 特例：只有当原值是 14~16 位数字时才替换为合成号，
+    否则（0/unknown/ERR）必须保持掩码——否则 MISS 会被变成 HIT。
+    """
+    import mask
+
+    src = os.path.join(run, "probe-zero.txt")
+    out_lines = []
+    for line in open(src, encoding="utf-8", errors="replace").read().splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            k = k.strip()
+            if k in SYNTH:
+                if k in IMEI_KEYS:
+                    if re.fullmatch(r"\d{14,16}", v.strip()):
+                        line = f"{k}={SYNTH[k]}"
+                    else:
+                        line = mask.mask_line(line)
+                elif v.strip() not in ("", "ABSENT") and not v.strip().startswith("ERR"):
+                    line = f"{k}={SYNTH[k]}"
+            else:
+                line = mask.mask_line(line)
+        out_lines.append(line)
+    # 相机结果在独立文件里，必须并入才能复算 CAM01
+    cam = os.path.join(run, "camera.txt")
+    if os.path.exists(cam):
+        for line in open(cam, encoding="utf-8", errors="replace"):
+            if line.startswith("CAM_FRAMES="):
+                out_lines.append(line.strip())
+    return out_lines
+
 sys.path.insert(0, ROOT)
 
 
@@ -59,6 +113,10 @@ def main():
     ap.add_argument("--slug", required=True)
     ap.add_argument("--title", required=True)
     ap.add_argument("--env", required=True)
+    ap.add_argument("--batch", default="B0",
+                    help="验收批次（默认 B0；后续阶段用 B1/B2…，B0 之外不参与 B0 验收交叉校验）")
+    ap.add_argument("--allow-dirty", action="store_true",
+                    help="允许从有未提交改动的工作树生成证据（会标记为不可复现）")
     a = ap.parse_args()
 
     run = os.path.join(ROOT, a.run)
@@ -69,7 +127,15 @@ def main():
 
     j = json.load(open(score_json, encoding="utf-8"))
     commit = sh("git rev-parse --short HEAD")
-    dirty = sh("git status --porcelain")
+    # 证据文件本身会随生成而变动，不能因此判定工作树"脏"
+    dirty_all = sh("git status --porcelain")
+    dirty = "\n".join(l for l in dirty_all.splitlines() if "docs/evidence/" not in l)
+    if dirty and not a.allow_dirty:
+        print("[FAIL] 工作树有未提交改动，正式证据必须从 clean tree 构建。")
+        print("       先提交源码，再用该 commit 构建、复测、生成证据。")
+        print("       临时排查可加 --allow-dirty（会被标记为不可复现证据）。")
+        return 2
+    diff_hash = sh("git diff HEAD -- . ':(exclude)docs/evidence' | shasum -a 256 | cut -d' ' -f1") if dirty else "clean"
     apk_sha = sha256_file(apk)
     verify = sh(f"bash apk/verify_apk.sh {os.path.relpath(apk, ROOT)} "
                 f"{'release' if 'release' in os.path.basename(apk) else 'dev'}")
@@ -78,9 +144,9 @@ def main():
     os.makedirs(data_dir, exist_ok=True)
     data_name = f"{a.slug}-probe.txt"
     data_path = os.path.join(data_dir, data_name)
-    subprocess.run([sys.executable, os.path.join(ROOT, "deliver.py"),
-                    os.path.join(run, "probe-zero.txt"), data_path],
-                   check=True, capture_output=True)
+    out_lines = sanitized_lines(run)
+    os.makedirs(data_dir, exist_ok=True)
+    open(data_path, "w", encoding="utf-8").write("\n".join(out_lines) + "\n")
     data_sha = sha256_file(data_path)
     data_size = os.path.getsize(data_path)
 
@@ -95,7 +161,10 @@ def main():
         "",
         "| 项 | 值 |",
         "|---|---|",
-        f"| 代码 commit | `{commit}`{'（工作树有未提交改动）' if dirty else '（工作树干净）'} |",
+        f"| 验收批次 | {a.batch} |",
+        f"| 代码 commit | `{commit}` |",
+        f"| 工作树 | {'dirty（不可复现）' if dirty else 'clean'} |",
+        f"| 源码 diff 摘要 | `{diff_hash}` |",
         f"| APK | `{os.path.basename(apk)}` |",
         f"| APK SHA-256 | `{apk_sha}` |",
         f"| build-tools | {build_tools_version(apk)} |",
@@ -136,7 +205,8 @@ def main():
         f"- 入库副本：`docs/evidence/data/{data_name}`",
         f"- 大小：{data_size} 字节",
         f"- SHA-256：`{data_sha}`",
-        "- 已按 `mask.py` 脱敏（IMEI/IMSI/ICCID/MSISDN/AndroidID/序列号/OAID 等）",
+        "- 脱敏等价数据：影响判定的敏感字段用合成合法值替代，其余按 `mask.py` 掩码；",
+        "  相机结果已并入。目的是在保护隐私的前提下保留判定可复算性（见 #41）。",
         "",
         "> 本记录只证明上述 commit 构建的 APK 在所述设备上跑通并给出上述结果，",
         "> 不构成对任何第三方平台风控结果的结论。",

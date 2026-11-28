@@ -4,26 +4,38 @@
 用法: python3 report_doc.py <probe.txt> <score.json> <out.md>
 """
 import json
+import os
 
 from mask import mask_text
 import sys
 import time
 
 from redblue_doc import META
-from score import CATS
+from score import CATS, load_result
 
 PERM_NEEDED = {"CAM01": "CAMERA"}
 
 
 def main():
+    if len(sys.argv) < 4:
+        print("用法: python3 report_doc.py <probe.txt> <score.json> <out.md>")
+        return 2
     probe_p, score_p, out_p = sys.argv[1], sys.argv[2], sys.argv[3]
+    for label, path in (("探针输出", probe_p), ("评分 JSON", score_p)):
+        if not os.path.isfile(path):
+            print(f"找不到{label}: {path}")
+            return 2
     kv = {}
     for line in open(probe_p, encoding="utf-8", errors="replace"):
         if "=" in line and not line.startswith("==="):
             k, _, v = line.rstrip("\n").partition("=")
             kv[k.strip()] = v.strip()
 
-    js = json.load(open(score_p, encoding="utf-8"))
+    try:
+        js = load_result(score_p)
+    except ValueError as e:
+        print(e)
+        return 2
     rows = js["rows"]
     hits = [r for r in rows if r["verdict"] == "HIT"]
     miss = [r for r in rows if r["verdict"] == "MISS"]
@@ -38,6 +50,8 @@ def main():
     title = model if model.lower().startswith(brand.lower()) else f"{brand} {model}"
 
     a(f"# 红蓝对抗报告 · {title}")
+    a("")
+    a("## 环境判据（计分）")
     a("")
     a("## 1. 基本信息")
     a("")
@@ -99,7 +113,7 @@ def main():
     a("|---|---|---|---|---|")
     order = {"HIT": 0, "MISS": 1, "INFO": 2}
     for r in sorted(rows, key=lambda x: (order.get(x["verdict"], 3), x["id"])):
-        ev = (r["detail"] or "").replace("|", "\\|")[:70]
+        ev = (r.get("detail") or "").replace("|", "\\|")[:70]
         mark = {"HIT": "**HIT**", "MISS": "MISS", "INFO": "INFO"}.get(r["verdict"], "")
         perm = PERM_NEEDED.get(r["id"], "—")
         a(f"| `{r['id']}` | {r['name']} | {perm} | `{ev}` | {mark} |")
@@ -116,7 +130,7 @@ def main():
         a(f"| 检测方法 | {method} |")
         a(f"| 参考实现 | `{code}` |")
         a(f"| 期望结果 | {expect} |")
-        a(f"| 实测 | `{(r['detail'] or '')[:160]}` |")
+        a(f"| 实测 | `{(r.get('detail') or '')[:160]}` |")
         if r["id"] in PERM_NEEDED:
             a(f"| 所需权限 | {PERM_NEEDED[r['id']]}（临时授予，采集后撤销） |")
         a(f"| 判定 | HIT（优先级 {pri}） |")
@@ -152,7 +166,7 @@ def main():
     a("| ID | 检测项 | 实测 |")
     a("|---|---|---|")
     for r in miss:
-        ev = (r["detail"] or "").replace("|", "\\|")[:80]
+        ev = (r.get("detail") or "").replace("|", "\\|")[:80]
         a(f"| `{r['id']}` | {r['name']} | `{ev}` |")
     a("")
     a("未命中表示该进程未能读取对应内容，或读取到的值与预期一致；不代表该内容在设备上不存在。")
@@ -163,7 +177,7 @@ def main():
         a("| ID | 检测项 | 实测 | 原因 |")
         a("|---|---|---|---|")
         for r in info:
-            ev = (r["detail"] or "").replace("|", "\\|")[:70]
+            ev = (r.get("detail") or "").replace("|", "\\|")[:70]
             a(f"| `{r['id']}` | {r['name']} | `{ev}` | 需对照基线或需额外权限，本条不下结论 |")
         a("")
     a("## 8. 修复建议（按优先级）")
@@ -187,10 +201,66 @@ def main():
     a("```")
     a("")
     a("原始采集数据：`probe-zero.txt`。")
+    a("")
+    ic = js.get("identity_consistency")
+    a("## 身份多来源一致性（不计分）")
+    a("")
+    if isinstance(ic, dict) and isinstance(ic.get("facts"), list):
+        sm = ic.get("summary") or {}
+        a(f"一致 {sm.get('consistent', 0)} · 冲突 {sm.get('conflict', 0)} · "
+          f"证据不足 {sm.get('insufficient', 0)}")
+        a("")
+        conflicts = [f for f in ic["facts"] if f.get("conclusion") == "conflict"]
+        if conflicts:
+            a("| 事实 | 来源值 | 结论 |")
+            a("|---|---|---|")
+            for f in conflicts:
+                vals = "；".join(
+                    f"`{k}`={v.get('value')}"
+                    for k, v in f["sources"].items() if v.get("status") == "OK")
+                a(f"| `{f['fact']}` | {vals} | 冲突 |")
+            a("")
+        insuff = [f for f in ic["facts"] if f.get("conclusion") == "insufficient"]
+        if insuff:
+            a("证据不足的事实：" + "、".join(
+                f"`{f['fact']}`（{f.get('reason') or 'unknown'}）" for f in insuff))
+            a("")
+        a("> 一致性结论只比对同一事实的多来源，不构成评分；缺失/权限拒绝不计为冲突。")
+    else:
+        a("（旧版结果缺少 `identity_consistency`，请用当前 score.py 重新生成）")
+    a("")
+    a("## 能力矩阵（不计分，B1 占位）")
+    a("")
+    a("B1 只保留能力链占位；功能能力测试在 B2 引入。"
+      "本报告当前全部内容属于环境链（`chain=environment`）。")
+    a("")
+    a("## 数据质量")
+    a("")
+    tests = js.get("tests")
+    if isinstance(tests, list) and tests:
+        unknown = [t for t in tests if t.get("execution_status") == "UNKNOWN"]
+        na = [t for t in tests if t.get("execution_status") == "NOT_APPLICABLE"]
+        done = [t for t in tests if t.get("execution_status") == "COMPLETED"]
+        a("| 项 | 值 |")
+        a("|---|---|")
+        a(f"| 采集项数 | {js.get('rows_total')} |")
+        a(f"| 得出结论（COMPLETED） | {len(done)} |")
+        a(f"| 证据不足（UNKNOWN） | {len(unknown)} |")
+        a(f"| 不适用（NOT_APPLICABLE） | {len(na)} |")
+        if unknown:
+            a("")
+            a("证据缺口：")
+            for t in unknown:
+                a(f"- `{t['test_id']}`：`{t.get('result_reason')}`")
+        a("")
+        a("> 数据质量段只描述证据可用性，不参与评分。")
+    else:
+        a("（旧版结果缺少 `tests[]`，无法给出数据质量统计；请用当前 score.py 重新生成）")
+    a("")
 
     open(out_p, "w", encoding="utf-8").write("\n".join(L) + "\n")
     print(f"written: {out_p} ({len(L)} 行)")
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

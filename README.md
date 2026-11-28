@@ -2,11 +2,24 @@
 
 在**普通 App 进程内**（`untrusted_app`，无 root）读取设备信号，判断一台设备是真实手机还是云端虚拟设备，并给出可复算的证据。
 
-两种形态：**电脑批处理**（`run.sh` / `package.sh`）与**手机端 App**（`DeviceCheck.apk`）。两者用同一套判据，结果一致。
+两种形态：**电脑批处理**（`run.sh` / `package.sh`）与**手机端 App**（`apk/out/app-release.apk`，包名 `com.dsh.probe`）。两者用同一套判据，结果一致。
 
 ## 产品长期方向
 
 本项目的最终方向不止于真机/云机识别，而是建设面向 Android 设备、容器与云手机研发的**设备环境分析、功能能力验证、兼容性诊断与持续质量评估平台**。长期目标、核心结论链、工程原则与演进路线见 [产品长期方向](docs/product-vision.md)，方向基准 Issue：[ #35 ](https://github.com/poll-poll134/device-env-check/issues/35)。
+
+## 运行视角与权限边界
+
+探针始终以**普通应用**身份运行（`u:r:untrusted_app`），不使用 root、不依赖系统签名、不调用隐藏 API：
+
+- **不主动申请运行时权限**：源码中没有 `requestPermissions` / `checkSelfPermission` 调用
+- **Manifest 声明了电话/定位/相机/蓝牙等权限**，仅用于 `run.sh --granted` 的授权对照轮：
+  由 adb 临时授予、跑完即撤销；默认安装一律未授予
+- 因此默认基线是**零权限**：读不到的数据会记为 `ERR:SecurityException` / `ERR:NO_*`，
+  这些"读不到"本身就是证据（证据可用性语义见 #44）
+
+授权对照轮的作用是区分"读不到"与"不存在"：实测两台云机在授权后**没有任何判据翻转**，
+说明静默判据不是被权限挡住（详见 #48）。
 
 ## 判据
 
@@ -49,11 +62,18 @@
 ### 手机端（推荐演示）
 
 ```bash
-adb install DeviceCheck.apk
+./build_apk.sh --variant release     # 产出 apk/out/app-release.apk（正式签名）
+adb install apk/out/app-release.apk
 ```
+
+> 没有现成 APK 时先构建；开发自测可用 `./build_apk.sh --variant dev`（debug 签名，产物 `app-dev.apk`）。
 
 点图标 → 一个按钮 → 约 10 秒出结果 → 可导出交付包到
 `/sdcard/Android/data/com.dsh.probe/files/deliver/`。
+
+App 导出的包含三个文件：`01-report.md`（结论与逐项）、`02-raw-data.txt`（脱敏原始键值）、
+`03-summary.txt`（机器可读摘要：model/score/hit/scored）。无焦点窗口的设备（如部分云机）
+可用 `--ez export true` 触发无人值守导出，日志标签 `DSHPROBE` 会输出 `EXPORT_OK <路径>`。
 
 ### 电脑批处理
 
@@ -75,7 +95,7 @@ export ADB_SERIAL=1.2.3.4:5555
 纵向跟踪.md         同设备时间序列 + 逐条判据稳定性
 ```
 
-`validate.py` 会对报告做 20 项一致性校验，包括**从原始数据重算全部判定**并逐条比对。
+`validate.py` 会对报告做 27 项一致性校验（含 B1 结果模型 V15–V20），包括**从原始数据重算全部判定**并逐条比对。
 
 ## 规则版本
 
@@ -116,7 +136,8 @@ CI 每次 push 跑三组：报告一致性、双实现一致性 + 变异测试�
 
 ```bash
 ./apk/release.sh
-# 或指定配置：SIGNING_ENV=/path/to/env.sh ./apk/release.sh
+# 默认读取 $XDG_CONFIG_HOME/device-env-check/signing.env
+# 或指定：SIGNING_ENV=/path/to/signing.env ./apk/release.sh
 ```
 
 **签名密钥管理**
@@ -131,7 +152,7 @@ Android 要求同一包名的更新必须使用同一签名，因此密钥不可
 
 1. 先用备份恢复；确认备份也不可用后，才进入下列步骤
 2. 新包名发布：修改 `apk/AndroidManifest.xml` 中 `package`（如 `com.dsh.probe2`），
-   同时更新 `run.sh` 的 `PKG` 与 `build_apk.py`/`verify_apk.sh` 中的包名断言
+   同时更新 `run.sh` 的 `PKG` 与 `build_apk.sh` / `apk/verify_apk.sh` 中的包名断言
 3. 生成新密钥：`keytool -genkeypair ...`，重新走一遍 `./apk/release.sh`
 4. 已安装用户必须**卸载重装**（同包名不同签名无法覆盖，且卸载会清空应用数据）
 5. 后端侧注意：包名变化会导致上报数据断档，需要按新包名重新建立关联
@@ -153,7 +174,7 @@ Android 要求同一包名的更新必须使用同一签名，因此密钥不可
 
 ```
 gsm.version.ril-impl         = vsim-ril 1.0
-persist.radio.vsim.*         = 75 条
+persist.radio.vsim.*         = 75 条（设备 getprop 枚举；探针只采集其中 4 条关键项）
 persist.radio.vsim.dbg.imei  = 4901*********18（样本为合成测试号）
 persist.sys.fake_sensor      = 0
 CPU 拓扑                      = 4×A76 + 4×A55（宣称 2+6）
@@ -187,6 +208,11 @@ Phase 1 的目标是**先把测试体系做可信**（规则指纹、双实现�
 B0（缺陷修复批次）的逐项验收证据见 [docs/b0-acceptance.md](docs/b0-acceptance.md)：
 每个 Issue 的修复提交、验证命令与实际输出。
 
+## 归档说明
+
+`archive/` 保存早期阶段的产物（adb/root 视角的探测脚本、旧版报告、死脚本）。
+这些文件**未做脱敏**，且不代表当前实现，仅作历史留档，不要外发或作为交付物引用。
+
 ## 目录
 
 ```
@@ -196,13 +222,34 @@ baselines/          真机基线（对照用）
 run.sh              主流程
 hunt.sh             一条命令封装
 package.sh          出交付包
-score.py            判据定义与评分
+score.py            判据定义与评分（唯一判定入口 evaluate）
 report_doc.py       红蓝报告生成
-compare_multi.py    判别力报告
+compare_multi.py    判别力报告（校验基线规则指纹，拒绝非真机基线）
 matrix.py           横向对照
 trend.py            纵向跟踪
+stability.py        多轮稳定性分析（按设备 × 规则指纹分组，识别逐判据抖动）
 validate.py         报告一致性校验
-tests/parity.sh     双实现（Kotlin / Python）判定比对
+mask.py             统一脱敏策略（与 App 侧 Sensitive.kt 同键表）
+deliver.py          生成脱敏交付数据；--check / --check-json 扫描残留
+scripts/sync_docs.py        从 score.CHECKS 生成 check-mapping.json 与文档数字
+scripts/make_evidence.py    从真实运行生成复测记录（commit/APK/数据哈希均为计算值）
+scripts/check_all.sh        本地一键复现全部 CI 检查
+docs/               产品方向、Phase 1 设计、B1 设计、验收证据、协作约定
+tests/              双实现比对、变异、canary、指纹、文档、证据、Shell 检查
 tests/fixtures/     脱敏样本数据
+archive/            历史归档（未脱敏，勿外发）
 .github/workflows/  CI
 ```
+
+## 许可证
+
+本项目采用 **GPL-3.0** 许可证，详见 [LICENSE](LICENSE)。
+
+- 允许复制、修改、分发；衍生分发需按 GPL-3.0 条件开放相应源码
+- 不提供任何担保；不将本工具的检测结果视为安全认证或第三方风控结论
+
+## 参与贡献与安全
+
+- 贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)
+- 安全报告见 [SECURITY.md](SECURITY.md)
+- 行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)

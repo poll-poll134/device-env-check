@@ -1,7 +1,7 @@
 package com.dsh.probe
 
 /**
- * Scorer —— 与命令行版 score.py 等价的 37 条计分判据。
+ * Scorer —— 与命令行版 score.py 等价的 35 条计分判据（46 采集 − 11 INFO）。
  * 输入是探针采集到的 key=value 映射，输出命中明细与相对指数。
  */
 object Scorer {

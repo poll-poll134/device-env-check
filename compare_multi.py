@@ -6,6 +6,8 @@
     python3 compare_multi.py <cloud.json> <baseline.json> [more.json ...] [--out report.md]
 
 判定:
+    基线必须是真机采集（命中项应接近 0）；命中 >= 3 的文件会被拒绝，
+    防止把另一台云机当基线，算出"误报 12 条"之类的无意义结论。
     真判据 = 云机命中 且 所有基线都不命中
     误报   = 云机命中 且 至少一个基线也命中
     无效   = 云机不命中（该样本上无判别力）
@@ -33,7 +35,12 @@ try:
 except Exception:
     HARD = set()
 
-C = json.load(open(cloud_p, encoding="utf-8"))
+try:
+    from score import load_result
+    C = load_result(cloud_p)
+except (ImportError, ValueError) as e:
+    print(e if isinstance(e, ValueError) else f"无法读取输入 score JSON: {cloud_p}")
+    sys.exit(3)
 try:
     from score import RULESET_VERSION, ruleset_fingerprint
     CUR_FP, CUR_VER = ruleset_fingerprint(), RULESET_VERSION
@@ -52,9 +59,10 @@ if CUR_FP and _cfp != CUR_FP:
 bases, rejected = [], []
 for p in base_ps:
     try:
-        d = json.load(open(p, encoding="utf-8"))
-    except Exception as e:
-        rejected.append((p, None, f"无法读取: {e}"))
+        from score import load_result as _load
+        d = _load(p)
+    except ValueError as e:
+        rejected.append((p, None, str(e)))
         continue
     rs = d.get("ruleset") or {}
     fp = rs.get("fingerprint")
@@ -64,7 +72,17 @@ for p in base_ps:
     if fp != CUR_FP:
         rejected.append((p, d, f"规则指纹不符（基线 {rs.get('version','?')}/{fp[:8]}，当前 {CUR_VER}/{CUR_FP[:8]}）"))
         continue
+    _hits = sum(1 for x in d.get("rows", []) if x.get("verdict") == "HIT")
+    if _hits >= 3:
+        rejected.append((p, d, f"疑似非真机基线（命中 {_hits} 项），拒绝用于判别力计算"))
+        continue
     bases.append((p, d, {x["id"]: x for x in d["rows"]}))
+
+# 成功路径也必须报告被排除的基线，否则用户看不到"为什么基线数变少"
+if rejected:
+    print(f"已排除 {len(rejected)} 个基线（不参与判别力计算）：")
+    for _p, _d, why in rejected:
+        print(f"  - {os.path.basename(_p)}: {why}")
 
 if not bases:
     print("没有与当前规则版本兼容的真机基线，无法计算判别力。")

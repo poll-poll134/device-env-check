@@ -1,7 +1,7 @@
 ===BEGIN===
 PROBE_UID=10099
 PROBE_VERSION=1.5.0
-PROBE_PID=34264
+PROBE_PID=60497
 PROBE_SELINUX=u:r:untrusted_app:s0:c99,c256,c512,c768
 B_MANUFACTURER=samsung
 B_BRAND=samsung
@@ -59,13 +59,13 @@ F_PERMS_NIKGAPPS=2
 F_PROC_UPTIME=ERR:FileNotFoundException:/proc/uptime:
 F_BTIME=none
 F_MEMTOTAL_KB=5242880
-T_ELAPSED_MS=8166064511
-T_WALL_MS=1795788822681
-T_UPTIME_MS=2149310511
+T_ELAPSED_MS=8169758792
+T_WALL_MS=1795792516963
+T_UPTIME_MS=2153004792
 T_UPTIME_VS_PROC=ERR:NumberFormatException:For input string: "ERR:FileNotFoundException:/proc/uptime:"
 S_DEVICE_NAME=SM******
-S_ANDROID_ID=9b49**********e7
-S_BT_ADDRESS=00:1f**********ac
+S_ANDROID_ID=0123456789abcdef
+S_BT_ADDRESS=02:00:00:00:00:01
 S_BT_NAME=JBL JBL Free
 S_WIFI_ON=1
 S_BOOT_COUNT=6
@@ -133,10 +133,10 @@ G_persist_gpu_renderer=Mali-G68
 G_persist_sys_fake_sensor=0
 G_ro_board_platform=universal8825
 G_ro_hardware=s5e8825
-G_persist_radio_vsim_dbg_imei=3522*********85
+G_persist_radio_vsim_dbg_imei=***REMOVED***
 G_persist_radio_vsim_dbg_imsi=3114*********30
 G_persist_radio_vsim_dbg_iccid=8914*************20
-G_persist_radio_vsim_msisdn=+132******80
+G_persist_radio_vsim_msisdn=***REMOVED***
 G_persist_sys_display_width=720
 G_persist_sys_display_height=1280
 G_persist_sys_display_dpi=ABSENT
@@ -145,7 +145,7 @@ G_ro_build_version_security_patch=2026-10-05
 G_ro_build_date=Mon Nov 27 12:03:55 KST 2023
 G_VSIM_PROP_COUNT=75
 X_GETPROP_OK=742
-CAM_FRAMES=ERR:SecurityException:validateClientPermissionsLocked:1605: Caller "com.dsh.probe" (PID 10099, UID 34264) cannot open camera "0" without camera permission
+CAM_FRAMES=ERR:SecurityException:validateClientPermissionsLocked:1605: Caller "com.dsh.probe" (PID 10099, UID 60497) cannot open camera "0" without camera permission
 M_STATUS_SECCOMP=Seccomp:	2
 M_SELF_CMDLINE=com.dsh.probe
 M_MAPS_LINES=400
@@ -158,7 +158,7 @@ M_VENDOR_PROP=ERR:FileNotFoundException:/vendor/build.prop: open failed: EACCES 
 M_SVC_COUNT=340
 M_SVC_ALL=AODManagerService,ChimeraManagerService,CocktailBarService,CustomFrequencyManagerService,DirEncryptService,DisplaySolution,DockObserver,HqmManagerService,ImsBase,IntelligentBatterySaverService,PkgPredictorService,PowerSolution_Framework_service,ReactiveService,SEAMService,SatsService,SemContinuityService,SemInputDeviceManagerService,SemService,SurfaceFlinger,SurfaceFlingerAIDL,SveService,VaultKeeperService,accessibility,account,activity,activity_task,adb,adservices_manager,alarm,ambient_context,android.frameworks.cameraservice.service.ICameraService/default,android.frameworks.location.altitude.IAltitudeService/default,android.frameworks.sensorservice.ISensorManager/default,android.frameworks.stats.IStats/default,android.hardware.biometrics.face.IFace/default,android.hardware.light.ILights/default,android.hardware.memtrack.IMemtrack/default,android.hardware.power.IPower/default,android.hardware.security.keymint.IKeyMintDevice/default,android.hardware.security.secureclock.ISecureClock/default,android.hardware.security.sharedsecret.ISharedSecret/default,android.hardware.vibrator.IVibrator/default,android.security.apc,android.security.authorization,android.security.compat,android.security.identity,android.security.legacykeystore,android.security.maintenance,android.security.metrics,android.security.samsungattestation,android.security.securekeygeneration,android.service.gatekeeper.IGateKeeperService,android.system.keystore2.IKeystoreService/default,android.system.net.netd.INetd/default,android.system.suspend.ISystemSuspend/default,app_binding,app_hibernation,app_integrity,app_prediction,app_search,application_policy,appops,appwidget,artd,asks,attestation_verification,audio,auth,autofill,background_install_control,backup,battery,batteryproperties,batterystats,binder_calls_stats,biometric,blob_store,bluetooth_manager,bugreport,cacheinfo,carrier_config,clipboard,color_display,com.samsung.security.fabric.cryptod.IFabricCryptoService/default,com.samsung.ucs.ucsservice,companiondevice,connectivity,connectivity_native,connmetrics,content,content_capture,country_detector,cover,cpuinfo,credential,crossprofileapps,dar,dataloader_manager,dbinfo,device_config,device_identifiers,device_policy,device_state,deviceidle,devicestoragemonitor,diskstats,display,dnsresolver,domain_verification,dreams,drm.drmManager,dropbox,dual_app,dynamic_system,edm_proxy,edmnativehelper,emergency_affordance,enterprise_license_policy,enterprise_policy,epdgService,epic,ethernet,extendedethernetservice,external_vibrator_service,exynos_display,face,file_integrity,fingerprint,font,game,gamemanager,gamesdk,gfxinfo,gpu,grammatical_inflection,graphicsstats,hardware_properties,healthconnect,imms,incident,incidentcompanion,incremental,input,input_method,inputflinger,installd,ions,iphonesubinfo,ipsec,isemphonesubinfo,isemtelephony,isms,isub,jobscheduler,knox_nwFilterMgr_policy,knox_ucsm_policy,knox_vpn_policy,knoxcustom,knoxguard_service,kumiho.decoder,launcherapps,lazy_service,legacy_permission,lifeguard,lights,locale,location,location_time_zone_manager,lock_settings,logcat,looper_stats,mDNIe,manager,mdm.remotedesktop,mdns,media.aaudio,media.audio_flinger,media.audio_policy,media.camera,media.camera.proxy,media.camera.worker,media.extractor,media.metrics,media.player,media.resource_manager,media.resource_observer,media_communication,media_metrics,media_projection,media_resource_monitor,media_router,media_session,meminfo,memtrack.proxy,midi,mobile_payment,motion_recognition,mount,multicontrol,mum_container_policy,nearby,netd,netd_listener,netpolicy,netstats,network_management,network_score,network_stack,network_time_update_service,network_watchlist,nfc,notification,oem_lock,ondevicepersonalization_system_service,otadexopt,overlay,pac_proxy,package,package_native,password_policy,people,performance_hint,perfsdkservice,permission,permission_checker,permissionmgr,persistent_data_block,persona,phone,pinner,platform_compat,platform_compat_native,power,powerstats,print,processinfo,procstats,profilepolicy,reboot_readiness,recovery,remote_provisioning,remoteappmode,resources,restriction_policy,restrictions,role,rollback,runtime,safety_center,samsung_telecom,scheduling_policy,scontext,sdhms,sdk_sandbox,search,search_ui,sec_key_att_app_id_provider,sec_location,secims,secure_element,secure_element_mpos,selection_toolbar,sem_wifi,sem_wifi_p2p,semclipboard,semprivilege,sensor_privacy,sensorservice,sepunion,serial,servicediscovery,settings,shortcut,simphonebook,slice,smartspace,soundtrigger,soundtrigger_middleware,speech_recognition,speg_helper,spengestureservice,spqr_service,stats,statsbootstrap,statscompanion,statsmanager,statusbar,storaged,storaged_pri,storagestats,suspend_control,suspend_control_internal,system_config,system_server_dumper,system_update,tare,telecom,telephony.registry,telephony_ims,testharness,tethering,textclassification,textservices,texttospeech,thermalservice,time_detector,time_zone_detector,tracing.proxy,translation,transparency,trust,uimode,updatelock,uri_grants,urspservice,usagestats,usb,user,vcn_management,vendor.samsung.frameworks.codecsolution.ISehCodecSolution/default,vendor.samsung.frameworks.hdrsolution.ISehHdrSolution/default,vendor.samsung.hardware.hyper.ISehHyPer/default,vendor.samsung.hardware.keymint.ISehKeyMintExtension/default,vendor.samsung.hardware.keymint.ISehKeyMintFactory/default,vendor.samsung.hardware.security.fkeymaster.ISehFkeymaster/default,vendor.samsung.hardware.security.hdcp.wifidisplay.ISehHdcp/default,vibrator_manager,virtualdevice,voiceinteraction,vold,vpn_management,wallpaper,wallpaper_effects_generation,wearable_sensing,webviewupdate,wifi,wifinl80211,wifip2p,wifiscanner,window
 M_SVC_SUSPECT=gfxinfo 
-M_SENSOR_NOISE=regA=true regG=true accel_n=4 accel_std=0.000229,0.000686,0.002895 gyro_n=5 gyro_std=0.000065,0.000053,0.000000
+M_SENSOR_NOISE=regA=true regG=true accel_n=4 accel_std=0.000223,0.000768,0.004512 gyro_n=5 gyro_std=0.000065,0.000065,0.000000
 _PHASE=region
 RG_SIM_COUNTRY=us
 RG_NET_COUNTRY=us
@@ -179,7 +179,7 @@ FP_UA=Mozilla/5.0 (Linux; Android 14; SM-A5360 Build/UP1A.231005.007; wv) AppleW
 FP_WEBVIEW=com.google.android.webview@157.0.8103.50
 FP_CODECS=78:ce969950
 FP_AUDIO=3:1,2,18,
-FP_BATTERY=tech=Li-ion volt=4265 temp=299 health=2
+FP_BATTERY=tech=Li-ion volt=4205 temp=250 health=2
 FP_SYSLIB=700:6fdc8b05
 FP_FRAMEWORK=57:b4da753d
 FP_PKGS=3470:c9788c18
@@ -189,3 +189,4 @@ FP_OAID=[persist.oaid]: [5a6b***************************************************
 V_HAS_VIBRATOR=false
 V_AMPLITUDE=false
 ===END===
+CAM_FRAMES=frames=2 identical=false bytes=399768/399768 lum_std=0.00

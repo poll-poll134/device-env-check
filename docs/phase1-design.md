@@ -67,7 +67,11 @@
 
 ### 与旧模型的关系
 
-`HIT/MISS/INFO` 保留为展示层：`HIT↔FAIL`、`MISS↔PASS`、`INFO↔UNKNOWN 或 NOT_APPLICABLE`。
+`HIT/MISS/INFO` 保留为展示层：`HIT↔FAIL`、`MISS↔PASS`、**`INFO↔UNKNOWN`**。
+
+`INFO` 一律映射为 `UNKNOWN`，具体原因由 `info_reason` 区分（见下节）。
+**`INFO` 不得映射为 `NOT_APPLICABLE`**——后者只表示设备不具备该能力，
+判断依据是设备能力事实，不是判据的判别力强弱。
 
 ### INFO 的语义细分
 
@@ -132,7 +136,8 @@
 
 ### 5.2 双实现一致性
 
-- Python（CLI）与 Kotlin（App）判定逐项一致，覆盖 6 类样本：云机/真机/未知 SoC/字段缺失/ERR/阈值边界。
+- Python（CLI）与 Kotlin（App）判定逐项一致，覆盖 8 个样本：云机（A53/Redmi 两个镜像）、真机、
+  未知 SoC、字段缺失、ERR、阈值边界、最小样本。样本集合由 `tests/fixtures/probe-*.txt` 自动收集。
 - 比对项：ID 集合、逐项 verdict、计分分母、命中数、指数。
 - 变异测试证明门禁有效：改坏一条判据，parity 必须失败。
 
@@ -151,7 +156,7 @@
 |---|---|
 | 报告一致性 | 生成报告 + `validate.py` 全量校验（20+ 项） |
 | 规则指纹回归 | 语义变化必被捕获 |
-| 双实现 parity | 6 类样本逐项比对 |
+| 双实现 parity | 8 个样本逐项比对 |
 | 变异测试 | 改坏判据必须被 parity 捕获 |
 | 脱敏 canary | 全交付路径无明文、两端一致 |
 | Gate 自测 | 纯 JVM 运行（不依赖 Android SDK） |
@@ -204,7 +209,7 @@
 | `I05` | 身份 / 属性 | 虚拟 SIM 属性泄漏（vsim） | 环境/身份 | keep | — |
 | `I06` | 身份 / 属性 | RIL 实现名自带 vsim | 环境/身份 | keep | — |
 | `I07` | 身份 / 属性 | App 可直接读到 vsim IMEI | 环境/身份 | keep | — |
-| `I08` | 身份 / 属性 | board.platform 与 SOC_MODEL 不属于同一代 | 环境/身份 | merge | H01 |
+| `I08` | 身份 / 属性 | board.platform 与 SOC_MODEL 不属于同一代 | 环境/身份 | merge | superseded → H01 |
 | `I09` | 身份 / 属性 | first_api_level 被改成 34 | 证据/低置信 | downgrade | non_discriminative |
 | `I10` | 身份 / 属性 | 存在名为 fake_sensor 的属性 | 环境/身份 | keep | — |
 | `I11` | 身份 / 属性 | display 属性与 framebuffer 分辨率矛盾 | 环境/显示 | transform | 显示一致性矩阵 |
@@ -215,7 +220,7 @@
 | `H05` | 硬件档案 | 无马达但宣称有指纹/NFC | 环境/硬件 | keep | — |
 | `H06` | 硬件档案 | 厂商私有 feature 泄漏（rockchip=true） | 环境/身份 | keep | — |
 | `H07` | 硬件档案 | GL 渲染器厂商与 SoC 厂商不一致 | 环境/硬件 | keep | — |
-| `R01` | 硬件档案 | Widevine 声称支持但实为不可用 | 能力/DRM | transform | 能力验证阶段（延期） |
+| `R01` | 硬件档案 | Widevine 声称支持但实为不可用 | 能力/DRM | transform | deferred → 能力验证阶段（延期） |
 | `B01` | 行为层 | 传感器吞吐/方差不像真实 MEMS | 证据/低置信 | downgrade | insufficient_evidence |
 | `H09` | 硬件档案 | 传感器 vendor 全部相同（非真实器件型号） | 环境/硬件 | merge | 硬件组 |
 | `CAM01` | 行为层 | 相机两帧字节相同 / 画面纯色（假相机） | 环境/行为 | downgrade | insufficient_evidence |
@@ -245,14 +250,14 @@
 - **H04 / H09**：传感器内部一致性，合并进硬件组，不作为独立判据。
 - **I11**：单点比较改为显示多来源矩阵。
 - **RG01**：国家-时区简单映射易误伤跨境卡/漫游，改为多来源记录，冲突才提示。
-- **K03 / CAM01 / B01 / RG02 等 9 项**：证据不足或受环境影响，降级为 `evidence_only`，不参与计分。
+- **K03 / CAM01 / B01 / RG02 等 9 项**：证据不足或受环境影响，处置为 `downgrade`（见 `docs/check-mapping.json`），不参与计分。
 
 ## 7. 批次计划
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
-| **B0** | 缺陷修复：#18–#22、#25、#26 | 已完成 |
-| **B1** | 结果模型与画像：`tests[]`、`device_profile`、报告分段、validate 新校验 | 待开工 |
+| **B0** | 缺陷修复：#18–#34（含规则指纹、脱敏、Gate、CI、证据、映射闭合） | 待独立验收（PR #36 / #31） |
+| **B1** | 结果模型与画像：`tests[]`、`device_profile`、报告分段、validate 新校验 | 设计评审中（#66 / docs/b1-design.md） |
 | **B2** | 身份多观察面矩阵：来源矩阵 + `consistent/conflict/insufficient` | 待开工 |
 | **B3** | 测试体系加固：证据流水线、基线管理、CI 矩阵补全 | 待开工 |
 | **B4** | 判据清理：按第 6 节执行合并/降级/移除，规则升 2.0 | 待开工 |

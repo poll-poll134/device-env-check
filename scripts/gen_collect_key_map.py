@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""生成 docs/collect-key-map.json：采集键 → 用途角色
+
+角色：
+- judge      被至少一条判据读取（含其引用的辅助函数）
+- profile    设备指纹（FP_*），仅用于跨设备关联
+- diagnostic 诊断/上下文信息，不参与判定与画像
+
+用法:
+    python3 scripts/gen_collect_key_map.py           # 写入
+    python3 scripts/gen_collect_key_map.py --check   # 校验是否最新
+"""
+import ast
+import glob
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCORE = os.path.join(ROOT, "score.py")
+OUT = os.path.join(ROOT, "docs/collect-key-map.json")
+KEY_RE = re.compile(r"^[A-Z][A-Za-z0-9_]{2,}$")  # 采集键含小写（G_persist_*）
+
+
+def fixture_keys():
+    keys = set()
+    for p in sorted(glob.glob(os.path.join(ROOT, "tests/fixtures/probe-*.txt"))):
+        for line in open(p, encoding="utf-8", errors="replace"):
+            if "=" in line and not line.startswith("==="):
+                keys.add(line.split("=", 1)[0].strip())
+    return keys
+
+
+def judge_usage(score_keys):
+    """AST：每条判据 lambda/引用辅助函数里读取的键 → {key: [test_id]}"""
+    src = open(SCORE, encoding="utf-8").read()
+    tree = ast.parse(src)
+    defs = {}
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            defs[node.name] = node
+        elif isinstance(node, ast.Assign):
+            for t in node.targets:
+                if isinstance(t, ast.Name):
+                    defs[t.id] = node
+
+    def refs(node, seen):
+        found = set()
+        for n in ast.walk(node):
+            if isinstance(n, ast.Constant) and isinstance(n.value, str) and KEY_RE.match(n.value):
+                if n.value in score_keys:
+                    found.add(n.value)
+            elif isinstance(n, ast.Name):
+                name = n.id
+                if name in defs and name not in seen:
+                    seen.add(name)
+                    found |= refs(defs[name], seen)
+        return found
+
+    usage = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "chk":
+            cid = None
+            if node.args and isinstance(node.args[0], ast.Constant):
+                cid = node.args[0].value
+            if not isinstance(cid, str):
+                continue
+            for k in refs(node, set()):
+                usage.setdefault(k, set()).add(cid)
+    return {k: sorted(v) for k, v in usage.items()}
+
+
+def build():
+    keys = fixture_keys()
+    usage = judge_usage(keys)
+    out = {}
+    for k in sorted(keys):
+        if k in usage:
+            out[k] = {"role": "judge", "used_by": usage[k]}
+        elif k.startswith("FP_"):
+            out[k] = {"role": "profile", "used_by": []}
+        else:
+            out[k] = {"role": "diagnostic", "used_by": []}
+    return {"version": 1, "keys": out}
+
+
+def main():
+    data = build()
+    text = json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+    if "--check" in sys.argv:
+        current = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
+        if current != text:
+            print("[FAIL] docs/collect-key-map.json 过期，请运行 python3 scripts/gen_collect_key_map.py")
+            return 1
+        n_judge = sum(1 for v in data["keys"].values() if v["role"] == "judge")
+        n_profile = sum(1 for v in data["keys"].values() if v["role"] == "profile")
+        print(f"[PASS] collect-key-map 最新（{len(data['keys'])} 键：judge {n_judge} / profile {n_profile}）")
+        return 0
+    open(OUT, "w", encoding="utf-8").write(text)
+    n_judge = sum(1 for v in data["keys"].values() if v["role"] == "judge")
+    n_profile = sum(1 for v in data["keys"].values() if v["role"] == "profile")
+    print(f"written: docs/collect-key-map.json（{len(data['keys'])} 键：judge {n_judge} / profile {n_profile}）")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

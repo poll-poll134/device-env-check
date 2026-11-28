@@ -1,0 +1,160 @@
+{
+ "sources": {
+  "api.audio": {
+   "description": "硬件管理接口",
+   "kind": "api",
+   "name": "api.audio"
+  },
+  "api.battery": {
+   "description": "电池粘性广播",
+   "kind": "api",
+   "name": "api.battery"
+  },
+  "api.build": {
+   "description": "Build.*",
+   "kind": "api",
+   "name": "api.build"
+  },
+  "api.camera2": {
+   "description": "硬件管理接口",
+   "kind": "api",
+   "name": "api.camera2"
+  },
+  "api.clock": {
+   "description": "运行时时钟",
+   "kind": "api",
+   "name": "api.clock"
+  },
+  "api.codec": {
+   "description": "能力枚举",
+   "kind": "api",
+   "name": "api.codec"
+  },
+  "api.display": {
+   "description": "显示模式/尺寸/HDR/标识",
+   "kind": "api",
+   "name": "api.display"
+  },
+  "api.drm": {
+   "description": "Widevine/MediaDrm 能力",
+   "kind": "api",
+   "name": "api.drm"
+  },
+  "api.gles": {
+   "description": "能力枚举",
+   "kind": "api",
+   "name": "api.gles"
+  },
+  "api.keystore": {
+   "description": "证明链",
+   "kind": "api",
+   "name": "api.keystore"
+  },
+  "api.pkgmanager": {
+   "description": "包与 feature 查询",
+   "kind": "api",
+   "name": "api.pkgmanager"
+  },
+  "api.sensor": {
+   "description": "硬件管理接口",
+   "kind": "api",
+   "name": "api.sensor"
+  },
+  "api.settings": {
+   "description": "Settings.Secure",
+   "kind": "api",
+   "name": "api.settings"
+  },
+  "api.telephony": {
+   "description": "SIM 归属国与时区信息",
+   "kind": "api",
+   "name": "api.telephony"
+  },
+  "api.vibrator": {
+   "description": "振动器与振幅",
+   "kind": "api",
+   "name": "api.vibrator"
+  },
+  "api.webview": {
+   "description": "能力枚举",
+   "kind": "api",
+   "name": "api.webview"
+  },
+  "fs.dev": {
+   "description": "/dev 枚举",
+   "kind": "dir",
+   "name": "fs.dev"
+  },
+  "fs.system": {
+   "description": "/system 下 su/权限痕迹",
+   "kind": "dir",
+   "name": "fs.system"
+  },
+  "native": {
+   "description": "其他 native 采集（如 stat）",
+   "kind": "native",
+   "name": "native"
+  },
+  "native.getdents": {
+   "description": "Native svc 调用",
+   "kind": "native",
+   "name": "native.getdents"
+  },
+  "native.uname": {
+   "description": "Native svc 调用",
+   "kind": "native",
+   "name": "native.uname"
+  },
+  "net.iface": {
+   "description": "网络接口与链路地址",
+   "kind": "net",
+   "name": "net.iface"
+  },
+  "net.loopback": {
+   "description": "回环端口探测",
+   "kind": "net",
+   "name": "net.loopback"
+  },
+  "proc.cgroup": {
+   "description": "/proc/*",
+   "kind": "file",
+   "name": "proc.cgroup"
+  },
+  "proc.cpuinfo": {
+   "description": "/proc/*",
+   "kind": "file",
+   "name": "proc.cpuinfo"
+  },
+  "proc.devicetree": {
+   "description": "可读性取决于内核配置",
+   "kind": "file",
+   "name": "proc.devicetree"
+  },
+  "proc.input": {
+   "description": "/proc/bus/input/devices",
+   "kind": "file",
+   "name": "proc.input"
+  },
+  "proc.mounts": {
+   "description": "/proc/*",
+   "kind": "file",
+   "name": "proc.mounts"
+  },
+  "proc.version": {
+   "description": "可读性取决于内核配置",
+   "kind": "file",
+   "name": "proc.version"
+  },
+  "prop": {
+   "description": "getprop",
+   "kind": "prop",
+   "name": "prop"
+  },
+  "sys.thermal": {
+   "description": "/sys/class/thermal",
+   "kind": "file",
+   "name": "sys.thermal"
+  }
+ },
+ "version": 1
+}

@@ -30,8 +30,16 @@ done
 [ -z "$SERIAL" ] && { echo "缺少设备：用 --serial <ip:port|序列号> 或设置 ADB_SERIAL"; sed -n '2,10p' "$0"; exit 2; }
 
 ADB="${ADB:-adb}"
-APK="apk/out/app-release.apk"
-[ -f "$APK" ] || APK="apk/out/app-dev.apk"
+# 选择最新构建的 APK；release 优先同时间？不：以修改时间为准，避免"构建了 dev 却跑旧 release"
+APK=""
+for cand in apk/out/app-release.apk apk/out/app-dev.apk; do
+  [ -f "$cand" ] || continue
+  if [ -z "$APK" ] || [ "$cand" -nt "$APK" ]; then APK="$cand"; fi
+done
+case "$APK" in
+  *app-dev.apk)
+    echo "[WARN] 使用 dev 构建（debuggable 签名）；正式验证/证据请先构建 release" >&2 ;;
+esac
 PKG="com.dsh.probe"
 ACT="$PKG/.MainActivity"
 AUTO="--ez auto true"
@@ -75,7 +83,20 @@ if [ "$NO_INSTALL" -eq 1 ]; then
   "$ADB" -s "$SERIAL" shell pm list packages 2>/dev/null | grep -q com.dsh.probe || die "设备上没装探针"
 else
   say "安装探针（不加 -g，保证零权限基线）"
-  "$ADB" -s "$SERIAL" install -r "$APK" 2>&1 | grep -E "Success|Failure|error" || die "安装失败"
+  INSTALL_LOG="$("$ADB" -s "$SERIAL" install -r "$APK" 2>&1)"
+  printf '%s\n' "$INSTALL_LOG" | grep -E "Success|Failure|error" || true
+  case "$INSTALL_LOG" in
+    *INSTALL_FAILED_UPDATE_INCOMPATIBLE*)
+      echo "[FAIL] 设备上已有不同签名的同包名应用，无法覆盖安装" >&2
+      echo "       先卸载再重试：$ADB -s $SERIAL uninstall com.dsh.probe" >&2
+      exit 2 ;;
+    *INSTALL_FAILED_VERSION_DOWNGRADE*)
+      echo "[FAIL] 设备上的版本更高，无法降级安装" >&2
+      echo "       先卸载再重试：$ADB -s $SERIAL uninstall com.dsh.probe" >&2
+      exit 2 ;;
+    *Success*) ;;
+    *) die "安装失败" ;;
+  esac
 fi
 
 # ---------- 4. 跑一轮 ----------
@@ -133,15 +154,21 @@ fi
 python3 score.py "$OUT/probe-zero.txt" "${CAMARG[@]}" --json "$OUT/score-zero.json" --md "$OUT/score-zero.md" || RC=$?
 # 检测报告：每次运行都生成，并同步到根目录作为「最近一次」
 if [ -f "$OUT/score-zero.json" ]; then
-  python3 report_doc.py "$OUT/probe-zero.txt" "$OUT/score-zero.json" "$OUT/report.md" >/dev/null 2>&1 \
-    && echo "    红蓝对抗报告 -> $OUT/report.md"
+  if python3 report_doc.py "$OUT/probe-zero.txt" "$OUT/score-zero.json" "$OUT/report.md" >"$OUT/report.err" 2>&1; then
+    echo "    红蓝对抗报告 -> $OUT/report.md"
+  else
+    echo "[FAIL] 红蓝对抗报告生成失败（不是设备问题，是报告工具错误）：" >&2
+    tail -3 "$OUT/report.err" | sed 's/^/      /' >&2
+    RC=3
+  fi
 fi
 
 # ---------- 真机基线对照（多基线）----------
 if [ "$SET_BASELINE" -eq 1 ]; then
   mkdir -p baselines
   MODEL="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('model','unknown'))" "$OUT/score-zero.json" 2>/dev/null)"
-  SAFE="$(echo "$MODEL" | tr -c 'A-Za-z0-9._-' '_')"
+  # 用 printf 避免 echo 的换行被 tr 互补后变成下划线（曾产出 real-PJA110_.json）
+  SAFE="$(printf '%s' "$MODEL" | tr -c 'A-Za-z0-9._-' '_')"
   cp "$OUT/score-zero.json" "baselines/real-${SAFE}.json"
   say "已存为基线：baselines/real-${SAFE}.json"
 else

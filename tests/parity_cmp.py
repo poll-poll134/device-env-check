@@ -5,7 +5,7 @@ import json
 import sys
 
 sys.path.insert(0, ".")
-from score import evaluate, parse  # noqa: E402
+from score import evaluate, parse, identity_consistency, device_profile  # noqa: E402
 
 kv = parse(sys.argv[1])
 rows = evaluate(kv)
@@ -33,6 +33,23 @@ if kt["hit"] != hit:
     bad.append(f"命中数 py={hit} kt={kt['hit']}")
 if kt["score"] != score:
     bad.append(f"指数 py={score} kt={kt['score']}")
+
+# B2 身份一致性（Kotlin 侧新增字段后强制对拍；旧版本 JSON 没有则跳过）
+if "identity" in kt:
+    ic = identity_consistency(kv)
+    py_id = {f["fact"]: f["conclusion"] for f in ic["facts"]}
+    kt_id = kt["identity"]
+    d = sorted(k for k in py_id if py_id[k] != kt_id.get(k))
+    if d:
+        bad.append("身份一致性不一致 " + ", ".join(f"{k}(py={py_id[k]},kt={kt_id.get(k)})" for k in d))
+    if set(py_id) != set(kt_id):
+        bad.append("身份事实集合不一致")
+    prof = device_profile(kv)
+    py_prof = {f"{sec}.{n}": v["status"] for sec, fields in prof.items() for n, v in fields.items()}
+    kt_prof = kt.get("profile", {})
+    d = sorted(k for k in py_prof if py_prof[k] != kt_prof.get(k))
+    if d:
+        bad.append("画像状态不一致 " + ", ".join(f"{k}(py={py_prof[k]},kt={kt_prof.get(k)})" for k in d))
 
 if bad:
     print("       " + "；".join(bad))

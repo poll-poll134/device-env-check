@@ -36,9 +36,9 @@ OUT="$(find out -maxdepth 1 -mindepth 1 -type d -newer "$SENTINEL" 2>/dev/null |
 [ -n "$OUT" ] && [ -d "$OUT" ] || { echo "[FAIL] 未找到本次运行目录，不打包"; rm -f "$SENTINEL"; exit 2; }
 OUT="$OUT/"
 
-need="report.md score-zero.json probe-zero.txt discriminate.md"
+need="report.md score-zero.json probe-zero.txt discriminate.md validate.log"
 for f in $need; do
-  [ -f "$OUT$f" ] || { echo "[FAIL] 缺少 $f，不打包"; rm -f "$SENTINEL"; exit 2; }
+  [ -f "$OUT$f" ] || { echo "[FAIL] 缺少 ${f}，不打包"; rm -f "$SENTINEL"; exit 2; }
   [ "$OUT$f" -nt "$SENTINEL" ] || { echo "[FAIL] $f 不是本次生成，不打包"; rm -f "$SENTINEL"; exit 2; }
 done
 rm -f "$SENTINEL"
@@ -54,24 +54,25 @@ cp "${OUT}report.md"        "$PKG/02-redblue-report.md"
 cp "${OUT}discriminate.md"  "$PKG/01-discrimination.md"
 # 交付包里的原始数据一律脱敏；完整原始数据只留在 out/ 本地
 python3 deliver.py "${OUT}probe-zero.txt" "$PKG/03-raw-data.txt" >/dev/null
-python3 deliver.py --check "$PKG/03-raw-data.txt" "$PKG/02-redblue-report.md" "$PKG/01-discrimination.md" >/dev/null || {
+# 整个交付包目录一起校验（含 data/ 下的 score.json 等），避免漏扫
+python3 deliver.py --check "$PKG" >/dev/null || {
   echo "[FAIL] 交付包含明文敏感值，拒绝打包"; rm -rf "$PKG"; exit 2; }
 cp "${OUT}score-zero.json"  "$PKG/data/score.json"
-cp "${OUT}validate.log"     "$PKG/data/validate.log"        2>/dev/null
+cp "${OUT}validate.log"     "$PKG/data/validate.log"
 cp "${OUT}camera.txt"       "$PKG/data/camera.txt"          2>/dev/null
 cp "${OUT}discriminate.md"  "$PKG/data/discriminate-full.md"
-
-python3 make_readme.py "$PKG" "${OUT}score-zero.json" >/dev/null
 
 if [ "$WITH_TOOLING" -eq 1 ]; then
   mkdir -p "$PKG/tooling"
   for cand in apk/out/app-release.apk apk/out/app-dev.apk; do
     [ -f "$cand" ] && { cp "$cand" "$PKG/tooling/probe.apk"; break; }
   done
-  cp run.sh hunt.sh score.py report_doc.py compare_multi.py validate.py make_readme.py "$PKG/tooling/" 2>/dev/null
-  cp -r baselines "$PKG/tooling/" 2>/dev/null
-  echo "==> 已附工具（probe.apk + 脚本 + 基线）"
+  # 工具包必须自包含（依赖 mask.py / redblue_doc.py 等）；复用可测试的 prepare 脚本
+  ./scripts/prepare_tooling.sh "$PKG/tooling" "$PKG/tooling/probe.apk"
 fi
+
+# README 在工具包之后生成：它要据实际目录决定是否写入 tooling 说明
+python3 make_readme.py "$PKG" "${OUT}score-zero.json" >/dev/null
 
 python3 - "$PKG" <<'PY'
 import os, sys, zipfile
