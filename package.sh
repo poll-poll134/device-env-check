@@ -36,7 +36,7 @@ OUT="$(find out -maxdepth 1 -mindepth 1 -type d -newer "$SENTINEL" 2>/dev/null |
 [ -n "$OUT" ] && [ -d "$OUT" ] || { echo "[FAIL] 未找到本次运行目录，不打包"; rm -f "$SENTINEL"; exit 2; }
 OUT="$OUT/"
 
-need="report.md score-zero.json probe-zero.txt discriminate.md"
+need="report.md score-zero.json probe-zero.txt discriminate.md validate.log"
 for f in $need; do
   [ -f "$OUT$f" ] || { echo "[FAIL] 缺少 ${f}，不打包"; rm -f "$SENTINEL"; exit 2; }
   [ "$OUT$f" -nt "$SENTINEL" ] || { echo "[FAIL] $f 不是本次生成，不打包"; rm -f "$SENTINEL"; exit 2; }
@@ -54,10 +54,11 @@ cp "${OUT}report.md"        "$PKG/02-redblue-report.md"
 cp "${OUT}discriminate.md"  "$PKG/01-discrimination.md"
 # 交付包里的原始数据一律脱敏；完整原始数据只留在 out/ 本地
 python3 deliver.py "${OUT}probe-zero.txt" "$PKG/03-raw-data.txt" >/dev/null
-python3 deliver.py --check "$PKG/03-raw-data.txt" "$PKG/02-redblue-report.md" "$PKG/01-discrimination.md" >/dev/null || {
+# 整个交付包目录一起校验（含 data/ 下的 score.json 等），避免漏扫
+python3 deliver.py --check "$PKG" >/dev/null || {
   echo "[FAIL] 交付包含明文敏感值，拒绝打包"; rm -rf "$PKG"; exit 2; }
 cp "${OUT}score-zero.json"  "$PKG/data/score.json"
-cp "${OUT}validate.log"     "$PKG/data/validate.log"        2>/dev/null
+cp "${OUT}validate.log"     "$PKG/data/validate.log"
 cp "${OUT}camera.txt"       "$PKG/data/camera.txt"          2>/dev/null
 cp "${OUT}discriminate.md"  "$PKG/data/discriminate-full.md"
 
