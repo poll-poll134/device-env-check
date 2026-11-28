@@ -5,7 +5,9 @@
 用法:
     python3 trend.py [--out file.md] out/*/score-zero.json
 
-只比较「判据集完全一致」的运行，避免检查项增减导致的假变化。
+只比较「同一设备 + 同一规则版本 + 判据集完全一致」的运行。
+规则版本用 ruleset.fingerprint 判定：判据 ID 集合相同不等于语义相同（#60），
+无指纹的历史运行不参与比较。
 """
 import glob
 import hashlib
@@ -28,13 +30,19 @@ for f in files:
         scored = tuple(sorted(r["id"] for r in d["rows"] if r["verdict"] in ("HIT", "MISS")))
         d["_sig"] = hashlib.md5(("|".join(scored)).encode()).hexdigest()[:8]
         d["_scored"] = len(scored)
+        d["_fp"] = ((d.get("ruleset") or {}).get("fingerprint") or "")
+        d["_ver"] = ((d.get("ruleset") or {}).get("version") or "?")
         runs.append(d)
     except Exception:
         pass
 
 groups = {}
+excluded_no_fp = 0
 for d in runs:
-    key = ((d.get("model") or "?"), (d.get("raw") or {}).get("S_ANDROID_ID", ""))
+    if not d.get("_fp"):
+        excluded_no_fp += 1
+        continue
+    key = ((d.get("model") or "?"), (d.get("raw") or {}).get("S_ANDROID_ID", ""), d["_fp"])
     groups.setdefault(key, []).append(d)
 
 L = []
@@ -43,7 +51,7 @@ a("# 纵向跟踪")
 a("")
 
 shown = 0
-for (model, aid), ds in sorted(groups.items()):
+for (model, aid, fp), ds in sorted(groups.items()):
     ds.sort(key=lambda x: x.get("at") or "")
     if len(ds) < 2:
         continue
@@ -56,8 +64,9 @@ for (model, aid), ds in sorted(groups.items()):
     a(f"## {model}")
     a("")
     a(f"- 设备标识：`{aid or '未采集'}`")
-    a(f"- 判据集：{ds[-1]['_scored']} 项（版本 `{sig}`）")
-    a(f"- 同集运行：{len(same)} 次（其余 {len(ds) - len(same)} 次判据集不同，不参与对比）")
+    a(f"- 规则版本：`{ds[-1]['_ver']}`（指纹 `{fp[:8]}`）")
+    a(f"- 判据集：{ds[-1]['_scored']} 项（签名 `{sig}`）")
+    a(f"- 同版本同集运行：{len(same)} 次（其余 {len(ds) - len(same)} 次判据集不同，不参与对比）")
     a("")
     a("| 时间 | 命中 | 相对指数 | 较上次变化 |")
     a("|---|---|---|---|")
@@ -107,7 +116,7 @@ for (model, aid), ds in sorted(groups.items()):
         a("")
 
 if shown == 0:
-    a("没有可对比的纵向数据（需要同一设备、同一判据集下至少 2 次运行）。")
+    a("没有可对比的纵向数据（需要同一设备、同一规则版本、同一判据集下至少 2 次运行）。")
     a("")
 
 md = "\n".join(L) + "\n"
@@ -115,3 +124,6 @@ if out:
     open(out, "w", encoding="utf-8").write(md)
     print("written:", out)
 print(f"设备组 {shown} 个")
+
+if excluded_no_fp:
+    print(f"note: 已排除 {excluded_no_fp} 次无规则指纹的历史运行（无法确认版本一致）")

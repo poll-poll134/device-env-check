@@ -4,6 +4,9 @@
 
 用法:
     python3 matrix.py [--out file.md] out/*/score-zero.json
+
+规则版本：矩阵只在**同一 ruleset.fingerprint** 内比较（#60）。
+判据 ID 集合相同不代表语义相同；无指纹的历史运行不参与。
 """
 import glob
 import json
@@ -26,6 +29,20 @@ for f in files:
         runs.append(d)
     except Exception:
         pass
+
+# 规则版本过滤：以最新一次运行所属指纹为准，其余版本不参与横向比较
+for d in runs:
+    d["_fp"] = ((d.get("ruleset") or {}).get("fingerprint") or "")
+with_fp = [d for d in runs if d["_fp"]]
+excluded_fp = len(runs) - len(with_fp)
+if with_fp:
+    newest = max(with_fp, key=lambda d: d.get("at") or "")
+    cur_fp = newest["_fp"]
+    cur_ver = (newest.get("ruleset") or {}).get("version") or "?"
+    dropped_other_ver = [d for d in with_fp if d["_fp"] != cur_fp]
+    runs = [d for d in with_fp if d["_fp"] == cur_fp]
+else:
+    cur_fp, cur_ver, dropped_other_ver = "", "?", []
 
 # 每台设备（model + android_id）取最新一次
 latest = {}
@@ -65,6 +82,13 @@ L = []
 a = L.append
 a("# 横向对照")
 a("")
+if cur_fp:
+    a("- 规则版本：`%s`（指纹 `%s`）" % (cur_ver, cur_fp[:8]))
+    skip = excluded_fp + len(dropped_other_ver)
+    if skip:
+        a("- 已排除 %d 次运行（%d 次无指纹 / %d 次其他规则版本），避免跨版本比较"
+          % (skip, excluded_fp, len(dropped_other_ver)))
+    a("")
 a("为保证可比，下表按**共同判据集合**计算（各设备都参与的 %d 项）。" % common_n)
 a("")
 a("| 设备 | 采集 | 各自计分 | 共同判据命中 | 可比指数 |")
