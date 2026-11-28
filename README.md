@@ -2,7 +2,7 @@
 
 在**普通 App 进程内**（`untrusted_app`，无 root）读取设备信号，判断一台设备是真实手机还是云端虚拟设备，并给出可复算的证据。
 
-两种形态：**电脑批处理**（`run.sh` / `package.sh`）与**手机端 App**（`DeviceCheck.apk`）。两者用同一套判据，结果一致。
+两种形态：**电脑批处理**（`run.sh` / `package.sh`）与**手机端 App**（`apk/out/app-release.apk`，包名 `com.dsh.probe`）。两者用同一套判据，结果一致。
 
 ## 产品长期方向
 
@@ -62,8 +62,11 @@
 ### 手机端（推荐演示）
 
 ```bash
-adb install DeviceCheck.apk
+./build_apk.sh --variant release     # 产出 apk/out/app-release.apk（正式签名）
+adb install apk/out/app-release.apk
 ```
+
+> 没有现成 APK 时先构建；开发自测可用 `./build_apk.sh --variant dev`（debug 签名，产物 `app-dev.apk`）。
 
 点图标 → 一个按钮 → 约 10 秒出结果 → 可导出交付包到
 `/sdcard/Android/data/com.dsh.probe/files/deliver/`。
