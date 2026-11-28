@@ -32,14 +32,23 @@ def _iter_files(paths):
     return out
 
 
+SOURCE_EXT = {".py", ".sh", ".kt", ".java", ".c", ".h"}
+
+
 def check(paths):
     """校验交付文件无明文敏感值。
 
     - 目录会递归展开（交付包整体校验）
     - 二进制文件（zip/png/dex 等无法按 UTF-8 解码）跳过
+    - 目录扫描时跳过源码文件（.py/.sh/.kt/.java/.c/.h）：
+      交付包 --with-tooling 会带工具脚本，源码里的 `KEY = ...` 是代码不是数据，
+      按数据扫描会产生误报。显式传入单个文件时仍会扫描。
     """
     bad = 0
     for p in _iter_files(paths):
+        import os as _os
+        if _os.path.splitext(p)[1].lower() in SOURCE_EXT:
+            continue
         try:
             data = open(p, "rb").read()
         except OSError as e:

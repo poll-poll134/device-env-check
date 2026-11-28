@@ -101,6 +101,19 @@ try:
           (r.stdout + r.stderr)[:200])
 
 
+
+    # 7b) 目录扫描跳过源码文件（--with-tooling 包带脚本，不应被当数据误报）
+    srcdir = os.path.join(TMP, "srcdir")
+    os.makedirs(srcdir, exist_ok=True)
+    open(os.path.join(srcdir, "run.sh"), "w").write('SERIAL="${ADB_SERIAL:-}"\n')
+    open(os.path.join(srcdir, "tool.py"), "w").write('IMEI_KEYS = {"a"}\n')
+    r = run(["deliver.py", "--check", srcdir])
+    check("deliver --check 目录跳过源码文件", r.returncode == 0, r.stdout[-200:])
+    open(os.path.join(srcdir, "data.txt"), "w").write(
+        "G_persist_radio_vsim_dbg_imei=***REMOVED***\n")
+    r = run(["deliver.py", "--check", srcdir])
+    check("deliver --check 目录仍检出数据文件", r.returncode == 1, r.stdout[-200:])
+
     # 8) matrix / trend：坏 JSON 不得崩溃，且跳过原因必须可见
     bad = os.path.join(TMP, "bad.json")
     open(bad, "w").write("{not-json")
