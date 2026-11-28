@@ -123,3 +123,35 @@ if fails:
     print(f"[FAIL] {fails} 项证据问题")
     sys.exit(1)
 print(f"[PASS] {len(docs)} 份证据完整（哈希、commit、字段）")
+
+
+# 5) 验收文档中引用的每个提交都必须存在，且是当前 HEAD 的祖先
+#    （防止历史被改写后"修过了"的声明无法追溯；规则指纹不是提交，需排除）
+_acc_path = os.path.join(ROOT, "docs/b0-acceptance.md")
+if os.path.exists(_acc_path):
+    _acc = open(_acc_path, encoding="utf-8").read()
+    try:
+        sys.path.insert(0, ROOT)
+        import score as _sc
+        _fp = _sc.ruleset_fingerprint()
+    except Exception:
+        _fp = ""
+    _tokens = sorted(set(re.findall(r"`([0-9a-f]{6,40})`", _acc)))
+    _bad = []
+    _checked = 0
+    for _c in _tokens:
+        if _fp and (_fp.startswith(_c) or _c.startswith(_fp[:8])):
+            continue  # 规则指纹，不是提交
+        _checked += 1
+        if subprocess.run(["git", "cat-file", "-e", _c], cwd=ROOT,
+                          capture_output=True).returncode != 0:
+            _bad.append((_c, "对象不存在"))
+            continue
+        if subprocess.run(["git", "merge-base", "--is-ancestor", _c, "HEAD"], cwd=ROOT,
+                          capture_output=True).returncode != 0:
+            _bad.append((_c, "不是当前 HEAD 的祖先"))
+    if _bad:
+        print(f"  [FAIL] 验收文档引用的提交不可追溯: {_bad}")
+        fails += 1
+    else:
+        print(f"  PASS  验收文档引用的 {_checked} 个提交均可追溯")
