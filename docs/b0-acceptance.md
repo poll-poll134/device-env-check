@@ -105,7 +105,7 @@ PASS  V14  README 维度计数与 score.py 一致
 
 | 套件 | 命令 | 结果 |
 |---|---|---|
-| 双实现 parity | `./tests/parity.sh` | PASS（6 类样本） |
+| 双实现 parity | `./tests/parity.sh` | PASS（8 个样本） |
 | 变异测试 | `./tests/mutation_test.sh` | PASS（改坏判据被捕获） |
 | 交付脱敏 canary | `./tests/canary_test.sh` | PASS（30 字段一致、无明文） |
 | 规则指纹 | `python3 tests/fingerprint_test.py` | PASS（6 用例） |
@@ -241,7 +241,7 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 |---|---|
 | `python-checks`（19 项） | 报告一致性与数据质量：报告校验、文档同步/引用、CI 步骤引用、证据完整性、规则指纹、设计来源表、稳定性契约、分析工具冒烟与版本隔离、Shell 变量、样本隐私、明文标识、解析鲁棒性、脱敏扫描、CLI 错误路径、报告元数据覆盖、Redmi 镜像报告回归 |
 | `gate-tests`（4 项） | Gate 纯逻辑 30 项 + 采集 I/O 16 项 + 探针 N_IFACES 回归（不依赖 Android SDK） |
-| `kotlin-parity`（4 项） | 6 类样本 parity + 变异测试 + 全路径 canary |
+| `kotlin-parity`（4 项） | 8 个样本 parity + 变异测试 + 全路径 canary |
 
 > 单一事实来源：`.github/workflows/ci.yml`；本地用 `./scripts/check_all.sh`（26 项，含 Gate 编译与 N_IFACES）复现。
 
