@@ -4,6 +4,7 @@
 用法: python3 make_readme.py <包目录> <score.json>
 """
 import json
+import os
 import sys
 import time
 
@@ -38,7 +39,21 @@ a("| `data/validate.log` | 报告一致性校验记录 |")
 a("| `data/camera.txt` | 相机采集原始结果 |")
 a("| `data/discriminate-full.md` | 判别力报告全文 |")
 a("")
-a("## 复核方式")
+# 交付包里是否带工具包（package.sh --with-tooling）；有就要在说明里讲清楚怎么用
+if os.path.isdir(os.path.join(pkg, "tooling")):
+    a("## 工具包（tooling/）")
+    a("")
+    a("| 文件 | 用途 |")
+    a("|---|---|")
+    a("| `tooling/run.sh` | 一条命令重新检测（探针已放在默认路径） |")
+    a("| `tooling/hunt.sh` | 检测 + 判别力 + 校验 |")
+    a("| `tooling/score.py` 等 | 判据/报告/校验/分析脚本（自包含，无需原仓库） |")
+    a("| `tooling/baselines/` | 真机基线，供判别力对照 |")
+    a("| `tooling/probe.apk` | 探针 APK |")
+    a("")
+    a("用法：`cd tooling && ./run.sh --serial <设备序列号>`（设备已装探针时加 `--no-install`）。")
+    a("")
+    a("## 复核方式")
 a("")
 a("`01` 中每一条结论，都能在 `02` 找到对应的采集方式与实测值，再在 `03` 中找到原始键值。三层可逐级回溯。")
 a("")
