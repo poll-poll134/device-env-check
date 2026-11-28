@@ -217,6 +217,12 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 `tests/fixtures/` 归档样例中的 IMEI 不再是可读值，`I07` 在样例上由 HIT 变为 MISS；
 `docs/evidence/` 的日期化证据已按脱敏后原始数据重新记录复算数字与 SHA-256。
 
+## 6.1 公开清理与归档样例说明
+
+仓库转公开前执行了 git 历史清理（删除历史 `*.apk`，并将历史中的 vsim IMEI 明文替换为 `***REMOVED***`）。
+`tests/fixtures/` 归档样例中的 IMEI 不再是可读值，`I07` 在样例上由 HIT 变为 MISS；
+`docs/evidence/` 的日期化证据已按脱敏后原始数据重新记录复算数字与 SHA-256。
+
 ## 7. CI 门禁
 
 | job | 内容 |
