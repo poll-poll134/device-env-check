@@ -42,7 +42,7 @@ HARD = {"K01", "K02", "K09", "I05", "I06", "I07", "I10"}
 INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT02", "B01", "K03"}
 
 # 判据集版本：判据语义、阈值、INFO 条件发生任何变化都必须递增
-RULESET_VERSION = "1.1.0"
+RULESET_VERSION = "1.1.1"
 
 CHECKS = []  # (id, cat, name, verdict_fn, detail_fn)
 
@@ -441,8 +441,15 @@ chk("N01", "N", "wlan0 使用容器私网地址",
                 and "wlan0" in kv.get("N_LINK_ADDR", ""),
     lambda kv: kv.get("N_LINK_ADDR", ""))
 
+# 耳机/音频品牌与系列词表（#49：云机模板常预置耳机名；真机零权限读不到该值，误报风险低）
+BT_EARPHONE_RE = (
+    r"WF-|WH-|AirPods|Buds|FreeBuds|耳机|"
+    r"JBL|Sony|Bose|Beats|SOUNDCORE|SoundCore|realme|Enco|QCY|EDIFIER|Edifier|"
+    r"Marshall|Sennheiser|AKG|Skullcandy|JLab|Nothing|Harman|Bang\s*&\s*Olufsen"
+)
+
 chk("N02", "N", "蓝牙名是耳机型号",
-    lambda kv: bool(re.search(r"WF-|AirPods|Buds|FreeBuds|耳机|WH-", kv.get("S_BT_NAME", ""), re.I)),
+    lambda kv: bool(re.search(BT_EARPHONE_RE, kv.get("S_BT_NAME", ""), re.I)),
     lambda kv: kv.get("S_BT_NAME", ""))
 
 chk("N03", "N", "系统包可见 Launcher3（非厂商桌面）",

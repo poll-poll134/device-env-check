@@ -262,8 +262,13 @@ object Scorer {
         // ---- 网络 / 外设 ----
         add("N01", "wlan0 使用容器私网地址", "N", "P2", kv["N_LINK_ADDR"] ?: "") { false }
         add("N02", "蓝牙名是耳机型号", "N", "P2", kv["S_BT_NAME"] ?: "") {
-            Regex("WF-|AirPods|Buds|FreeBuds|耳机|WH-", RegexOption.IGNORE_CASE)
-                .containsMatchIn(kv["S_BT_NAME"] ?: "")
+            // 与 Python 侧 BT_EARPHONE_RE 保持一致（#49）
+            Regex(
+                "WF-|WH-|AirPods|Buds|FreeBuds|耳机|" +
+                    "JBL|Sony|Bose|Beats|SOUNDCORE|SoundCore|realme|Enco|QCY|EDIFIER|Edifier|" +
+                    "Marshall|Sennheiser|AKG|Skullcandy|JLab|Nothing|Harman|Bang\\s*&\\s*Olufsen",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(kv["S_BT_NAME"] ?: "")
         }
         add("N03", "系统包可见 Launcher3（非厂商桌面）", "N", "P2", kv["F_PRIVAPP_LAUNCHER"] ?: "") {
             (kv["F_PRIVAPP_LAUNCHER"] ?: "").lowercase().contains("launcher3")
