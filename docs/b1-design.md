@@ -33,6 +33,22 @@ B1 不新增检测能力，不改变判据语义。它解决的是长期资产�
 兼容：保留 `legacy_verdict`（`HIT/MISS/INFO`），由 `execution_status + finding` 派生，
 仅用于旧报告与旧消费者过渡，不是新模型的唯一语义。
 
+**`chain` 与 `category` 取值**：B1 全部判据属于环境链（`chain="environment"`），
+能力链在 B2 引入。`category` 采用 `environment/<词表>`，词表固定为：
+
+| 词 | 对应现有维度 |
+|---|---|
+| `container` | 容器 / 命名空间（K） |
+| `identity` | 身份 / 属性（I） |
+| `hardware` | 硬件档案（H） |
+| `network` | 网络 / 外设（N） |
+| `system` | 系统 / 软件栈（S） |
+| `behavior` | 行为层（B） |
+| `region` | 区域一致性（R） |
+| `attestation` | 设备证明（A） |
+
+新增词必须同时更新本表与实现（`score.CATEGORY_EN`），否则校验失败。
+
 ### 2.2 记录结构
 
 ```json
