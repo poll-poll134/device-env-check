@@ -149,7 +149,7 @@ def main():
         "",
         "| 项 | 值 |",
         "|---|---|",
-        f"| 验收批次 | {args.batch} |",
+        f"| 验收批次 | {a.batch} |",
         f"| 代码 commit | `{commit}` |",
         f"| 工作树 | {'dirty（不可复现）' if dirty else 'clean'} |",
         f"| 源码 diff 摘要 | `{diff_hash}` |",
