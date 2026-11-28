@@ -76,3 +76,6 @@ B1 能力已进入 Android App，而不仅是 CLI：
 | Redmi K30（云机） | 46 | 34 | 21 | 38.2 | 证据不足 12 |
 
 App 导出与 CLI 复算逐项一致；三份交付包均通过敏感值扫描。
+
+- 授权模式：云机 SM-A5360 已验证（与零权限一致）；**真机 PJA110 NOT_RUN**（该机 adb shell 无
+  `GRANT_RUNTIME_PERMISSIONS`，App 不主动申请权限，需人工在系统设置授权后复测）。
