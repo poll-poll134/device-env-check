@@ -8,6 +8,19 @@
 
 本项目的最终方向不止于真机/云机识别，而是建设面向 Android 设备、容器与云手机研发的**设备环境分析、功能能力验证、兼容性诊断与持续质量评估平台**。长期目标、核心结论链、工程原则与演进路线见 [产品长期方向](docs/product-vision.md)，方向基准 Issue：[ #35 ](https://github.com/poll-poll134/device-env-check/issues/35)。
 
+## 运行视角与权限边界
+
+探针始终以**普通应用**身份运行（`u:r:untrusted_app`），不使用 root、不依赖系统签名、不调用隐藏 API：
+
+- **不主动申请运行时权限**：源码中没有 `requestPermissions` / `checkSelfPermission` 调用
+- **Manifest 声明了电话/定位/相机/蓝牙等权限**，仅用于 `run.sh --granted` 的授权对照轮：
+  由 adb 临时授予、跑完即撤销；默认安装一律未授予
+- 因此默认基线是**零权限**：读不到的数据会记为 `ERR:SecurityException` / `ERR:NO_*`，
+  这些"读不到"本身就是证据（证据可用性语义见 #44）
+
+授权对照轮的作用是区分"读不到"与"不存在"：实测两台云机在授权后**没有任何判据翻转**，
+说明静默判据不是被权限挡住（详见 #48）。
+
 ## 判据
 
 <!-- DIMENSIONS:BEGIN -->
