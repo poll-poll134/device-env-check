@@ -9,7 +9,7 @@
                         --probe probe-zero.txt [--camera camera.txt] \
                         [--discriminate 判别力报告.md]
 
-校验项（共 21 条）:
+校验项（共 20 条）:
     V1   逐项表行数 == 检测项总数
     V2   汇总行可解析（解析失败即报错）
     V2b  命中 + 未命中 == 计分
