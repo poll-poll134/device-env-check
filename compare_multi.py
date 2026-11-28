@@ -72,6 +72,12 @@ for p in base_ps:
         continue
     bases.append((p, d, {x["id"]: x for x in d["rows"]}))
 
+# 成功路径也必须报告被排除的基线，否则用户看不到"为什么基线数变少"
+if rejected:
+    print(f"已排除 {len(rejected)} 个基线（不参与判别力计算）：")
+    for _p, _d, why in rejected:
+        print(f"  - {os.path.basename(_p)}: {why}")
+
 if not bases:
     print("没有与当前规则版本兼容的真机基线，无法计算判别力。")
     print("需要重新采集基线：./run.sh --serial <真机> --set-baseline")

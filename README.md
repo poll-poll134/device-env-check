@@ -220,7 +220,7 @@ hunt.sh             一条命令封装
 package.sh          出交付包
 score.py            判据定义与评分（唯一判定入口 evaluate）
 report_doc.py       红蓝报告生成
-compare_multi.py    判别力报告（校验基线规则指纹）
+compare_multi.py    判别力报告（校验基线规则指纹，拒绝非真机基线）
 matrix.py           横向对照
 trend.py            纵向跟踪
 stability.py        多轮稳定性分析（按设备 × 规则指纹分组，识别逐判据抖动）
