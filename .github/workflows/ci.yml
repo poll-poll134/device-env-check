@@ -44,6 +44,8 @@ jobs:
         run: python3 tests/evidence_check.py
       - name: 公开仓卫士（禁止明文设备标识/坐标）
         run: python3 tests/plaintext_ident_test.py
+      - name: 仓库卫士（禁止提交冲突标记）
+        run: python3 tests/conflict_marker_test.py
       - name: 证据副本脱敏契约
         run: python3 tests/evidence_mask_test.py
       - name: 校验项数量一致性

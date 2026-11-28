@@ -21,11 +21,7 @@
 ```
 gsm.version.ril-impl        = vsim-ril 1.0
 persist.radio.vsim.*        = 75 条
-<<<<<<< HEAD
 persist.radio.vsim.dbg.imei = <REDACTED>
-=======
-persist.radio.vsim.dbg.imei = 3522*********85（截图与文档均已脱敏）
->>>>>>> d4d29e6 (隐私：清理仓库内残留的明文设备标识，新增全仓扫描)
 ```
 
 以及：
