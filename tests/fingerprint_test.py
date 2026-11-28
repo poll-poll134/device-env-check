@@ -67,13 +67,24 @@ def main():
 
     # INFO 集合里的 id 必须是真实判据；历史遗留项需显式允许
     LEGACY_INFO = {"H04_OLD"}  # 删除会改变规则指纹，随下一次版本升级处理（#49/B1）
-    ids = {c[0] for c in score.CHECKS}
-    unknown_info = sorted(score.INFO - ids - LEGACY_INFO)
+    r = subprocess.run(
+        [sys.executable, "-c",
+         "import score;print('|'.join(sorted(score.INFO)));print('|'.join(c[0] for c in score.CHECKS))"],
+        cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        print("  FAIL  读取 INFO/CHECKS 失败")
+        fails += 1
+        info_set, ids = set(), set()
+    else:
+        info_line, ids_line = r.stdout.strip().splitlines()[:2]
+        info_set = set(info_line.split("|")) if info_line else set()
+        ids = set(ids_line.split("|")) if ids_line else set()
+    unknown_info = sorted(info_set - ids - LEGACY_INFO)
     if unknown_info:
         print(f"  FAIL  INFO 含未知判据: {unknown_info}")
         fails += 1
     else:
-        print(f"  PASS  INFO 均为真实判据（遗留占位 {len(score.INFO & LEGACY_INFO)} 项显式允许）")
+        print(f"  PASS  INFO 均为真实判据（遗留占位 {len(info_set & LEGACY_INFO)} 项显式允许）")
 
     print()
     if fails:
