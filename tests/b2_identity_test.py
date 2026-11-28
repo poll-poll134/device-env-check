@@ -138,6 +138,16 @@ check("validate 输出 V21", "V21 " in v.stdout, v.stdout[-200:])
 shutil.rmtree(tmp2, ignore_errors=True)
 
 
+
+# 11) 别名表文档与实现同步
+_r = subprocess.run([sys.executable, "scripts/gen_platform_aliases.py", "--check"],
+                    cwd=ROOT, capture_output=True, text=True)
+check("platform-aliases.json 与实现一致", _r.returncode == 0, (_r.stdout + _r.stderr)[-200:])
+_pa = json.load(open(os.path.join(ROOT, "docs/platform-aliases.json"), encoding="utf-8"))
+check("别名文档含 sm8550/kalama 组",
+      "kalama" in _pa["groups"].get("sm8550", []), str(_pa["groups"].get("sm8550")))
+check("别名文档含 release_sdk 映射", _pa.get("release_sdk", {}).get("14") == 34)
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
