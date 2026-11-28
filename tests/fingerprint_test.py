@@ -70,6 +70,15 @@ def main():
         print(f"[FAIL] {fails} 项不符合预期")
         return 1
     print("[PASS] 规则指纹能捕获语义变化、忽略无关改动")
+# INFO 集合里的 id 必须是真实判据；历史遗留项需显式允许，避免再悄悄堆积死条目
+LEGACY_INFO = {"H04_OLD"}   # 删除它会让规则指纹变化，需随下一次版本升级（#49/B1）处理
+_ids = {c[0] for c in score.CHECKS}
+_unknown_info = sorted(score.INFO - _ids - LEGACY_INFO)
+if _unknown_info:
+    print(f"  FAIL  INFO 含未知判据: {_unknown_info}")
+    sys.exit(1)
+print(f"  PASS  INFO 均为真实判据（遗留占位 {len(score.INFO & LEGACY_INFO)} 项显式允许）")
+
     return 0
 
 
