@@ -42,6 +42,8 @@ jobs:
           python3 deliver.py tests/canary/probe-canary.txt "$TMP/raw.txt" >/dev/null
           python3 deliver.py --check "$TMP/raw.txt"
           python3 deliver.py --check-json "$TMP/s.json"
+      - name: 公开仓卫士（禁止明文设备标识/坐标）
+        run: python3 tests/plaintext_ident_test.py
 
   gate-tests:
     name: Gate 纯逻辑自测（不依赖 Android）

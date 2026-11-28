@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""公开仓卫士：禁止真实设备标识以明文写回仓库（vsim 属性 / 位置数据）"""
+import re
+import subprocess
+import sys
+
+SKIP_PREFIX = ("tests/canary/",)
+SKIP_FILES = {
+    "tests/fixtures_privacy_allowlist.txt",   # 合成 canary 白名单
+    "tests/evidence_mask_test.py",            # 脱敏单测中的合成输入
+    "tests/plaintext_ident_test.py",          # 本文件自身含模式串
+}
+PATS = [
+    re.compile(r"G_persist_radio_vsim_[A-Za-z0-9_.]*=[+0-9]{6,}"),
+    re.compile(r"\[persist\.(?:radio\.vsim|sim)[^\]]*\]\s*:\s*\[[+0-9]{6,}\]"),
+    re.compile(r"L_GPS_LAST=[-+]?\d+\.\d+,[-+]?\d+\.\d+"),
+]
+
+files = subprocess.run(["git", "ls-files", "-z"], capture_output=True).stdout.split(b"\x00")
+bad = []
+for fb in files:
+    if not fb:
+        continue
+    f = fb.decode("utf-8", "replace")
+    if f.startswith(SKIP_PREFIX) or f in SKIP_FILES:
+        continue
+    try:
+        data = open(f, "rb").read()
+    except OSError:
+        continue
+    if b"\x00" in data:
+        continue
+    for i, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
+        if any(p.search(line) for p in PATS):
+            bad.append(f"{f}:{i}")
+
+if bad:
+    print("[FAIL] 发现疑似真实设备标识明文（应写 ***REMOVED*** / <REDACTED_*> 占位）:")
+    for b in bad[:20]:
+        print("   ", b)
+    print(f"[FAIL] 共 {len(bad)} 处")
+    sys.exit(1)
+print(f"[PASS] 未发现明文 vsim 标识/真实坐标（检查 {len([f for f in files if f])} 个跟踪文件）")
