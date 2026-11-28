@@ -79,3 +79,18 @@ if _missing or _extra or len(_rows) != len(_check_ids):
     print(f"[FAIL] phase 1 归类表与判据集不一致：缺 {_missing} 多 {_extra} 行数 {len(_rows)}")
     sys.exit(1)
 print(f"[PASS] phase 1 归类表覆盖全部 {len(_rows)} 条判据")
+
+
+# ---- parity 样本数声明必须等于 tests/fixtures/probe-*.txt 实际数量 ----
+import glob as _glob
+_fixture_n = len(_glob.glob(os.path.join(ROOT, "tests/fixtures/probe-*.txt")))
+_bad_samples = []
+for _doc in ("docs/phase1-design.md", "docs/b0-acceptance.md"):
+    _text = open(os.path.join(ROOT, _doc), encoding="utf-8").read()
+    for _m in _re.finditer(r"(\d+) 个样本", _text):
+        if int(_m.group(1)) != _fixture_n:
+            _bad_samples.append((_doc, _m.group(1)))
+if _bad_samples:
+    print(f"[FAIL] parity 样本数声明与实际 fixtures 数（{_fixture_n}）不符：{_bad_samples}")
+    sys.exit(1)
+print(f"[PASS] parity 样本数声明与 fixtures 数量一致（{_fixture_n} 个）")
