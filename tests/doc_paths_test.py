@@ -10,6 +10,7 @@
 """
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,12 +18,18 @@ TARGETS = [os.path.join(ROOT, "README.md")] + sorted(
     os.path.join(ROOT, "docs", f) for f in os.listdir(os.path.join(ROOT, "docs"))
     if f.endswith(".md"))
 
-# 仓库中所有文件名（用于允许"简写"引用）
+# 仓库中**已跟踪**文件名（用于允许"简写"引用）。
+# 只统计 git 跟踪的文件：否则本地未跟踪的产物会让检查通过、而 CI 干净克隆里却失败。
 basenames = set()
-for dirpath, _dirnames, filenames in os.walk(ROOT):
-    if "/.git" in dirpath or "/out" in dirpath:
-        continue
-    basenames.update(filenames)
+try:
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT,
+                         capture_output=True, text=True, check=True).stdout
+    basenames = {os.path.basename(p) for p in out.split("\0") if p}
+except (OSError, subprocess.CalledProcessError):
+    for dirpath, _dirnames, filenames in os.walk(ROOT):
+        if "/.git" in dirpath or "/out" in dirpath:
+            continue
+        basenames.update(filenames)
 
 # 生成产物或跨 PR 引用（当前分支不存在的文件）
 ALLOW = {
