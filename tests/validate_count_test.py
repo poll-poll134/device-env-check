@@ -61,6 +61,20 @@ try:
     if d:
         check(f"validate.py 数量与实际一致（{actual}）", int(d.group(1)) == actual,
               f"docstring={d.group(1)} 实际={actual}")
+    # 代码注释中的"N 条计分判据"也必须等于实际计分数
+    import re as _re
+    import sys as _sys
+    _sys.path.insert(0, str(ROOT))
+    import score as _score
+    _kv = _score.parse(os.path.join(ROOT, fix))
+    _rows = _score.evaluate(_kv)
+    _scored = sum(1 for r in _rows if r[3] in ("HIT", "MISS"))
+    _kt = open(os.path.join(ROOT, "apk/src/com/dsh/probe/Scorer.kt"), encoding="utf-8").read()
+    _m = _re.search(r"等价的 (\d+) 条计分判据", _kt)
+    check("Scorer.kt 声明了计分判据数", bool(_m))
+    if _m:
+        check(f"Scorer.kt 计分判据数与实际一致（{_scored}）", int(_m.group(1)) == _scored,
+              f"注释={_m.group(1)} 实际={_scored}")
 finally:
     import shutil
     shutil.rmtree(TMP, ignore_errors=True)
