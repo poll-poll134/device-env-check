@@ -424,7 +424,7 @@ else:
 |---|---|---|
 | `ATT01`（KeyStore 证明） | 云机 `ATT_RESULT=TIMEOUT` 却记 `MISS`、计入分母 | `UNKNOWN + timeout`，不计分母；真机 `chain=4` 仍 `COMPLETED/MISS` |
 | `K04`–`K07`（可读性） | 云机 `EACCES/ENOENT` 记 `MISS` | 保持 `COMPLETED/MISS`，另记 `collection_status`（`judges_availability=true`） |
-| `H01`（SoC 拓扑） | SoC/拓扑缺失时动态 `INFO` | `UNKNOWN + insufficient_evidence`，`legacy_verdict=INFO` |
+| `H01`（SoC 拓扑） | SoC/拓扑缺失时动态 `INFO` | `UNKNOWN + soc_missing/topology_missing`，`legacy_verdict=INFO` |
 | `N_IFACES`（网络接口） | 平台返回 null → 旧版裸 NPE；现为 `ERR:NO_IFACES`（#52） | 作为来源状态 `ERROR` 传播，不再进判据结论 |
 
 ### 14.4 探针侧前置条件
@@ -510,6 +510,7 @@ N02 的规则变更（#49）是独立语义变更，走版本与基线流程；B
 |---|---|---|
 | `ATT01` | `TIMEOUT_OURS` 时判 `MISS` | **值依赖**：判定为 `MISS` 时再看 `ATT_RESULT`，见下方伪代码 |
 | `H01` | SoC/拓扑缺失时动态 `INFO` | **动态**：`h01()` 返回 `INFO` → `UNKNOWN`，原因区分 `soc_missing` / `topology_missing` |
+| `CAM01` | 相机数据不可用（`ERR`/no-frame/timeout）时 `INFO` | **动态**：`UNKNOWN + insufficient_evidence` |
 | `K08` | `INFO(insufficient_evidence)` | **保持 INFO**：`judges_availability=false`（见下） |
 
 ```text
@@ -522,6 +523,10 @@ elif ATT_RESULT.startswith("ERR:"):
     UNKNOWN / result_reason="platform_error"     # 平台明确抛错
 else:
     COMPLETED / finding=MISS                     # 确实拿到证明但非硬件级
+
+# CAM01（相机数据不可用 = 证据缺失，按 #44 记 UNKNOWN）
+if CAM_FRAMES 为 ERR/no-frame/no-camera/timeout/failed:
+    UNKNOWN / result_reason="insufficient_evidence"
 
 # H01
 if h01(kv) == INFO:

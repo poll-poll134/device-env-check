@@ -44,6 +44,75 @@ INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT
 # 判据集版本：判据语义、阈值、INFO 条件发生任何变化都必须递增
 RULESET_VERSION = "1.1.0"
 
+# ---------------- B1 结果模型元数据 ----------------
+# 来源声明：与 docs/b1-design.md §14.7 双向一致（tests/b1_model_test.py 校验）
+REQUIRES = {
+    "ATT01": ['api.keystore'],
+    "ATT02": ['api.keystore'],
+    "B01": ['api.sensor'],
+    "CAM01": ['api.camera2'],
+    "H01": ['api.build', 'proc.cpuinfo', 'prop'],
+    "H02": ['api.display'],
+    "H03": ['api.camera2'],
+    "H04": ['api.sensor'],
+    "H05": ['api.pkgmanager', 'api.vibrator'],
+    "H06": ['api.pkgmanager'],
+    "H07": ['api.build', 'api.gles', 'prop'],
+    "H09": ['api.sensor'],
+    "I01": ['api.build'],
+    "I02": ['api.build'],
+    "I03": ['prop'],
+    "I04": ['prop'],
+    "I05": ['prop'],
+    "I06": ['prop'],
+    "I07": ['prop'],
+    "I08": ['api.build', 'prop'],
+    "I09": ['api.build', 'prop'],
+    "I10": ['prop'],
+    "I11": ['proc.cpuinfo', 'prop'],
+    "K01": ['proc.mounts'],
+    "K02": ['proc.cgroup'],
+    "K03": ['api.clock'],
+    "K04": ['proc.devicetree'],
+    "K05": ['proc.version'],
+    "K06": ['fs.dev'],
+    "K07": ['proc.input'],
+    "K08": ['sys.thermal'],
+    "K09": ['native.uname'],
+    "N01": ['net.iface'],
+    "N02": ['api.settings'],
+    "N03": ['api.pkgmanager'],
+    "R01": ['api.drm'],
+    "RG01": ['api.telephony'],
+    "RG02": ['api.telephony'],
+    "S01": ['fs.system'],
+    "S02": ['fs.system'],
+    "S03": ['api.pkgmanager'],
+    "S04": ['api.pkgmanager'],
+    "SI01": ['api.build'],
+    "SI02": ['net.loopback'],
+    "SI03": ['api.pkgmanager'],
+    "SI04": ['prop'],
+}
+
+# 判定对象就是"来源是否可用"的判据：读取失败即观测结果（§14.1）
+JUDGES_AVAILABILITY = {"K04", "K05", "K06", "K07"}
+
+# 运行时 INFO 原因码：与 docs/check-mapping.json 的 info_reason 一致（测试校验）
+INFO_REASON = {
+    "K03": "legacy_downgraded",
+    "K08": "insufficient_evidence",
+    "I08": "superseded",
+    "I09": "non_discriminative",
+    "H02": "non_discriminative",
+    "R01": "deferred",
+    "B01": "insufficient_evidence",
+    "RG02": "non_discriminative",
+    "ATT02": "insufficient_evidence",
+    "N01": "non_discriminative",
+    "S04": "non_discriminative",
+}
+
 CHECKS = []  # (id, cat, name, verdict_fn, detail_fn)
 
 
@@ -510,6 +579,71 @@ def load_result(path):
     return d
 
 
+def legacy_verdict(test):
+    """B1 结果 → 旧判定（rows[] 删除前的唯一过渡映射）。"""
+    if test.get("execution_status") != "COMPLETED":
+        return "INFO"
+    return test.get("finding") or "INFO"
+
+
+def _att01_result(kv, verdict):
+    """ATT01 值依赖规则（§14.8）：MISS 时再看 ATT_RESULT 决定 UNKNOWN。"""
+    if verdict != "MISS":
+        return None
+    r = kv.get("ATT_RESULT", "")
+    if r.startswith("TIMEOUT"):
+        return "UNKNOWN", None, "timeout"
+    if r.startswith("ERR:"):
+        return "UNKNOWN", None, "platform_error"
+    return None
+
+
+def _h01_result(kv, verdict):
+    """H01 动态规则（§14.8）：SoC/拓扑缺失导致的 INFO → UNKNOWN。"""
+    if verdict != "INFO":
+        return None
+    reason = "soc_missing" if not soc_string(kv) else "topology_missing"
+    return "UNKNOWN", None, reason
+
+
+def test_rows(kv, rows=None):
+    """生成 B1 `tests[]`：与 rows[] 由同一次 evaluate() 产出（设计 §6 第 2 条）。"""
+    if rows is None:
+        rows = evaluate(kv)
+    out = []
+    for cid, cat, name, verdict, detail in rows:
+        status, finding, reason = "COMPLETED", verdict, None
+        rule_reason = None
+        if verdict == "INFO" and cid not in INFO:
+            status, finding, rule_reason = "COMPLETED", "INFO", None
+        if cid == "ATT01":
+            special = _att01_result(kv, verdict)
+            if special:
+                status, finding, reason = special
+        elif cid == "H01":
+            special = _h01_result(kv, verdict)
+            if special:
+                status, finding, reason = special
+        elif verdict == "INFO":
+            rule_reason = INFO_REASON.get(cid)
+            if rule_reason is None:  # 理论上不会发生：所有 INFO 判据都应有原因码
+                status, finding, reason = "UNKNOWN", None, "no_info_reason"
+        out.append(dict(
+            test_id=cid,
+            cat=cat,
+            name=name,
+            execution_status=status,
+            finding=finding,
+            sources=list(REQUIRES.get(cid, [])),
+            judges_availability=cid in JUDGES_AVAILABILITY,
+            rule_info_reason=rule_reason,
+            result_reason=reason,
+            legacy_verdict=legacy_verdict(dict(execution_status=status, finding=finding)),
+            detail=detail,
+        ))
+    return out
+
+
 def parse(path):
     kv = {}
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -605,6 +739,7 @@ def main():
                            heur_hit=e_hit, heur_total=len(e_rows),
                            hit=hits, total=total,
                            rows=[dict(id=r[0], cat=r[1], name=r[2], verdict=r[3], detail=r[4]) for r in rows],
+                           tests=test_rows(kv, rows),
                            ruleset=dict(version=RULESET_VERSION, fingerprint=ruleset_fingerprint(),
                                         checks=len(CHECKS)),
                            probe=dict(version=kv.get("PROBE_VERSION", "unknown")),
