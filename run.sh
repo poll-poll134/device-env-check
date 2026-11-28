@@ -75,7 +75,20 @@ if [ "$NO_INSTALL" -eq 1 ]; then
   "$ADB" -s "$SERIAL" shell pm list packages 2>/dev/null | grep -q com.dsh.probe || die "设备上没装探针"
 else
   say "安装探针（不加 -g，保证零权限基线）"
-  "$ADB" -s "$SERIAL" install -r "$APK" 2>&1 | grep -E "Success|Failure|error" || die "安装失败"
+  INSTALL_LOG="$("$ADB" -s "$SERIAL" install -r "$APK" 2>&1)"
+  printf '%s\n' "$INSTALL_LOG" | grep -E "Success|Failure|error" || true
+  case "$INSTALL_LOG" in
+    *INSTALL_FAILED_UPDATE_INCOMPATIBLE*)
+      echo "[FAIL] 设备上已有不同签名的同包名应用，无法覆盖安装" >&2
+      echo "       先卸载再重试：$ADB -s $SERIAL uninstall com.dsh.probe" >&2
+      exit 2 ;;
+    *INSTALL_FAILED_VERSION_DOWNGRADE*)
+      echo "[FAIL] 设备上的版本更高，无法降级安装" >&2
+      echo "       先卸载再重试：$ADB -s $SERIAL uninstall com.dsh.probe" >&2
+      exit 2 ;;
+    *Success*) ;;
+    *) die "安装失败" ;;
+  esac
 fi
 
 # ---------- 4. 跑一轮 ----------
