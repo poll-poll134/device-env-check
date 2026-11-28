@@ -482,7 +482,7 @@ N02 的规则变更（#49）是独立语义变更，走版本与基线流程；B
 | `K05` | `proc.version` | true |
 | `K06` | `fs.dev` | true |
 | `K07` | `proc.input` | true |
-| `K08` | `sys.thermal` | true |
+| `K08` | `sys.thermal` | false |
 | `K09` | `native.uname` | false |
 | `N01` | `net.iface` | false |
 | `N02` | `api.settings` | false |
@@ -500,3 +500,39 @@ N02 的规则变更（#49）是独立语义变更，走版本与基线流程；B
 | `SI04` | `prop` | false |
 
 > 说明：`native` 表示尚未细分到具体 native 采集入口的占位来源；实现时应拆到具体 `source_id`。
+
+### 14.8 逐值规则（实现前裁决稿）
+
+用三份真实样本（A53 云机 / Redmi 云机 / unknown-soc）套用 §12 映射表后发现：
+**多数判据可由 verdict 直接映射，但 3 类判据必须看"值"或"运行时状态"，不能只看 verdict。**
+
+| 判据 | 现状 | B1 规则 |
+|---|---|---|
+| `ATT01` | `TIMEOUT_OURS` 时判 `MISS` | **值依赖**：判定为 `MISS` 时再看 `ATT_RESULT`，见下方伪代码 |
+| `H01` | SoC/拓扑缺失时动态 `INFO` | **动态**：`h01()` 返回 `INFO` → `UNKNOWN`，原因区分 `soc_missing` / `topology_missing` |
+| `K08` | `INFO(insufficient_evidence)` | **保持 INFO**：`judges_availability=false`（见下） |
+
+```text
+# ATT01（其余 44 条用 §12 统一映射）
+if verdict != MISS:
+    COMPLETED / finding=verdict
+elif ATT_RESULT.startswith("TIMEOUT"):
+    UNKNOWN / result_reason="timeout"            # 我方预算到期，平台未响应
+elif ATT_RESULT.startswith("ERR:"):
+    UNKNOWN / result_reason="platform_error"     # 平台明确抛错
+else:
+    COMPLETED / finding=MISS                     # 确实拿到证明但非硬件级
+
+# H01
+if h01(kv) == INFO:
+    if not soc_string:   UNKNOWN / result_reason="soc_missing"
+    elif not cpu_parts:  UNKNOWN / result_reason="topology_missing"
+           # B1 先统一 insufficient_evidence，B4 再细分
+```
+
+**K08 例外说明**：`/sys/class/thermal` 在部分真实设备上可能合法不可读，若按"可用性判据"
+（`judges_availability=true`）处理，会在真机上产生误报风险；因此 B1 保持现状 `INFO`，
+`judges_availability=false`。若未来要改为可用性语义，属于判定变更，需递增规则版本并重采基线。
+
+**NOT_APPLICABLE**：B1 不产出该状态（当前 46 条判据没有自然来源），保留为 B4 的扩展位。
+
