@@ -531,7 +531,10 @@ public class MainActivity extends Activity {
             TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
             return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : tm.getSubscriberId();
         });
-        safe("PH_LINE_NUMBER", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getLine1Number());
+        safe("PH_LINE_NUMBER", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : tm.getLine1Number();
+        });
 
         // ---------------- 13. GPU ----------------
         safe("G_RENDERER", () -> {
@@ -706,8 +709,14 @@ public class MainActivity extends Activity {
 
         kv("_PHASE", "region");
         // ---------------- 16c. 区域一致性 ----------------
-        safe("RG_SIM_COUNTRY", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getSimCountryIso());
-        safe("RG_NET_COUNTRY", () -> ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getNetworkCountryIso());
+        safe("RG_SIM_COUNTRY", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : tm.getSimCountryIso();
+        });
+        safe("RG_NET_COUNTRY", () -> {
+            TelephonyManager tm = sys(Context.TELEPHONY_SERVICE);
+            return tm == null ? "ERR:NO_TELEPHONY_SERVICE" : tm.getNetworkCountryIso();
+        });
         safe("RG_LOCALE", () -> java.util.Locale.getDefault().toString());
         safe("RG_LOCALE_COUNTRY", () -> java.util.Locale.getDefault().getCountry());
         safe("RG_TZ", () -> java.util.TimeZone.getDefault().getID());
