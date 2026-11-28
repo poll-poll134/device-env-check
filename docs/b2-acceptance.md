@@ -58,7 +58,7 @@ B2 身份一致性已进入 Android App：
 | 设备 | 一致 | 冲突 | 证据不足 | 冲突事实 |
 |---|---|---|---|---|
 | OnePlus PJA110（真机） | 11 | 0 | 5 | —（无身份冲突误报） |
-| SM-A5360（云机） | 12 | 0 | 4 | — |
-| Redmi K30（云机） | 11 | 2 | 3 | `android_release`、`display_resolution` |
+| SM-A5360（云机，零权限） | 12 | 0 | 4 | — |
+| Redmi K30（云机，零权限） | 11 | 2 | 3 | `android_release`、`display_resolution` |
 
 App 与 CLI 的 16 类事实结论逐项一致（parity 对拍覆盖 7 个 fixture）。

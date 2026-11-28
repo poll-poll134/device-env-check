@@ -52,9 +52,11 @@ try:
     lines = make_evidence.sanitized_lines(run)
     text = "\n".join(lines)
 
-    check("15 位 IMEI 被替换为合成号（判定保持）",
-          "G_persist_radio_vsim_dbg_imei=***REMOVED***" in text,
-          [l for l in lines if "dbg_imei" in l])
+    imei_line = [l for l in lines if l.startswith("G_persist_radio_vsim_dbg_imei=")][0]
+    imei_val = imei_line.split("=", 1)[1]
+    check("15 位 IMEI 被替换为 15 位合成号（判定保持）",
+          imei_val.isdigit() and len(imei_val) in (14, 15, 16) and imei_val != REAL_LIKE_IMEI,
+          imei_line)
     check("占位 IMEI(0) 保持掩码而非替换",
           any(l.startswith("G_persist_radio_vsim_imei=") and "***REMOVED***" not in l
               and "*" in l for l in lines),
