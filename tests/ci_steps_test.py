@@ -78,6 +78,61 @@ for i, line in enumerate(lines):
         fails += 1
         break
 
+# ---------------- 步骤归属校验 ----------------
+# 合并多个分支时，并集脚本可能把步骤插到错误的 job（曾把 CLI 测试插进 gate-tests、
+# N_IFACES 插进 kotlin-parity）。这里按"每个 job 允许出现的工具"做语义校验。
+def _job_blocks(text):
+    jobs, cur = {}, None
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        m = re.match(r"^  ([a-z][a-z0-9-]*):$", line)
+        if m:
+            cur = m.group(1)
+            jobs[cur] = []
+            i += 1
+            continue
+        if cur:
+            rm = re.match(r"^\s+run: (.*)", line)
+            if rm:
+                v = rm.group(1).strip()
+                if v in ("|", ">", "|-", ">-"):
+                    i += 1
+                    block = []
+                    while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > 8):
+                        block.append(lines[i].strip())
+                        i += 1
+                    jobs[cur].append("\n".join(block))
+                    continue
+                jobs[cur].append(v)
+        i += 1
+    return jobs
+
+
+jobs = _job_blocks(text)
+RULES = {
+    # job: (禁止出现的片段, 说明)
+    "python-checks": (("kotlinc", "javac", "java -jar"), "纯 Python 检查，不应编译 Kotlin/Java"),
+    "gate-tests": (("python3 tests/",), "Gate/探针采集测试，不应跑 Python 测试"),
+    "kotlin-parity": (("python3 tests/", "javac "), "双实现/变异/脱敏，不应跑 Python 测试或 javac"),
+}
+for job, (forbidden, why) in RULES.items():
+    if job not in jobs:
+        print(f"  [FAIL] ci.yml 缺少 job: {job}")
+        fails += 1
+        continue
+    bad = []
+    for body in jobs[job]:
+        for frag in forbidden:
+            if frag in body:
+                bad.append(frag)
+    if bad:
+        print(f"  [FAIL] {job} 含不属于该 job 的命令 {sorted(set(bad))}：{why}")
+        fails += 1
+    else:
+        print(f"  PASS  {job} 步骤归属正确")
+
 if fails:
     print(f"[FAIL] {fails} 处 CI 引用/结构问题（检查 {checked} 个路径）")
     sys.exit(1)
