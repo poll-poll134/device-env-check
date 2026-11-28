@@ -49,6 +49,8 @@ ALLOW = {
     "app-dev.apk",                # 同上（dev 变体）
     "apk/out/app-release.apk",    # 同上（带目录写法）
     "apk/out/app-dev.apk",        # 同上
+    "docs/platform-aliases.json",  # B2 设计中的未来产物（平台别名表）
+    "platform-aliases.json",       # 同上（简写）
     "01-report.md",               # App 导出交付包内文件（设备端生成）
     "02-raw-data.txt",            # 同上
     "03-summary.txt",             # 同上
