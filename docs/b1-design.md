@@ -432,6 +432,7 @@ else:
 ```
 
 来源状态到 `result_reason` 的映射：`DENIED→permission_denied`、`MISSING→source_missing`、
+（可细化为更具体的原因，如 `H01` 的 `soc_missing`/`topology_missing`；细化时必须同步本词表）、
 `TIMEOUT→timeout`、`ERROR→parse_error`、`EMPTY/TRUNCATED→insufficient_evidence`。
 
 ### 14.3 三个真实案例的预期结果
@@ -526,7 +527,7 @@ N02 的规则变更（#49）是独立语义变更，走版本与基线流程；B
 |---|---|---|
 | `ATT01` | `TIMEOUT_OURS` 时判 `MISS` | **值依赖**：判定为 `MISS` 时再看 `ATT_RESULT`，见下方伪代码 |
 | `H01` | SoC/拓扑缺失时动态 `INFO` | **动态**：`h01()` 返回 `INFO` → `UNKNOWN`，原因区分 `soc_missing` / `topology_missing` |
-| `CAM01` | 相机数据不可用（`ERR`/no-frame/timeout）时 `INFO` | **动态**：`UNKNOWN + insufficient_evidence` |
+| `CAM01` | 相机数据不可用（`ERR`/no-frame/timeout）时 `INFO` | **动态**：权限拒绝→`UNKNOWN + permission_denied`；其它不可用→`UNKNOWN + insufficient_evidence` |
 | `K08` | `INFO(insufficient_evidence)` | **保持 INFO**：`judges_availability=false`（见下） |
 
 ```text
