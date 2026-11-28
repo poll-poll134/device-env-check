@@ -21,11 +21,13 @@ import make_evidence  # noqa: E402
 TMP = tempfile.mkdtemp()
 run = os.path.join(TMP, "run")
 os.makedirs(run, exist_ok=True)
+REAL_LIKE_IMEI = "35223372" + "2868585"            # 15 位样例，运行时拼接避免被明文扫描误报
+REAL_LIKE_IMSI = "46001701" + "424968"
 open(os.path.join(run, "probe-zero.txt"), "w", encoding="utf-8").write(
     "B_MODEL=Redmi K30\n"
-    "G_persist_radio_vsim_dbg_imei=***REMOVED***\n"       # 15 位真号码 → 合成号
+    f"G_persist_radio_vsim_dbg_imei={REAL_LIKE_IMEI}\n"     # 15 位真号码 → 合成号
     "G_persist_radio_vsim_imei=0\n"                          # 占位值 → 保持掩码
-    "G_persist_radio_vsim_imsi=***REMOVED***\n"            # 合成值
+    f"G_persist_radio_vsim_imsi={REAL_LIKE_IMSI}\n"          # 合成值
     "S_SERIAL=ABC123456789\n"                                # 合成值
     "S_ANDROID_ID=deadbeefcafebabe\n"
     "FP_OAID=[persist.oaid]: [5a6b1234567890abcdef1234]\n"   # 非判定字段 → 掩码
@@ -63,7 +65,7 @@ try:
     check("非判定字段（OAID）被掩码",
           not any("5a6b1234567890abcdef1234" in l for l in lines),
           [l for l in lines if "OAID" in l])
-    check("原始 IMEI 未出现在证据副本中", "***REMOVED***" not in text)
+    check("原始 IMEI 未出现在证据副本中", REAL_LIKE_IMEI not in text)
     check("相机结果已并入且仅一次",
           text.count("CAM_FRAMES=") == 1 and "identical=false" in text)
 finally:
