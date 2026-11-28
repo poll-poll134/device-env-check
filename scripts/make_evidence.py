@@ -25,6 +25,56 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 证据副本要求"可复算"：影响判定的敏感字段用合成合法值替代，其余掩码。
+# 掩码会破坏 I07 的 14~16 位数字判定，导致记录值无法复算（#41）。
+SYNTH = {
+    "G_persist_radio_vsim_dbg_imei": "***REMOVED***",
+    "G_persist_radio_vsim_imei": "***REMOVED***",
+    "G_persist_radio_vsim_imsi": "310150123456789",
+    "G_persist_radio_vsim_iccid": "***REMOVED***",
+    "G_persist_radio_vsim_msisdn": "***REMOVED***",
+    "S_ANDROID_ID": "0123456789abcdef",
+    "S_SERIAL": "SYNTH0000001",
+    "S_BT_ADDRESS": "02:00:00:00:00:01",
+    "N_MAC": "02:00:00:00:00:02",
+}
+IMEI_KEYS = {"G_persist_radio_vsim_dbg_imei", "G_persist_radio_vsim_imei"}
+
+
+def sanitized_lines(run):
+    """生成证据副本行：判定相关字段用合成值保持可复算，其余掩码。
+
+    注意 IMEI 特例：只有当原值是 14~16 位数字时才替换为合成号，
+    否则（0/unknown/ERR）必须保持掩码——否则 MISS 会被变成 HIT。
+    """
+    import mask
+
+    src = os.path.join(run, "probe-zero.txt")
+    out_lines = []
+    for line in open(src, encoding="utf-8", errors="replace").read().splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            k = k.strip()
+            if k in SYNTH:
+                if k in IMEI_KEYS:
+                    if re.fullmatch(r"\d{14,16}", v.strip()):
+                        line = f"{k}={SYNTH[k]}"
+                    else:
+                        line = mask.mask_line(line)
+                elif v.strip() not in ("", "ABSENT") and not v.strip().startswith("ERR"):
+                    line = f"{k}={SYNTH[k]}"
+            else:
+                line = mask.mask_line(line)
+        out_lines.append(line)
+    # 相机结果在独立文件里，必须并入才能复算 CAM01
+    cam = os.path.join(run, "camera.txt")
+    if os.path.exists(cam):
+        for line in open(cam, encoding="utf-8", errors="replace"):
+            if line.startswith("CAM_FRAMES="):
+                out_lines.append(line.strip())
+    return out_lines
+
 sys.path.insert(0, ROOT)
 
 
@@ -90,49 +140,7 @@ def main():
     os.makedirs(data_dir, exist_ok=True)
     data_name = f"{a.slug}-probe.txt"
     data_path = os.path.join(data_dir, data_name)
-    # 证据副本要求"可复算"：影响判定的敏感字段用合成合法值替代，其余掩码。
-    # 掩码会破坏 I07 的 14~16 位数字判定，导致记录值无法复算。
-    import mask
-    import re as _re
-    SYNTH = {
-        "G_persist_radio_vsim_dbg_imei": "***REMOVED***",
-        "G_persist_radio_vsim_imei": "***REMOVED***",
-        "G_persist_radio_vsim_imsi": "310150123456789",
-        "G_persist_radio_vsim_iccid": "***REMOVED***",
-        "G_persist_radio_vsim_msisdn": "***REMOVED***",
-        "S_ANDROID_ID": "0123456789abcdef",
-        "S_SERIAL": "SYNTH0000001",
-        "S_BT_ADDRESS": "02:00:00:00:00:01",
-        "N_MAC": "02:00:00:00:00:02",
-    }
-    src = os.path.join(run, "probe-zero.txt")
-    out_lines = []
-    for line in open(src, encoding="utf-8", errors="replace").read().splitlines():
-        if "=" in line:
-            k, v = line.split("=", 1)
-            k = k.strip()
-            # I07 用 14~16 位数字判断 IMEI 是否可读：对这几个键必须"判定保持"——
-            # 原值是合法数字才换成合成号；占位值（0/unknown 等）保持掩码，
-            # 否则 MISS 会被变成 HIT，证据数字就无法由原始数据复算。
-            # 其余字段不参与判定，按原规则替换即可。
-            IMEI_KEYS = {"G_persist_radio_vsim_dbg_imei", "G_persist_radio_vsim_imei"}
-            if k in SYNTH:
-                if k in IMEI_KEYS:
-                    if _re.fullmatch(r"\d{14,16}", v.strip()):
-                        line = f"{k}={SYNTH[k]}"
-                    else:
-                        line = mask.mask_line(line)
-                elif v.strip() not in ("", "ABSENT") and not v.strip().startswith("ERR"):
-                    line = f"{k}={SYNTH[k]}"
-            else:
-                line = mask.mask_line(line)
-        out_lines.append(line)
-    # 相机结果在独立文件里，必须并入才能复算 CAM01
-    cam = os.path.join(run, "camera.txt")
-    if os.path.exists(cam):
-        for line in open(cam, encoding="utf-8", errors="replace"):
-            if line.startswith("CAM_FRAMES="):
-                out_lines.append(line.strip())
+    out_lines = sanitized_lines(run)
     os.makedirs(data_dir, exist_ok=True)
     open(data_path, "w", encoding="utf-8").write("\n".join(out_lines) + "\n")
     data_sha = sha256_file(data_path)
