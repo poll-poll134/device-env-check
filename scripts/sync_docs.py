@@ -43,7 +43,7 @@ DISPOSITION = {
     "I05": ("环境/身份", "keep", None, None, "vsim 属性泄漏"),
     "I06": ("环境/身份", "keep", None, None, "RIL 名自带 vsim"),
     "I07": ("环境/身份", "keep", None, None, "vsim IMEI 可读"),
-    "I08": ("环境/身份", "merge", None, "H01", "SoC 一致性并入 H01 来源矩阵"),
+    "I08": ("环境/身份", "merge", "superseded", "H01", "SoC 一致性并入 H01 来源矩阵"),
     "I09": ("证据/低置信", "downgrade", "non_discriminative", None, "新机型同值"),
     "I10": ("环境/身份", "keep", None, None, "fake_sensor 属性"),
     "I11": ("环境/显示", "transform", None, "显示一致性矩阵", "单点比较改为多来源矩阵"),
@@ -61,7 +61,7 @@ DISPOSITION = {
     "RG02": ("证据/低置信", "downgrade", "non_discriminative", None, "中英混用常见"),
     "ATT01": ("环境/证明", "keep", None, None, "证明链存在性"),
     "ATT02": ("证据/低置信", "downgrade", "insufficient_evidence", None, "编码无法可靠解析"),
-    "R01": ("能力/DRM", "transform", None, "能力验证阶段（延期）", "Widevine 需实际播放验证"),
+    "R01": ("能力/DRM", "transform", "deferred", "能力验证阶段（延期）", "Widevine 需实际播放验证"),
     "SI01": ("环境/完整性", "keep", None, None, "test-keys 构建"),
     "SI02": ("环境/完整性", "keep", None, None, "Frida 端口"),
     "SI03": ("环境/完整性", "keep", None, None, "hook / 多开包"),
@@ -76,7 +76,8 @@ DISPOSITION = {
 }
 
 DISPOSITIONS = ("keep", "downgrade", "merge", "transform", "remove")
-INFO_REASONS = ("non_discriminative", "insufficient_evidence", "legacy_downgraded", "permission_denied")
+INFO_REASONS = ("non_discriminative", "insufficient_evidence", "legacy_downgraded",
+                "permission_denied", "superseded", "deferred")
 
 DIM_EXAMPLES = {
     "K": "lxcfs 挂载、cgroup 暴露 systemd、`uname()` 泄露宿主内核",
@@ -128,6 +129,13 @@ def validate(checks):
             errors.append(f"{c['id']} 原因码非法: {c['info_reason']}")
         if c["disposition"] in ("merge", "transform") and not c["target"]:
             errors.append(f"{c['id']} 缺少目标")
+    # 运行时会产出 INFO 的判据必须有原因码（#42）
+    by_id = {c["id"]: c for c in checks}
+    for cid in getattr(score, "INFO", set()):
+        if cid not in by_id:
+            continue
+        if not by_id[cid]["info_reason"]:
+            errors.append(f"{cid} 运行时会产出 INFO，但缺少 info_reason")
     return errors
 
 
@@ -143,7 +151,8 @@ def stats_block(checks):
 def mapping_table(checks):
     rows = ["| ID | 原类别 | 检测点 | Phase 1 归类 | 处置 | 原因 / 目标 |", "|---|---|---|---|---|---|"]
     for c in checks:
-        extra = c["info_reason"] or c["target"] or "—"
+        # 原因码与目标可能同时存在（如 merge 到 H01 且原因为 superseded），都要展示
+        extra = " → ".join(x for x in (c["info_reason"], c["target"]) if x) or "—"
         rows.append("| `%s` | %s | %s | %s | %s | %s |" % (
             c["id"], score.CATS.get(c["category"], c["category"]), c["name"],
             c["dimension"], c["disposition"], extra))
