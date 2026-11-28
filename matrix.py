@@ -9,8 +9,9 @@
 判据 ID 集合相同不代表语义相同；无指纹的历史运行不参与。
 """
 import glob
-import json
 import sys
+
+from score import load_result
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 out = None
@@ -22,13 +23,18 @@ for a in args:
     files.extend(glob.glob(a) if any(c in a for c in "*?[") else [a])
 
 runs = []
+skipped = []
 for f in files:
     try:
-        d = json.load(open(f, encoding="utf-8"))
+        d = load_result(f)
         d["_file"] = f
         runs.append(d)
-    except Exception:
-        pass
+    except ValueError as e:
+        skipped.append(str(e))
+if skipped:
+    print(f"跳过 {len(skipped)} 个无法解析/结构不符的输入（不参与对照）：")
+    for why in skipped[:5]:
+        print(f"  - {why}")
 
 # 规则版本过滤：以最新一次运行所属指纹为准，其余版本不参与横向比较
 for d in runs:
