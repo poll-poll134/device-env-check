@@ -8,7 +8,7 @@ redblue.py —— 云机/容器「红蓝对抗」自检器
 
 用法:
     python3 redblue.py                       # 默认连 192.0.2.1:11656
-    python3 redblue.py --serial 1.2.3.4:5555
+    python3 redblue.py --serial 192.0.2.1:5555
     python3 redblue.py --out ./rb-20261127
 
 方法学警告（2026-11-27 修订）:
@@ -50,7 +50,7 @@ if not sys.stdout.isatty():
 
 class Dev:
     def __init__(self, serial):
-        self.serial = serial
+        self.serial = <REDACTED>
         self.cache = {}
 
     def sh(self, cmd, timeout=25):
@@ -649,7 +649,7 @@ def run(serial, outdir):
     # ---- 落盘 ----
     os.makedirs(outdir, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    js = dict(serial=serial, at=stamp, score=round(score, 1),
+    js = dict(serial=<REDACTED>, at=stamp, score=round(score, 1),
               total=n_all, hits=h_all,
               scopes={s: dict(hit=h, total=n, score=round(sc, 1)) for s, (h, n, sc) in scope_rows},
               results=[{k: v for k, v in r.items() if k != "hit"} | {"hit": r["hit"]} for r in results])
