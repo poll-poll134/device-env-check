@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""CLI 输入错误路径与 deliver --check 目录支持
+
+覆盖实际踩过的两类问题：
+1. 把目录/不存在的路径传给脚本时，抛出 traceback 而不是可读错误
+2. `deliver.py --check` 不支持目录（交付包整体校验场景），且曾把二进制文件当文本扫
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TMP = tempfile.mkdtemp()
+fails = 0
+
+
+def check(name, cond, detail=""):
+    global fails
+    if cond:
+        print(f"  PASS  {name}")
+    else:
+        print(f"  FAIL  {name}  {detail}")
+        fails += 1
+
+
+def run(args):
+    return subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True, text=True)
+
+
+try:
+    # 1) score.py 传目录：可读错误、无 traceback、退出码 2
+    r = run(["score.py", TMP, "--json", os.path.join(TMP, "x.json")])
+    check("score.py 目录输入 → rc=2", r.returncode == 2, f"rc={r.returncode}")
+    check("score.py 目录输入 → 可读提示", "不是文件" in (r.stdout + r.stderr), r.stdout[:120])
+    check("score.py 目录输入 → 无 Traceback", "Traceback" not in r.stderr, r.stderr[-200:])
+
+    # 2) report_doc.py 传目录：rc=2、无 traceback
+    r = run(["report_doc.py", TMP, os.path.join(TMP, "x.json"), os.path.join(TMP, "y.md")])
+    check("report_doc 目录输入 → rc=2", r.returncode == 2, f"rc={r.returncode}")
+    check("report_doc 目录输入 → 无 Traceback", "Traceback" not in r.stderr, r.stderr[-200:])
+
+    # 3) deliver.py --check：干净目录通过
+    clean = os.path.join(TMP, "clean")
+    os.makedirs(clean, exist_ok=True)
+    open(os.path.join(clean, "a.txt"), "w").write("G_persist_radio_vsim_dbg_imei=3522*********85\n")
+    r = run(["deliver.py", "--check", clean])
+    check("deliver --check 干净目录 → rc=0", r.returncode == 0, r.stdout[-200:])
+
+    # 4) deliver.py --check：明文文件失败，且计数正确（1 处）
+    bad = os.path.join(TMP, "bad")
+    os.makedirs(bad, exist_ok=True)
+    open(os.path.join(bad, "a.txt"), "w").write("G_persist_radio_vsim_dbg_imei=352233722868585\n")
+    r = run(["deliver.py", "--check", bad])
+    check("deliver --check 明文目录 → rc=1", r.returncode == 1, r.stdout[-200:])
+    check("deliver --check 计数为 1 处", "1 处未脱敏" in r.stdout, r.stdout[-200:])
+
+    # 5) deliver.py --check：二进制文件跳过，不误报
+    bind = os.path.join(TMP, "bin")
+    os.makedirs(bind, exist_ok=True)
+    open(os.path.join(bind, "x.dex"), "wb").write(bytes(range(256)) * 8)
+    r = run(["deliver.py", "--check", bind])
+    check("deliver --check 二进制目录 → rc=0", r.returncode == 0, r.stdout[-200:])
+
+    # 6) 正常路径不受影响
+    r = run(["score.py", os.path.join(ROOT, "tests/fixtures/probe-cloud-a53.txt"),
+             "--json", os.path.join(TMP, "ok.json")])
+    check("score.py 正常样本仍可运行", r.returncode in (0, 1), f"rc={r.returncode}")
+finally:
+    shutil.rmtree(TMP, ignore_errors=True)
+
+print()
+if fails:
+    print(f"[FAIL] {fails} 项")
+    sys.exit(1)
+print("[PASS] CLI 错误路径与 deliver 目录校验测试通过")
