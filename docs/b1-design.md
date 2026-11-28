@@ -327,7 +327,7 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 
 ## 11. sources 注册表提案
 
-`docs/sources.json` 只登记**实际使用的来源**（当前 24 个），供 `tests[].sources` 引用：
+`docs/sources.json` 只登记**实际使用的来源**（当前 30 个），供 `tests[].sources` 引用：
 
 | source_id | kind | 对应采集 |
 |---|---|---|
@@ -347,6 +347,13 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 | `api.clock` | api | 运行时时钟 |
 | `api.battery` | api | 电池粘性广播 |
 | `net.loopback` | net | 回环端口探测 |
+| `net.iface` | net | 网络接口与链路地址 |
+| `api.display` | api | 显示模式/尺寸/HDR/标识 |
+| `api.vibrator` | api | 振动器与振幅 |
+| `api.drm` | api | Widevine/MediaDrm 能力 |
+| `api.telephony` | api | SIM 归属国与时区信息 |
+| `fs.system` | dir | /system 下 su/权限痕迹 |
+| `native` | native | 其他 native 采集（如 stat） |
 
 新增来源必须同时更新注册表；`tests[].sources` 只允许引用已登记项。
 
@@ -434,3 +441,59 @@ else:
 
 N02 的规则变更（#49）是独立语义变更，走版本与基线流程；B1 的证据可用性模型不依赖它，
 但两者都改 `RULESET_VERSION` 时必须按顺序合并并各自重采基线。
+
+### 14.7 46 条判据的来源声明（草案）
+
+下表由 `score.py` 的判定/证据表达式静态推导（helper 内部读取手工补全），作为 B1 实现时的初始声明。
+实现时必须加校验：**`requires` 只能包含该判据实际读取的来源**，且 `judges_availability=true` 的判据在来源不可用时仍产出 `COMPLETED/MISS`（§14.2）。
+
+| 判据 | requires（来源） | judges_availability |
+|---|---|---|
+| `ATT01` | `api.keystore` | false |
+| `ATT02` | `api.keystore` | false |
+| `B01` | `api.sensor` | false |
+| `CAM01` | `api.camera2` | false |
+| `H01` | `api.build`, `proc.cpuinfo`, `prop` | false |
+| `H02` | `api.display` | false |
+| `H03` | `api.camera2` | false |
+| `H04` | `api.sensor` | false |
+| `H05` | `api.pkgmanager`, `api.vibrator` | false |
+| `H06` | `api.pkgmanager` | false |
+| `H07` | `api.build`, `api.gles`, `prop` | false |
+| `H09` | `api.sensor` | false |
+| `I01` | `api.build` | false |
+| `I02` | `api.build` | false |
+| `I03` | `prop` | false |
+| `I04` | `prop` | false |
+| `I05` | `prop` | false |
+| `I06` | `prop` | false |
+| `I07` | `prop` | false |
+| `I08` | `api.build`, `prop` | false |
+| `I09` | `api.build`, `prop` | false |
+| `I10` | `prop` | false |
+| `I11` | `proc.cpuinfo`, `prop` | false |
+| `K01` | `proc.mounts` | false |
+| `K02` | `proc.cgroup` | false |
+| `K03` | `api.clock` | false |
+| `K04` | `proc.devicetree` | true |
+| `K05` | `proc.version` | true |
+| `K06` | `fs.dev` | true |
+| `K07` | `proc.input` | true |
+| `K08` | `sys.thermal` | true |
+| `K09` | `native.uname` | false |
+| `N01` | `net.iface` | false |
+| `N02` | `api.settings` | false |
+| `N03` | `api.pkgmanager` | false |
+| `R01` | `api.drm` | false |
+| `RG01` | `api.telephony` | false |
+| `RG02` | `api.telephony` | false |
+| `S01` | `fs.system` | false |
+| `S02` | `fs.system` | false |
+| `S03` | `api.pkgmanager` | false |
+| `S04` | `api.pkgmanager` | false |
+| `SI01` | `api.build` | false |
+| `SI02` | `net.loopback` | false |
+| `SI03` | `api.pkgmanager` | false |
+| `SI04` | `prop` | false |
+
+> 说明：`native` 表示尚未细分到具体 native 采集入口的占位来源；实现时应拆到具体 `source_id`。
