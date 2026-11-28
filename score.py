@@ -714,6 +714,8 @@ def test_rows(kv, rows=None):
             rule_info_reason=rule_reason,
             result_reason=reason,
             legacy_verdict=legacy_verdict(dict(execution_status=status, finding=finding)),
+            # B1 不产出结构化 evidence（B2 起逐步填充）；字段保留以便消费者统一处理
+            evidence=None,
             detail=detail,
         ))
     return out

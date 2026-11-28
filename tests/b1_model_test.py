@@ -255,6 +255,19 @@ check("样例 profile/assessment 齐备",
       isinstance(ex.get("device_profile"), dict) and isinstance(ex.get("environment_assessment"), dict))
 check("样例全部为环境链", all(t["chain"] == "environment" for t in ex["tests"]))
 
+
+# 13) 验收标准 3/4/6 的字段约束
+_tests = score.test_rows(kv_of("probe-cloud-redmi.txt"))
+check("环境链记录带 evidence 字段（B1 为占位 null）",
+      all("evidence" in t and t["evidence"] is None for t in _tests))
+check("环境链记录不出现 outcome 字段", all("outcome" not in t for t in _tests))
+_bad_reason = [t["test_id"] for t in _tests
+               if t.get("rule_info_reason") and t.get("result_reason")]
+check("rule_info_reason 与 result_reason 不共存", not _bad_reason, str(_bad_reason[:5]))
+_bad_state = [t["test_id"] for t in _tests
+              if t["execution_status"] == "UNKNOWN" and t.get("rule_info_reason")]
+check("UNKNOWN 记录不带规则原因码", not _bad_state, str(_bad_state[:5]))
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
