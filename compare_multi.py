@@ -6,6 +6,8 @@
     python3 compare_multi.py <cloud.json> <baseline.json> [more.json ...] [--out report.md]
 
 判定:
+    基线必须是真机采集（命中项应接近 0）；命中 >= 3 的文件会被拒绝，
+    防止把另一台云机当基线，算出"误报 12 条"之类的无意义结论。
     真判据 = 云机命中 且 所有基线都不命中
     误报   = 云机命中 且 至少一个基线也命中
     无效   = 云机不命中（该样本上无判别力）
@@ -63,6 +65,10 @@ for p in base_ps:
         continue
     if fp != CUR_FP:
         rejected.append((p, d, f"规则指纹不符（基线 {rs.get('version','?')}/{fp[:8]}，当前 {CUR_VER}/{CUR_FP[:8]}）"))
+        continue
+    _hits = sum(1 for x in d.get("rows", []) if x.get("verdict") == "HIT")
+    if _hits >= 3:
+        rejected.append((p, d, f"疑似非真机基线（命中 {_hits} 项），拒绝用于判别力计算"))
         continue
     bases.append((p, d, {x["id"]: x for x in d["rows"]}))
 
