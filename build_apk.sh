@@ -45,7 +45,14 @@ javac --release 11 -classpath "$JAR" -d out/classes src/com/dsh/probe/*.java 2>/
 
 echo "[2/6] kotlinc"
 [ -x "$KOTLINC" ] || { echo "找不到 kotlinc"; exit 1; }
-"$KOTLINC" -classpath "$JAR:out/classes" -jvm-target 11 -d out/kotlin src/com/dsh/probe/*.kt 2>&1 | grep -v "^warning:" | head -20 || true
+# dev 变体额外编译 Gate 采集/判定代码，用于在设备上验证 SDK 的真实采集路径；
+# release 变体不包含，保持交付 APK 与证据口径不变
+GATE_SRC=""
+if [ "$VARIANT" = "dev" ]; then
+  GATE_SRC="$(ls ../gate/src/com/yourco/gate/*.kt 2>/dev/null | tr '\n' ' ')"
+  [ -n "$GATE_SRC" ] || { echo "[FAIL] dev 变体需要 gate 源码：../gate/src/com/yourco/gate/*.kt"; exit 2; }
+fi
+"$KOTLINC" -classpath "$JAR:out/classes" -jvm-target 11 -d out/kotlin src/com/dsh/probe/*.kt $GATE_SRC 2>&1 | grep -v "^warning:" | head -20 || true
 
 # Java 依赖 Kotlin 时，第一遍会失败；Kotlin 编完再编一次 Java
 if [ "$java_ok" -ne 1 ]; then
