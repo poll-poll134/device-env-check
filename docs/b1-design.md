@@ -327,7 +327,10 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 
 ## 11. sources 注册表提案
 
-`docs/sources.json` 只登记**实际使用的来源**（当前 30 个），供 `tests[].sources` 引用：
+`docs/sources.json` 只登记**实际使用的来源**（当前 31 个，其中 `native` 为尚未细分的占位项），
+供 `tests[].sources` 与 `device_profile[].source` 引用。
+标注"仅画像"的来源（`api.codec` / `api.webview` / `api.battery` / `api.audio` / `native.getdents`）
+只被设备画像字段消费，不出现在 §14.7 的判据 `requires` 中：
 
 | source_id | kind | 对应采集 |
 |---|---|---|
