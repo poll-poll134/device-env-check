@@ -49,6 +49,9 @@ ALLOW = {
     "app-dev.apk",                # 同上（dev 变体）
     "apk/out/app-release.apk",    # 同上（带目录写法）
     "apk/out/app-dev.apk",        # 同上
+    "01-report.md",               # App 导出交付包内文件（设备端生成）
+    "02-raw-data.txt",            # 同上
+    "03-summary.txt",             # 同上
 }
 
 PATH_RE = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|kt|java|json|apk|txt|md))`")
