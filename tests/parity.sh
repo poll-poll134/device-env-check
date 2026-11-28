@@ -13,7 +13,8 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 echo "==> 编译 Kotlin 侧"
 "$KOTLINC" -include-runtime -d "$TMP/parity.jar" \
-    apk/src/com/dsh/probe/Sensitive.kt apk/src/com/dsh/probe/Scorer.kt \
+    apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/Sensitive.kt \
+    apk/src/com/dsh/probe/Scorer.kt apk/src/com/dsh/probe/Consistency.kt \
     tests/parity/ScorerMain.kt >"$TMP/kotlinc.log" 2>&1 || {
     echo "[FAIL] Kotlin 编译失败"; tail -8 "$TMP/kotlinc.log"; exit 2; }
 

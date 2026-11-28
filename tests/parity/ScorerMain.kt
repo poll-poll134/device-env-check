@@ -19,6 +19,21 @@ fun main(args: Array<String>) {
         if (idx > 0) sb.append(",\n")
         sb.append("    \"").append(it.id).append("\": \"").append(it.verdict).append("\"")
     }
+    sb.append("\n  },\n")
+    val cons = Consistency.identity(kv)
+    sb.append("  \"identity\": {\n")
+    cons.facts.forEachIndexed { idx, f ->
+        if (idx > 0) sb.append(",\n")
+        sb.append("    \"").append(f.fact).append("\": \"").append(f.conclusion).append("\"")
+    }
+    sb.append("\n  },\n")
+    sb.append("  \"profile\": {\n")
+    val prof = Consistency.deviceProfile(kv)
+    val entries = prof.flatMap { (sec, fields) -> fields.map { (n, f) -> "$sec.$n" to f.status } }
+    entries.forEachIndexed { idx, (k, v) ->
+        if (idx > 0) sb.append(",\n")
+        sb.append("    \"").append(k).append("\": \"").append(v).append("\"")
+    }
     sb.append("\n  }\n}\n")
     print(sb)
 }

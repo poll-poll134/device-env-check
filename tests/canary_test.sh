@@ -31,6 +31,8 @@ KOTLINC="${KOTLINC:-kotlinc}"
 if command -v "$KOTLINC" >/dev/null 2>&1; then
   if "$KOTLINC" -include-runtime -d "$TMP/canary.jar" \
        apk/src/com/dsh/probe/Sensitive.kt apk/src/com/dsh/probe/Scorer.kt \
+       apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/Scorer.kt \
+       apk/src/com/dsh/probe/Consistency.kt \
        apk/src/com/dsh/probe/ReportContent.kt tests/canary/CanaryMain.kt >"$TMP/kt.log" 2>&1; then
     # 1) 生产交付包内容（ReportContent.buildFiles）不得含明文
     java -jar "$TMP/canary.jar" "$FIX" files > "$TMP/kotlin-files.txt" 2>>"$TMP/kt.log"
