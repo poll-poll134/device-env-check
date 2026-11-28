@@ -21,15 +21,20 @@ TARGETS = [os.path.join(ROOT, "README.md")] + sorted(
 # 仓库中**已跟踪**文件名（用于允许"简写"引用）。
 # 只统计 git 跟踪的文件：否则本地未跟踪的产物会让检查通过、而 CI 干净克隆里却失败。
 basenames = set()
+tracked_paths = set()
 try:
     out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT,
                          capture_output=True, text=True, check=True).stdout
-    basenames = {os.path.basename(p) for p in out.split("\0") if p}
+    tracked_paths = {p for p in out.split("\0") if p}
+    basenames = {os.path.basename(p) for p in tracked_paths}
 except (OSError, subprocess.CalledProcessError):
     for dirpath, _dirnames, filenames in os.walk(ROOT):
         if "/.git" in dirpath or "/out" in dirpath:
             continue
-        basenames.update(filenames)
+        rel = os.path.relpath(dirpath, ROOT)
+        for f in filenames:
+            tracked_paths.add(os.path.normpath(os.path.join(rel, f)))
+            basenames.add(f)
 
 # 生成产物或跨 PR 引用（当前分支不存在的文件）
 ALLOW = {
@@ -40,8 +45,10 @@ ALLOW = {
     "sources.json",         # 同上（文档中的简写）
     "scripts/check_all.sh", # 由 PR #40 引入
     "jni/rawprobe.c",       # 路径写法见 README 上下文
-    "app-release.apk",      # build_apk.sh 生成，不随仓库分发
-    "app-dev.apk",          # 同上（dev 变体）
+    "app-release.apk",            # build_apk.sh 生成，不随仓库分发
+    "app-dev.apk",                # 同上（dev 变体）
+    "apk/out/app-release.apk",    # 同上（带目录写法）
+    "apk/out/app-dev.apk",        # 同上
 }
 
 PATH_RE = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|sh|kt|java|json|apk|txt|md))`")
@@ -57,7 +64,8 @@ for path in TARGETS:
         if ref in ALLOW or ref.startswith(("http", "/")):
             continue
         checked += 1
-        if os.path.exists(os.path.join(ROOT, ref)):
+        # 只认已跟踪文件：本地未跟踪产物不应让检查通过（CI 干净克隆里会失败）
+        if os.path.normpath(ref) in tracked_paths:
             continue
         if os.path.basename(ref) in basenames:
             continue
