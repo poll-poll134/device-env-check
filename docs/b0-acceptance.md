@@ -2,25 +2,25 @@
 
 > B0 范围：Issue #18–#30 的缺陷修复，以及 #24 的 Phase 1 设计修订。
 > 本文件用于独立复核：每一项给出修复提交、验证命令、实际输出。
-> **代码提交：`0d37c88`**（本文件在其后单独提交，仅文档）
+> **代码提交：`bd1ccef`**（本文件在其后单独提交，仅文档）
 
 ## 1. 结论
 
 | Issue | 问题 | 修复提交 | 验证方式 | 状态 |
 |---|---|---|---|---|
-| #18 | procfs 用 File.length() 定长读取恒为空 | `1e0f992` | procfs 回归（Linux/Android） | 通过（macOS 跳过） |
-| #19 | 规则指纹未覆盖辅助函数与全局常量 | `a51ffb5` | `tests/fingerprint_test.py` | 通过 |
-| #20 | 脱敏 tail=0、两端不一致、OAID 遗漏 | `1e0f992` | canary 两端对拍 | 通过 |
-| #21 | CI 未跑 Gate；JSON 脱敏空跑 | `a51ffb5` | CI gate-tests + `--check-json` | 通过 |
-| #22 | release 依赖 debug keystore | `1e0f992` | 正反构建验证 | 通过 |
-| #23 | 缺真实设备复测证据 | `a51ffb5`→`0d37c88` | `docs/evidence/` | 通过（未知 SoC 待现场） |
-| #24 | Phase 1 设计 | `efe39ed`/`a70c2ff`/`741d554` | 设计文档评审 | 待评审 |
-| #25 | 报告正文明文输出 FP_OAID | `a51ffb5` | canary 全交付物扫描 | 通过 |
-| #26 | 截断源仍计完整覆盖 | `22ef2ee` | Gate 边界测试 | 通过 |
-| #27 | 指纹未覆盖 evaluate() | `22ef2ee` | fingerprint 回归 | 通过 |
-| #28 | 映射缺一项闭合、INFO 映射错误 | `741d554` | `scripts/sync_docs.py --check` | 通过 |
-| #29 | 证据 commit 与指纹时间线不一致 | `0d37c88` | `tests/evidence_check.py` | 通过 |
-| #30 | README 维度数 7 vs 8 类 | `741d554` | 自动生成 + V14 校验 | 通过 |
+| #18 | procfs 用 File.length() 定长读取恒为空 | `8550872` | procfs 回归（Linux/Android） | 通过（macOS 跳过） |
+| #19 | 规则指纹未覆盖辅助函数与全局常量 | `623b385` | `tests/fingerprint_test.py` | 通过 |
+| #20 | 脱敏 tail=0、两端不一致、OAID 遗漏 | `8550872` | canary 两端对拍 | 通过 |
+| #21 | CI 未跑 Gate；JSON 脱敏空跑 | `623b385` | CI gate-tests + `--check-json` | 通过 |
+| #22 | release 依赖 debug keystore | `8550872` | 正反构建验证 | 通过 |
+| #23 | 缺真实设备复测证据 | `623b385`→`bd1ccef` | `docs/evidence/` | 通过（未知 SoC 待现场） |
+| #24 | Phase 1 设计 | `f52c76a`/`cf81f27`/`77c4896` | 设计文档评审 | 待评审 |
+| #25 | 报告正文明文输出 FP_OAID | `623b385` | canary 全交付物扫描 | 通过 |
+| #26 | 截断源仍计完整覆盖 | `2dd3c3f` | Gate 边界测试 | 通过 |
+| #27 | 指纹未覆盖 evaluate() | `2dd3c3f` | fingerprint 回归 | 通过 |
+| #28 | 映射缺一项闭合、INFO 映射错误 | `77c4896` | `scripts/sync_docs.py --check` | 通过 |
+| #29 | 证据 commit 与指纹时间线不一致 | `bd1ccef` | `tests/evidence_check.py` | 通过 |
+| #30 | README 维度数 7 vs 8 类 | `77c4896` | 自动生成 + V14 校验 | 通过 |
 
 ## 2. #28 判据映射闭合
 
@@ -54,7 +54,7 @@ $ python3 scripts/sync_docs.py --check
 
 ## 3. #29 证据可追溯
 
-**根因**：上一轮证据文档在提交代码前生成，`git rev-parse HEAD` 取到的是旧提交（`a70c2ff`），但工作树已含新指纹（`39e2274d`），导致 commit 与指纹时间线不一致。
+**根因**：上一轮证据文档在提交代码前生成，`git rev-parse HEAD` 取到的是旧提交（`cf81f27`），但工作树已含新指纹（`39e2274d`），导致 commit 与指纹时间线不一致。
 
 **修复**：
 
@@ -66,7 +66,7 @@ $ python3 scripts/sync_docs.py --check
 2. 新增 `tests/evidence_check.py` 并接入 CI：校验原始数据哈希、commit 是否在历史中、必填字段是否齐备。
 3. 按“先提交代码 → 再构建 → 再复测 → 再生成证据”的顺序重做。
 
-**当前证据**（构建 commit `0d37c88`）：
+**当前证据**（构建 commit `bd1ccef`）：
 
 | 记录 | 结果 | APK SHA-256 |
 |---|---|---|
