@@ -27,6 +27,8 @@
 | `device_codename` | `B_DEVICE`、`B_BOARD`、`B_PRODUCT` | trim、小写 |
 | `soc_platform` | `B_SOC_MODEL`、`G_ro_board_platform` | 见 §3.3（平台别名表） |
 | `hardware_vendor` | `B_HARDWARE`、`G_ro_hardware` | trim、小写 |
+| `gpu_renderer` | `G_RENDERER`、`G_persist_gpu_renderer` | 只取渲染器名（`|` 前），trim、小写 |
+| `display_resolution` | 系统宽×高、`G_persist_vendor_resolution_main` | 去掉 `@刷新率`，trim、小写 |
 | `android_release` | `B_RELEASE`、`FP_RELEASE` | trim、小写 |
 | `release_sdk` | `B_RELEASE` → `B_SDK` | 按 Android↔SDK 映射表判定（如 14↔34）；表未收录 → `insufficient(release_not_in_map)` |
 | `security_patch` | `B_SECPATCH`、`G_ro_build_version_security_patch` | 日期格式归一（`YYYY-MM-DD`） |

@@ -7,7 +7,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `score.py` | `identity_consistency()`：14 类事实、三态结论、别名组、指纹分解；`--json` 增加 `identity_consistency` |
+| `score.py` | `identity_consistency()`：16 类事实、三态结论、别名组、指纹分解；`--json` 增加 `identity_consistency` |
 | `report_doc.py` | 报告「环境判据」后新增「身份多来源一致性（不计分）」小节 |
 | `validate.py` | V21：报告小节与 JSON 一致（校验项 26 → 27） |
 | `docs/platform-aliases.json` | 平台别名组 + Android↔SDK 映射（`scripts/gen_platform_aliases.py` 生成/校验） |
@@ -34,7 +34,9 @@
 | SM-A5360 | 9 | 0 | 4 | 27 项通过 |
 | Redmi K30 | 9 | 1 | 3 | 27 项通过 |
 
-Redmi 冲突行：`android_release`（`B_RELEASE`=14 vs `FP_RELEASE`=12）。
+Redmi 冲突行：
+- `android_release`（`B_RELEASE`=14 vs `FP_RELEASE`=12）
+- `display_resolution`（系统 1080x1920 vs vendor 720x1280@60）
 
 ## 4. 未覆盖项 / 待裁定
 

@@ -634,6 +634,8 @@ IDENTITY_FACTS = {
     "build_type": ["B_TYPE", "FP_TYPE"],
     "security_patch": ["B_SECPATCH", "G_ro_build_version_security_patch"],
     "soc_platform": ["B_SOC_MODEL", "G_ro_board_platform"],
+    "gpu_renderer": ["G_RENDERER", "G_persist_gpu_renderer"],
+    "display_resolution": ["SYS_WxH", "G_persist_vendor_resolution_main"],
     "hardware_vendor": ["B_HARDWARE", "G_ro_hardware"],
     "kernel_version": ["F_PROC_VERSION", "N_PROC_VERSION"],
 }
@@ -653,6 +655,11 @@ def _norm_value(fact, v):
     val = (v or "").strip()
     if not val:
         return ""
+    if fact == "gpu_renderer":
+        # G_RENDERER 形如 "Adreno (TM) 618 | vendor=..."，只比渲染器名
+        return val.split("|")[0].strip().lower()
+    if fact == "display_resolution":
+        return re.sub(r"@\d+", "", val).replace(" ", "").lower()
     if fact == "kernel_version":
         m = re.search(r"(\d+\.\d+(\.\d+)?)", val)
         return m.group(1) if m else val.lower()
@@ -684,6 +691,35 @@ def identity_consistency(kv):
     for fact, keys in IDENTITY_FACTS.items():
         sources = {}
         usable = []
+        if fact == "display_resolution":
+            w = (kv.get("G_persist_sys_display_width") or "").strip()
+            h = (kv.get("G_persist_sys_display_height") or "").strip()
+            if w.upper() == "ABSENT":
+                w = ""
+            if h.upper() == "ABSENT":
+                h = ""
+            syn = f"{w}x{h}" if (w and h) else ""
+            for k, raw in (("SYS_WxH", syn),
+                           ("G_persist_vendor_resolution_main",
+                            kv.get("G_persist_vendor_resolution_main"))):
+                field = _profile_field(raw, k)
+                sources[k] = {"value": mask_value(k, field["value"]) if field["value"] else None,
+                              "source": k, "status": field["status"]}
+                if field["status"] == "OK" and field["value"]:
+                    usable.append((k, _norm_value(fact, field["value"])))
+            vals = {v for _, v in usable}
+            conclusion, reason = "insufficient", None
+            if not usable:
+                reason = "no_usable_source"
+            elif len(usable) == 1:
+                reason = "single_source"
+            elif len(vals) == 1:
+                conclusion = "consistent"
+            else:
+                conclusion = "conflict"
+            facts.append({"fact": fact, "conclusion": conclusion,
+                          "sources": sources, "reason": reason})
+            continue
         for k in keys:
             raw = fp.get(k) if k.startswith("FP_") else kv.get(k)
             field = _profile_field(raw, k)

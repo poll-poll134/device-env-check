@@ -39,11 +39,11 @@ def facts_of(ic):
 FACTS = ["model", "device_name", "brand", "product", "device_codename",
          "android_release", "build_id", "incremental", "build_type",
          "security_patch", "soc_platform", "hardware_vendor", "kernel_version",
-         "release_sdk"]
+         "release_sdk", "gpu_renderer", "display_resolution"]
 
 # 1) 结构
 ic = score.identity_consistency(kv_of("probe-cloud-redmi.txt"))
-check("14 类事实齐全", sorted(f["fact"] for f in ic["facts"]) == sorted(FACTS),
+check("16 类事实齐全", sorted(f["fact"] for f in ic["facts"]) == sorted(FACTS),
       str([f["fact"] for f in ic["facts"]]))
 check("每个事实带 sources 与合法结论",
       all(set(f) >= {"fact", "conclusion", "sources", "reason"}
@@ -158,6 +158,18 @@ check("14↔33 映射冲突", _rbad["conclusion"] == "conflict", str(_rbad))
 _runk = facts_of(score.identity_consistency({"B_RELEASE": "99", "B_SDK": "99"}))["release_sdk"]
 check("未收录版本 → insufficient(release_not_in_map)",
       _runk["conclusion"] == "insufficient" and _runk["reason"] == "release_not_in_map", str(_runk))
+
+
+# 13) GPU 渲染器与显示分辨率
+_g = facts_of(score.identity_consistency(kv_of("probe-cloud-a53.txt")))["gpu_renderer"]
+check("GPU 渲染器两来源一致（A53）", _g["conclusion"] == "consistent", str(_g))
+_dr = facts_of(score.identity_consistency(kv_of("probe-cloud-redmi.txt")))["display_resolution"]
+check("Redmi 显示分辨率冲突被检出", _dr["conclusion"] == "conflict", str(_dr))
+_da = facts_of(score.identity_consistency(kv_of("probe-cloud-a53.txt")))["display_resolution"]
+check("A53 显示分辨率一致", _da["conclusion"] == "consistent", str(_da))
+_real13 = facts_of(score.identity_consistency(kv_of("probe-real-pja110.txt")))
+check("真机显示分辨率不误报冲突", _real13["display_resolution"]["conclusion"] == "insufficient",
+      str(_real13["display_resolution"]))
 
 print()
 if fails:
