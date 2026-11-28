@@ -30,8 +30,16 @@ done
 [ -z "$SERIAL" ] && { echo "缺少设备：用 --serial <ip:port|序列号> 或设置 ADB_SERIAL"; sed -n '2,10p' "$0"; exit 2; }
 
 ADB="${ADB:-adb}"
-APK="apk/out/app-release.apk"
-[ -f "$APK" ] || APK="apk/out/app-dev.apk"
+# 选择最新构建的 APK；release 优先同时间？不：以修改时间为准，避免"构建了 dev 却跑旧 release"
+APK=""
+for cand in apk/out/app-release.apk apk/out/app-dev.apk; do
+  [ -f "$cand" ] || continue
+  if [ -z "$APK" ] || [ "$cand" -nt "$APK" ]; then APK="$cand"; fi
+done
+case "$APK" in
+  *app-dev.apk)
+    echo "[WARN] 使用 dev 构建（debuggable 签名）；正式验证/证据请先构建 release" >&2 ;;
+esac
 PKG="com.dsh.probe"
 ACT="$PKG/.MainActivity"
 AUTO="--ez auto true"

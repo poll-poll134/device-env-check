@@ -25,7 +25,9 @@ KS="${KS:-$HOME/.android/debug.keystore}"   # 仅 dev 构建使用
 [ -f "$JAR" ]      || { echo "找不到 android.jar: ${JAR}"; exit 1; }
 
 cd apk
-rm -rf out && mkdir -p out/classes out/dex
+# 只清理中间产物，保留已构建的 app-*.apk：切换 --variant 不应删掉另一个变体的产物
+rm -rf out/classes out/kotlin out/base.apk out/unsigned.apk out/signed.apk out/aligned.apk
+mkdir -p out/classes out/dex
 
 NDK="$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)"
 CC="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android29-clang"
