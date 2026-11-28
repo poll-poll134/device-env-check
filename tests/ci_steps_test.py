@@ -110,6 +110,16 @@ def _job_blocks(text):
     return jobs
 
 
+def _doc_job_claims():
+    """读取验收文档 §7 的「job（N 项）」声明"""
+    acc = os.path.join(ROOT, "docs/b0-acceptance.md")
+    if not os.path.exists(acc):
+        return {}
+    body = open(acc, encoding="utf-8").read()
+    return {m.group(1): int(m.group(2))
+            for m in re.finditer(r"\| `([a-z-]+)`（(\d+) 项）", body)}
+
+
 jobs = _job_blocks(text)
 RULES = {
     # job: (禁止出现的片段, 说明)
@@ -132,6 +142,19 @@ for job, (forbidden, why) in RULES.items():
         fails += 1
     else:
         print(f"  PASS  {job} 步骤归属正确")
+
+# 文档 §7 声明的项数必须等于实际 run 步骤数（防止加测试后文档过期）
+_claims = _doc_job_claims()
+if not _claims:
+    print("  [FAIL] 验收文档 §7 未找到 job 项数声明")
+    fails += 1
+for _job, _claimed in _claims.items():
+    _actual = len(jobs.get(_job, []))
+    if _claimed != _actual:
+        print(f"  [FAIL] 文档声明 {_job} {_claimed} 项，实际 {_actual} 项")
+        fails += 1
+    else:
+        print(f"  PASS  {_job} 项数与文档一致（{_actual}）")
 
 if fails:
     print(f"[FAIL] {fails} 处 CI 引用/结构问题（检查 {checked} 个路径）")
