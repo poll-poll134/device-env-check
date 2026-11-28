@@ -27,7 +27,7 @@
 | `I01` | fingerprint 版本与 RELEASE 不符 | HIT | — | **真判据** | `Redmi/phoenix/phoenix:12/SKQ1.210908.001/V13.0.6.0.SGHCNXM:u` |
 | `I02` | Build.DISPLAY 带 test-keys 但 TAGS=release-keys | HIT | — | **真判据** | `DISPLAY=SKQ1.210908.001 test-keys TAGS=release-keys` |
 | `I03` | 安全补丁晚于构建日期 | HIT | — | **真判据** | `patch=2026-10-05 build=Wed Sep 28 09:57:02 CST 2022` |
-| `I04` | OTA 指向内网地址 | HIT | — | **真判据** | `192.168.1.1:8888` |
+| `I04` | OTA 指向内网地址 | HIT | — | **真判据** | `192.0.2.1:8888` |
 | `I05` | 虚拟 SIM 属性泄漏（vsim） | HIT | — | **真判据** | `count=75` |
 | `I06` | RIL 实现名自带 vsim | HIT | — | **真判据** | `vsim-ril 1.0` |
 | `I07` | App 可直接读到 vsim IMEI | HIT | — | **真判据** | `***REMOVED***` |
@@ -45,7 +45,7 @@
 | `R01` | Widevine 声称支持但实为不可用 | — | — | 无效 | `isCryptoSchemeSupported=true / new MediaDrm=ERR:IllegalState` |
 | `B01` | 传感器吞吐/方差不像真实 MEMS | HIT | — | **真判据** | `regA=true regG=true accel_n=6 accel_std=0.000172,0.001039,0.` |
 | `H09` | 传感器 vendor 全部相同（非真实器件型号） | HIT | — | **真判据** | `vendors=qualcomm` |
-| `N01` | wlan0 使用容器私网地址 | — | — | 无效 | `172.27.13.28/16 fe80::f4c4:690f:231a:627f/64 iface=wlan0` |
+| `N01` | wlan0 使用容器私网地址 | — | — | 无效 | `192.0.2.1/16 fe80::f4c4:690f:231a:627f/64 iface=wlan0` |
 | `N02` | 蓝牙名是耳机型号 | HIT | — | **真判据** | `Sony WF-SP800N` |
 | `N03` | 系统包可见 Launcher3（非厂商桌面） | HIT | — | **真判据** | `Launcher3QuickStep_mp` |
 | `S01` | NikGapps 刷机痕迹 | HIT | — | **真判据** | `files=2` |

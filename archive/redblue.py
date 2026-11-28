@@ -7,8 +7,8 @@ redblue.py —— 云机/容器「红蓝对抗」自检器
 蓝队 = 容器方（云机厂商 / 自建容器）已有的伪装与隐藏
 
 用法:
-    python3 redblue.py                       # 默认连 183.62.127.90:11656
-    python3 redblue.py --serial 1.2.3.4:5555
+    python3 redblue.py                       # 默认连 192.0.2.1:11656
+    python3 redblue.py --serial 192.0.2.1:5555
     python3 redblue.py --out ./rb-20261127
 
 方法学警告（2026-11-27 修订）:
@@ -50,7 +50,7 @@ if not sys.stdout.isatty():
 
 class Dev:
     def __init__(self, serial):
-        self.serial = serial
+        self.serial = <REDACTED>
         self.cache = {}
 
     def sh(self, cmd, timeout=25):
@@ -228,7 +228,7 @@ check("B05", "B", "OTA 服务器指向内网", "APP",
       "getprop ro.product.ota.host",
       lambda t: bool(re.search(r"192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|127\.0\.0\.1|:8\d{3}", t)),
       "真实机 ota.host 为空或厂商公网域名",
-      "ro.product.ota.host=192.168.1.1:8888 —— 内网 OTA，暴露容器从内部网络刷机",
+      "ro.product.ota.host=192.0.2.1:8888 —— 内网 OTA，暴露容器从内部网络刷机",
       "删除该属性；三星机根本没有这个 key")
 
 check("B06", "B", "安全补丁日期晚于构建日期", "APP",
@@ -398,7 +398,7 @@ check("T05", "T", "Wi-Fi 框架关闭但网络仍通（虚拟网卡）", "DUMP",
       "dumpsys wifi 2>/dev/null | grep -m1 'Wi-Fi is'; echo '---'; ip -o link show 2>/dev/null | grep -o 'wlan0@if[0-9]*'",
       lambda t: "Wi-Fi is disabled" in t and "@if" in t,
       "真实机若 Wi-Fi 关闭则无 wlan0 载波；wlan0 也不会带 @ifN（veth 记法）",
-      "Wi-Fi 框架 disabled，但 ip link 里 wlan0@if5 有 UP+IP(172.27.13.28/16) —— wlan0 是 veth pair，网络来自容器网桥",
+      "Wi-Fi 框架 disabled，但 ip link 里 wlan0@if5 有 UP+IP(192.0.2.1/16) —— wlan0 是 veth pair，网络来自容器网桥",
       "用 macvlan/物理直通让 wlan0 无 @ifN；或让 ConnectivityManager 报 TRANSPORT_ETHERNET 而非 Wi-Fi")
 
 check("T06", "T", "Wi-Fi 开关设置与框架状态矛盾", "DUMP",
@@ -413,7 +413,7 @@ check("T07", "T", "蓝牙 MAC 三处不一致", "DUMP",
       lambda t: (lambda ls: len(ls) >= 2 and ls[0].strip().upper() !=
                  re.sub(r".*address:\s*", "", ls[1]).strip().upper())(t.splitlines()),
       "真实机 settings 的 bluetooth_address 与 HAL 报的 address 完全一致",
-      "settings=6E:69:17:B4:C7:FE，bluetooth_manager=00:1a:7d:c2:32:84 —— 两个不同 MAC，且 6E 是本地管理位随机 MAC",
+      "settings=02:00:00:00:00:00，bluetooth_manager=02:00:00:00:00:00 —— 两个不同 MAC，且 6E 是本地管理位随机 MAC",
       "BT MAC 必须由同一来源派生（persist.vendor.bt.bdaddr），三处一致")
 
 check("T08", "T", "设备名残留上一台机器身份", "APP",
@@ -649,7 +649,7 @@ def run(serial, outdir):
     # ---- 落盘 ----
     os.makedirs(outdir, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    js = dict(serial=serial, at=stamp, score=round(score, 1),
+    js = dict(serial=<REDACTED>, at=stamp, score=round(score, 1),
               total=n_all, hits=h_all,
               scopes={s: dict(hit=h, total=n, score=round(sc, 1)) for s, (h, n, sc) in scope_rows},
               results=[{k: v for k, v in r.items() if k != "hit"} | {"hit": r["hit"]} for r in results])
@@ -676,7 +676,7 @@ def run(serial, outdir):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--serial", default="183.62.127.90:11656")
+    ap.add_argument("--serial", default="192.0.2.1:11656")
     ap.add_argument("--out", default="./rb-out")
     a = ap.parse_args()
     sys.exit(run(a.serial, a.out))

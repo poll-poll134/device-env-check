@@ -61,10 +61,10 @@
 |---|---|---|---|---|
 | `K03` | 时钟偏差（elapsedRealtime vs uptimeMillis） | `elapsed=165.0d uptime=56.3d delta=108.6d` | `elapsed=107.6d uptime=47.8d delta=59.8d` | 不中 |
 | `I03` | 安全补丁晚于构建日期 | `patch=2026-10-05 build=Wed Sep 28 09:57:02 CST 2022` | `patch=2026-10-05 build=Mon Nov 27 12:03:55 KST 2023` | 不中 |
-| `I04` | OTA 指向内网地址 | `192.168.1.1:8888` | `192.168.1.1:8888` | 不中 |
+| `I04` | OTA 指向内网地址 | `192.0.2.1:8888` | `192.0.2.1:8888` | 不中 |
 | `I05` | 虚拟 SIM 属性泄漏（vsim） | `count=75` | `count=75` | 不中 |
 | `I06` | RIL 实现名自带 vsim | `vsim-ril 1.0` | `vsim-ril 1.0` | 不中 |
-| `I07` | App 可直接读到 vsim IMEI | `***REMOVED***` | `352233722868585` | 不中 |
+| `I07` | App 可直接读到 vsim IMEI | `***REMOVED***` | `<REDACTED_DEVICE_ID>` | 不中 |
 | `I10` | 存在名为 fake_sensor 的属性 | `persist.sys.fake_sensor=0` | `persist.sys.fake_sensor=0` | 不中 |
 | `H01` | CPU 拓扑与宣称 SoC 不符（4 大核 A76 + 4 小核 A55） | `0xd0b,0xd05,0xd05,0xd05,0xd05,0xd0b,0xd0b,0xd0b, cores=8` | `0xd05,0xd05,0xd05,0xd05,0xd0b,0xd0b,0xd0b,0xd0b, cores=8` | 不中 |
 | `H03` | 所有相机分辨率都低于 2MP | `count=2 0:face=1,flash=true,px=1280x720,fl=5.0 1:face=0,` | `count=2 0:face=1,flash=true,px=1280x720,fl=5.0 1:face=0,` | 不中 |
