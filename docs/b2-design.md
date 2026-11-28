@@ -27,7 +27,8 @@
 | `device_codename` | `B_DEVICE`、`B_BOARD`、`B_PRODUCT` | trim、小写 |
 | `soc_platform` | `B_SOC_MODEL`、`G_ro_board_platform` | 见 §3.3（平台别名表） |
 | `hardware_vendor` | `B_HARDWARE`、`G_ro_hardware` | trim、小写 |
-| `android_release` | `B_RELEASE`、`B_SDK` | 版本 vs API 级别：只做"已知映射表"内的一致性（如 14 ↔ 34），表未收录 → `insufficient` |
+| `android_release` | `B_RELEASE`、`FP_RELEASE` | trim、小写 |
+| `release_sdk` | `B_RELEASE` → `B_SDK` | 按 Android↔SDK 映射表判定（如 14↔34）；表未收录 → `insufficient(release_not_in_map)` |
 | `security_patch` | `B_SECPATCH`、`G_ro_build_version_security_patch` | 日期格式归一（`YYYY-MM-DD`） |
 | `kernel_version` | `F_PROC_VERSION`、`N_PROC_VERSION`、`X_TRI_VERSION`（native 分支） | 提取 `x.y.z` 前缀比较 |
 | `fingerprint` | `B_FINGERPRINT` 与 `B_BRAND`/`B_DEVICE`/`B_RELEASE`/`B_ID`/`B_INCREMENTAL` | 按 `brand/product/device:release/id/incremental:type/tags` 分解后逐段比对 |

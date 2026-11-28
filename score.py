@@ -628,6 +628,7 @@ IDENTITY_FACTS = {
     "product": ["B_PRODUCT", "FP_PRODUCT"],
     "device_codename": ["B_DEVICE", "FP_DEVICE"],
     "android_release": ["B_RELEASE", "FP_RELEASE"],
+    "release_sdk": ["B_RELEASE", "B_SDK"],
     "build_id": ["B_ID", "FP_ID"],
     "incremental": ["B_INCREMENTAL", "FP_INCREMENTAL"],
     "build_type": ["B_TYPE", "FP_TYPE"],
@@ -692,6 +693,21 @@ def identity_consistency(kv):
             if field["status"] == "OK" and field["value"]:
                 usable.append((k, _norm_value(fact, field["value"])))
         vals = {v for _, v in usable}
+        if fact == "release_sdk":
+            rel = (kv.get("B_RELEASE") or "").strip()
+            sdk = (kv.get("B_SDK") or "").strip()
+            conclusion, reason = "insufficient", None
+            if not (rel and sdk):
+                reason = "no_usable_source"
+            elif rel not in RELEASE_SDK:
+                reason = "release_not_in_map"
+            elif str(RELEASE_SDK[rel]) == sdk:
+                conclusion = "consistent"
+            else:
+                conclusion = "conflict"
+            facts.append({"fact": fact, "conclusion": conclusion,
+                          "sources": sources, "reason": reason})
+            continue
         conclusion, reason = "insufficient", None
         if not usable:
             reason = "no_usable_source"

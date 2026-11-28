@@ -38,11 +38,12 @@ def facts_of(ic):
 
 FACTS = ["model", "device_name", "brand", "product", "device_codename",
          "android_release", "build_id", "incremental", "build_type",
-         "security_patch", "soc_platform", "hardware_vendor", "kernel_version"]
+         "security_patch", "soc_platform", "hardware_vendor", "kernel_version",
+         "release_sdk"]
 
 # 1) 结构
 ic = score.identity_consistency(kv_of("probe-cloud-redmi.txt"))
-check("13 类事实齐全", sorted(f["fact"] for f in ic["facts"]) == sorted(FACTS),
+check("14 类事实齐全", sorted(f["fact"] for f in ic["facts"]) == sorted(FACTS),
       str([f["fact"] for f in ic["facts"]]))
 check("每个事实带 sources 与合法结论",
       all(set(f) >= {"fact", "conclusion", "sources", "reason"}
@@ -147,6 +148,16 @@ _pa = json.load(open(os.path.join(ROOT, "docs/platform-aliases.json"), encoding=
 check("别名文档含 sm8550/kalama 组",
       "kalama" in _pa["groups"].get("sm8550", []), str(_pa["groups"].get("sm8550")))
 check("别名文档含 release_sdk 映射", _pa.get("release_sdk", {}).get("14") == 34)
+
+
+# 12) release ↔ SDK 映射事实
+_r14 = facts_of(score.identity_consistency({"B_RELEASE": "14", "B_SDK": "34"}))["release_sdk"]
+check("14↔34 映射一致", _r14["conclusion"] == "consistent", str(_r14))
+_rbad = facts_of(score.identity_consistency({"B_RELEASE": "14", "B_SDK": "33"}))["release_sdk"]
+check("14↔33 映射冲突", _rbad["conclusion"] == "conflict", str(_rbad))
+_runk = facts_of(score.identity_consistency({"B_RELEASE": "99", "B_SDK": "99"}))["release_sdk"]
+check("未收录版本 → insufficient(release_not_in_map)",
+      _runk["conclusion"] == "insufficient" and _runk["reason"] == "release_not_in_map", str(_runk))
 
 print()
 if fails:

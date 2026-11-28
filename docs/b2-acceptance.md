@@ -7,7 +7,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `score.py` | `identity_consistency()`：13 类事实、三态结论、别名组、指纹分解；`--json` 增加 `identity_consistency` |
+| `score.py` | `identity_consistency()`：14 类事实、三态结论、别名组、指纹分解；`--json` 增加 `identity_consistency` |
 | `report_doc.py` | 报告「环境判据」后新增「身份多来源一致性（不计分）」小节 |
 | `validate.py` | V21：报告小节与 JSON 一致（校验项 26 → 27） |
 | `docs/platform-aliases.json` | 平台别名组 + Android↔SDK 映射（`scripts/gen_platform_aliases.py` 生成/校验） |
@@ -17,7 +17,7 @@
 
 | # | 标准 | 状态 | 证据 |
 |---|---|---|---|
-| 1 | 每事实有 conclusion 与 sources，status 合法 | 通过 | `b2_identity_test`：结构/来源字段/汇总计数一致 |
+| 1 | 每事实有 conclusion 与 sources，status 合法（14 类，含 release_sdk） | 通过 | `b2_identity_test`：结构/来源字段/汇总计数一致 |
 | 2 | 单来源必须 insufficient | 通过 | "单来源事实为 insufficient" |
 | 3 | 权限拒绝不得计入冲突 | 通过 | 掩码/`ERR` 值不参与比较；真机样本 0 冲突 |
 | 4 | 真实数据实测（真机零误报 + Redmi release 冲突） | 云机通过；真机待 | 真机 PJA110：conflict=0；Redmi：`android_release` 冲突（14 vs 12） |
