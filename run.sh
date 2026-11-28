@@ -154,8 +154,13 @@ fi
 python3 score.py "$OUT/probe-zero.txt" "${CAMARG[@]}" --json "$OUT/score-zero.json" --md "$OUT/score-zero.md" || RC=$?
 # 检测报告：每次运行都生成，并同步到根目录作为「最近一次」
 if [ -f "$OUT/score-zero.json" ]; then
-  python3 report_doc.py "$OUT/probe-zero.txt" "$OUT/score-zero.json" "$OUT/report.md" >/dev/null 2>&1 \
-    && echo "    红蓝对抗报告 -> $OUT/report.md"
+  if python3 report_doc.py "$OUT/probe-zero.txt" "$OUT/score-zero.json" "$OUT/report.md" >"$OUT/report.err" 2>&1; then
+    echo "    红蓝对抗报告 -> $OUT/report.md"
+  else
+    echo "[FAIL] 红蓝对抗报告生成失败（不是设备问题，是报告工具错误）：" >&2
+    tail -3 "$OUT/report.err" | sed 's/^/      /' >&2
+    RC=3
+  fi
 fi
 
 # ---------- 真机基线对照（多基线）----------
