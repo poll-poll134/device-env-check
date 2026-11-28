@@ -245,6 +245,7 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 |---|---|---|
 | 未知 SoC 真实设备证据 | 未覆盖 | 手上只有 SM8550 与 RK3588；合成样本已在 parity 覆盖，不冒充实测 |
 | CI 实际运行结果 | 已附历史绿 run（`ea15476` / run 46031296029） | 当前 GitHub Actions 无法分配 runner（#67），合并前无法刷新 |
+| Gate 设备内执行 | 已覆盖（云机） | dev 构建把 Gate 编入探针，A53/Redmi 实测 `coverage=100`；release 不打包 Gate，真机仍待窗口 |
 | release 在 CI 中构建 | 未启用 | 需注入签名密钥到 Secrets |
 | macOS 上的 procfs 回归 | 跳过 | 平台无 /proc，仅 Linux/Android 生效 |
 
