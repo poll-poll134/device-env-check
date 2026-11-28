@@ -30,7 +30,7 @@
 | `I04` | OTA 指向内网地址 | HIT | — | **真判据** | `192.0.2.1:8888` |
 | `I05` | 虚拟 SIM 属性泄漏（vsim） | HIT | — | **真判据** | `count=75` |
 | `I06` | RIL 实现名自带 vsim | HIT | — | **真判据** | `vsim-ril 1.0` |
-| `I07` | App 可直接读到 vsim IMEI | HIT | — | **真判据** | `***REMOVED***` |
+| `I07` | App 可直接读到 vsim IMEI | HIT | — | **真判据** | `<REDACTED_DEVICE_ID>` |
 | `I08` | board.platform 与 SOC_MODEL 不属于同一代 | — | — | 无效 | `board=universal8825 SOC_MODEL=unknown` |
 | `I09` | first_api_level 被改成 34 | — | — | 无效 | `first_api_level=34 SDK=34` |
 | `I10` | 存在名为 fake_sensor 的属性 | HIT | — | **真判据** | `persist.sys.fake_sensor=0` |
