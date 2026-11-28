@@ -51,6 +51,8 @@ def main():
 
     a(f"# 红蓝对抗报告 · {title}")
     a("")
+    a("## 环境判据（计分）")
+    a("")
     a("## 1. 基本信息")
     a("")
     a("| 项 | 值 |")
@@ -199,6 +201,35 @@ def main():
     a("```")
     a("")
     a("原始采集数据：`probe-zero.txt`。")
+    a("")
+    a("## 能力矩阵（不计分，B1 占位）")
+    a("")
+    a("B1 只保留能力链占位；功能能力测试在 B2 引入。"
+      "本报告当前全部内容属于环境链（`chain=environment`）。")
+    a("")
+    a("## 数据质量")
+    a("")
+    tests = js.get("tests")
+    if isinstance(tests, list) and tests:
+        unknown = [t for t in tests if t.get("execution_status") == "UNKNOWN"]
+        na = [t for t in tests if t.get("execution_status") == "NOT_APPLICABLE"]
+        done = [t for t in tests if t.get("execution_status") == "COMPLETED"]
+        a("| 项 | 值 |")
+        a("|---|---|")
+        a(f"| 采集项数 | {js.get('rows_total')} |")
+        a(f"| 得出结论（COMPLETED） | {len(done)} |")
+        a(f"| 证据不足（UNKNOWN） | {len(unknown)} |")
+        a(f"| 不适用（NOT_APPLICABLE） | {len(na)} |")
+        if unknown:
+            a("")
+            a("证据缺口：")
+            for t in unknown:
+                a(f"- `{t['test_id']}`：`{t.get('result_reason')}`")
+        a("")
+        a("> 数据质量段只描述证据可用性，不参与评分。")
+    else:
+        a("（旧版结果缺少 `tests[]`，无法给出数据质量统计；请用当前 score.py 重新生成）")
+    a("")
 
     open(out_p, "w", encoding="utf-8").write("\n".join(L) + "\n")
     print(f"written: {out_p} ({len(L)} 行)")

@@ -52,6 +52,8 @@ jobs:
         run: python3 tests/fold_markers_test.py
       - name: B1 结果模型（tests[] / 逐值规则）
         run: python3 tests/b1_model_test.py
+      - name: B1 报告三段式
+        run: python3 tests/b1_report_test.py
       - name: 分析工具冒烟（matrix/trend/compare）
         run: python3 tests/tools_smoke_test.py
       - name: 设计文档状态映射表述
