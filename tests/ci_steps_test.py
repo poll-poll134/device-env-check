@@ -50,7 +50,35 @@ for p in sorted(refs):
         print(f"  [FAIL] 脚本没有可执行权限: {p}")
         fails += 1
 
+# ---- 结构检查：内联 run 后面不得再跟更深缩进的行（曾把新步骤插进 run 块，
+#      导致 `run: |` 变成空块、脚本行被挂到下一个 step 上，workflow 解析失败）----
+lines = text.splitlines()
+step_indent = None
+prev_run_inline = False
+for i, line in enumerate(lines):
+    if not line.strip():
+        continue
+    indent = len(line) - len(line.lstrip())
+    stripped = line.lstrip()
+    if indent == 6 and stripped.startswith("- "):
+        step_indent = 6
+        prev_run_inline = False
+        continue
+    if step_indent is None:
+        continue
+    if indent <= step_indent:
+        prev_run_inline = False
+        continue
+    if stripped.startswith("run:"):
+        value = stripped[len("run:"):].strip()
+        prev_run_inline = bool(value) and value not in ("|", ">", "|-", ">-")
+        continue
+    if prev_run_inline:
+        print(f"  [FAIL] ci.yml:{i+1} 内联 run 之后出现更深缩进行，YAML 结构已损坏")
+        fails += 1
+        break
+
 if fails:
-    print(f"[FAIL] {fails} 处 CI 引用问题（检查 {checked} 个路径）")
+    print(f"[FAIL] {fails} 处 CI 引用/结构问题（检查 {checked} 个路径）")
     sys.exit(1)
-print(f"[PASS] CI 步骤引用的 {checked} 个仓库文件均存在")
+print(f"[PASS] CI 步骤引用的 {checked} 个仓库文件均存在，且步骤结构正常")
