@@ -950,13 +950,30 @@ public class MainActivity extends Activity {
     }
 
     /** 带超时的证明请求：硬件密钥生成可能长时间阻塞，超时则放弃 */
+    /**
+     * 带超时的证明链采集，并区分两类失败（#50）：
+     * - TIMEOUT_OURS：我方预算到期，平台仍未响应（可能是真机慢，也可能是平台挂起）
+     * - ERR:<类名>:<消息>：平台明确抛错（结构性问题）
+     * 两者语义不同，B1 的证据可用性模型需要据此决定 UNKNOWN 还是保留既有结论。
+     */
     private static String attestationTimed(final long ms) {
-        final String[] box = new String[]{"TIMEOUT"};
-        Thread t = new Thread(() -> { box[0] = attestation(); }, "probe-att");
+        final String[] box = new String[]{"TIMEOUT_OURS"};
+        final boolean[] done = new boolean[]{false};
+        Thread t = new Thread(() -> {
+            try {
+                box[0] = attestation();
+            } catch (Throwable th) {
+                box[0] = "ERR:" + th.getClass().getSimpleName();
+            } finally {
+                synchronized (done) { done[0] = true; }
+            }
+        }, "probe-att");
         t.setDaemon(true);
         t.start();
         try { t.join(ms); } catch (InterruptedException ignored) {}
-        return box[0];
+        synchronized (done) {
+            return done[0] ? box[0] : "TIMEOUT_OURS";
+        }
     }
 
     /** 尝试生成本机密钥并向 TEE 申请证明 */
