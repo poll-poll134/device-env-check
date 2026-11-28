@@ -671,6 +671,13 @@ public class MainActivity extends Activity {
 
         kv("_PHASE", "attestation");
         // ---------------- 16d. 设备证明 ----------------
+        // dev 构建编入 Gate SDK 时，顺带验证 SDK 的真实采集路径；release 下该键不出现
+        try {
+            String gate = GateBridge.summary(current());
+            if (gate != null) kv("GATE_RESULT", gate);
+        } catch (Throwable t) {
+            kv("GATE_RESULT", "ERR:" + t.getClass().getSimpleName() + ":" + trim(t.getMessage()));
+        }
         safe("ATT_RESULT", () -> attestationTimed(2000));
 
         kv("_PHASE", "sysintegrity");
