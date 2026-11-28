@@ -91,6 +91,19 @@ try:
     text = open(d, encoding="utf-8").read() if os.path.exists(d) else ""
     check("判别力报告含判据表", "判别力" in text or "判据" in text, text[:100])
 
+    # 云机不能当基线：命中 >=3 的文件必须被拒绝（否则会算出"误报 N 条"的假结论）
+    r = run(["compare_multi.py", jsons[0], jsons[0], "--out",
+             os.path.join(TMP, "disc_bad.md")])
+    check("云机当基线 → 退出码 2", r.returncode == 2, f"rc={r.returncode}")
+    check("云机当基线 → 明确拒绝原因",
+          "疑似非真机基线" in (r.stdout + r.stderr), (r.stdout + r.stderr)[:200])
+    # 混合输入：只采纳真机基线
+    mixed = os.path.join(TMP, "disc_mixed.md")
+    r = run(["compare_multi.py", jsons[0], jsons[0], jsons[1], "--out", mixed])
+    check("混合输入 → 返回 0（跳过云机基线）", r.returncode == 0, r.stderr[-200:])
+    text = open(mixed, encoding="utf-8").read() if os.path.exists(mixed) else ""
+    check("混合输入 → 报告只列 1 台真机基线", "1 台真机" in text, text[:300])
+
     # ---- 空输入：不得崩溃 ----
     e = os.path.join(TMP, "empty.md")
     r = run(["matrix.py", "--out", e])
