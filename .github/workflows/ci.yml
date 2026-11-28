@@ -44,6 +44,10 @@ jobs:
           python3 deliver.py --check-json "$TMP/s.json"
       - name: 公开仓卫士（禁止明文设备标识/坐标）
         run: python3 tests/plaintext_ident_test.py
+      - name: 构建产物清单（manifest）
+        run: python3 tests/artifact_manifest_test.py
+      - name: 发布对比摘要（release_compare）
+        run: python3 tests/release_compare_test.py
 
   gate-tests:
     name: Gate 纯逻辑自测（不依赖 Android）
