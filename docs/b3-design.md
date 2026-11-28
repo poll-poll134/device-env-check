@@ -33,7 +33,7 @@
 
 ## 3. 设计
 
-### 3.1 构建产物清单
+### 3.1 构建产物清单（本分支已实现）
 
 新增 `scripts/artifact_manifest.py`：
 
@@ -63,9 +63,10 @@ build（产物）→ install/run（云机）→ score --json → make_evidence �
 - `matrix.py` 增加"样本来源"列（本机证据 / 云端证据）
 - 真机样本在设备空闲窗口补采，不阻塞其它工作
 
-### 3.5 历史回归
+### 3.5 历史回归（本分支已实现）
 
-- `scripts/release_compare.py --prev <基线> --cur <新结果>`：输出分数/命中/UNKNOWN 变化清单
+- `scripts/release_compare.py --prev <基线> --cur <新结果>`：输出分数/命中/判定变化清单，
+  规则版本不同时拒绝比较
 - 发布 PR 必须附该摘要；规则版本变化时明确标注"不可比"
 
 ### 3.6 安全与脱敏
