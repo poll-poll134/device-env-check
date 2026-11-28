@@ -100,6 +100,19 @@ try:
           "缺少 rows" in (r.stdout + r.stderr) and "Traceback" not in r.stderr,
           (r.stdout + r.stderr)[:200])
 
+
+    # 8) matrix / trend：坏 JSON 不得崩溃，且跳过原因必须可见
+    bad = os.path.join(TMP, "bad.json")
+    open(bad, "w").write("{not-json")
+    r = run(["matrix.py", base, bad, "--out", os.path.join(TMP, "m.md")])
+    check("matrix 坏输入 → 不崩溃且提示跳过",
+          r.returncode == 0 and "跳过 1 个" in (r.stdout + r.stderr)
+          and "Traceback" not in r.stderr, (r.stdout + r.stderr)[:200])
+    r = run(["trend.py", base, bad, "--out", os.path.join(TMP, "t.md")])
+    check("trend 坏输入 → 不崩溃且提示跳过",
+          r.returncode == 0 and "跳过 1 个" in (r.stdout + r.stderr)
+          and "Traceback" not in r.stderr, (r.stdout + r.stderr)[:200])
+
     # 6) 正常路径不受影响
     r = run(["score.py", os.path.join(ROOT, "tests/fixtures/probe-cloud-a53.txt"),
              "--json", os.path.join(TMP, "ok.json")])

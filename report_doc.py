@@ -11,7 +11,7 @@ import sys
 import time
 
 from redblue_doc import META
-from score import CATS
+from score import CATS, load_result
 
 PERM_NEEDED = {"CAM01": "CAMERA"}
 
@@ -32,18 +32,11 @@ def main():
             kv[k.strip()] = v.strip()
 
     try:
-        js = json.load(open(score_p, encoding="utf-8"))
-    except (OSError, ValueError) as e:
-        print(f"无法读取评分 JSON: {score_p}: {e}")
+        js = load_result(score_p)
+    except ValueError as e:
+        print(e)
         return 2
-    rows = js.get("rows")
-    if not isinstance(rows, list):
-        print(f"评分 JSON 缺少 rows 列表（{score_p}），请用当前 score.py 重新生成")
-        return 2
-    for r in rows:
-        if not isinstance(r, dict) or "id" not in r or "verdict" not in r:
-            print(f"评分 JSON 的 rows 结构不完整（{score_p}），请用当前 score.py 重新生成")
-            return 2
+    rows = js["rows"]
     hits = [r for r in rows if r["verdict"] == "HIT"]
     miss = [r for r in rows if r["verdict"] == "MISS"]
     info = [r for r in rows if r["verdict"] == "INFO"]

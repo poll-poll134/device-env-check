@@ -9,7 +9,12 @@ import sys
 import time
 
 pkg, score = sys.argv[1], sys.argv[2]
-d = json.load(open(score, encoding="utf-8"))
+try:
+    from score import load_result
+    d = load_result(score)
+except ValueError as e:
+    print(e)
+    sys.exit(2)
 rows = d["rows"]
 hits = [r for r in rows if r["verdict"] == "HIT"]
 brand, model = d.get("brand") or "", d.get("model") or ""

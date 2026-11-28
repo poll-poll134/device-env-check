@@ -489,6 +489,27 @@ def _sen_vendors(s):
     return out
 
 
+def load_result(path):
+    """读取 score JSON 并做最小结构校验；结构不符时抛 ValueError（可读消息）。
+
+    交付与分析工具统一走这里，避免旧版本/损坏 JSON 直接 traceback。
+    """
+    import json as _json
+    try:
+        d = _json.load(open(path, encoding="utf-8"))
+    except OSError as e:
+        raise ValueError(f"无法读取 {path}: {e}")
+    except ValueError as e:
+        raise ValueError(f"{path} 不是合法 JSON: {e}")
+    rows = d.get("rows")
+    if not isinstance(rows, list):
+        raise ValueError(f"{path} 缺少 rows 列表，请用当前 score.py 重新生成")
+    for r in rows:
+        if not isinstance(r, dict) or "id" not in r or "verdict" not in r:
+            raise ValueError(f"{path} 的 rows 结构不完整，请用当前 score.py 重新生成")
+    return d
+
+
 def parse(path):
     kv = {}
     with open(path, encoding="utf-8", errors="replace") as f:

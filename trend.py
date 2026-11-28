@@ -11,8 +11,9 @@
 """
 import glob
 import hashlib
-import json
 import sys
+
+from score import load_result
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 out = None
@@ -24,17 +25,22 @@ for a in args:
     files.extend(glob.glob(a) if any(c in a for c in "*?[") else [a])
 
 runs = []
+skipped = []
 for f in files:
     try:
-        d = json.load(open(f, encoding="utf-8"))
+        d = load_result(f)
         scored = tuple(sorted(r["id"] for r in d["rows"] if r["verdict"] in ("HIT", "MISS")))
         d["_sig"] = hashlib.md5(("|".join(scored)).encode()).hexdigest()[:8]
         d["_scored"] = len(scored)
         d["_fp"] = ((d.get("ruleset") or {}).get("fingerprint") or "")
         d["_ver"] = ((d.get("ruleset") or {}).get("version") or "?")
         runs.append(d)
-    except Exception:
-        pass
+    except ValueError as e:
+        skipped.append(str(e))
+if skipped:
+    print(f"跳过 {len(skipped)} 个无法解析/结构不符的输入（不参与跟踪）：")
+    for why in skipped[:5]:
+        print(f"  - {why}")
 
 groups = {}
 excluded_no_fp = 0
