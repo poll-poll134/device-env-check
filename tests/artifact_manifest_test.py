@@ -34,8 +34,11 @@ try:
     check("含 apk_sha256/size", d.get("apk_sha256") and d.get("apk_size") == 14, str(d.get("apk_size")))
     sys.path.insert(0, ROOT)
     import score
+    bi = open(os.path.join(ROOT, "apk/src/com/dsh/probe/BuildInfo.kt"), encoding="utf-8").read()
+    import re as _re
+    expect_probe = _re.search(r'const val PROBE_VERSION = "([^"]+)"', bi).group(1)
     check("含探针版本与规则指纹",
-          d.get("probe_version") == "1.5.0"
+          d.get("probe_version") == expect_probe
           and d.get("ruleset_version") == score.RULESET_VERSION
           and d.get("ruleset_fingerprint") == score.ruleset_fingerprint(),
           str({k: d.get(k) for k in ("probe_version", "ruleset_version")}))

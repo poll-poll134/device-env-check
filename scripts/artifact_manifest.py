@@ -22,6 +22,16 @@ sys.path.insert(0, ROOT)
 
 
 def probe_version():
+    # 优先从 BuildInfo.kt 读取（1.6 起探针版本改为常量引用）
+    bi = os.path.join(ROOT, "apk/src/com/dsh/probe/BuildInfo.kt")
+    try:
+        text = open(bi, encoding="utf-8").read()
+    except OSError:
+        text = ""
+    m = re.search(r'const val PROBE_VERSION = "([^"]+)"', text)
+    if m:
+        return m.group(1)
+    # 兼容旧布局：直接写在 MainActivity 字符串里
     p = os.path.join(ROOT, "apk/src/com/dsh/probe/MainActivity.java")
     try:
         text = open(p, encoding="utf-8").read()

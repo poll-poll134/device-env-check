@@ -240,3 +240,16 @@ tests/fixtures/     脱敏样本数据
 archive/            历史归档（未脱敏，勿外发）
 .github/workflows/  CI
 ```
+
+## 许可证
+
+本项目采用 **GPL-3.0** 许可证，详见 [LICENSE](LICENSE)。
+
+- 允许复制、修改、分发；衍生分发需按 GPL-3.0 条件开放相应源码
+- 不提供任何担保；不将本工具的检测结果视为安全认证或第三方风控结论
+
+## 参与贡献与安全
+
+- 贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)
+- 安全报告见 [SECURITY.md](SECURITY.md)
+- 行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
