@@ -94,3 +94,17 @@ if _bad_samples:
     print(f"[FAIL] parity 样本数声明与实际 fixtures 数（{_fixture_n}）不符：{_bad_samples}")
     sys.exit(1)
 print(f"[PASS] parity 样本数声明与 fixtures 数量一致（{_fixture_n} 个）")
+
+
+# ---- README 设备指纹数声明必须等于探针实际采集的 FP_ 键数 ----
+_mai = open(os.path.join(ROOT, "apk/src/com/dsh/probe/MainActivity.java"), encoding="utf-8").read()
+_fp_n = len(set(_re.findall(r'"FP_[A-Z_]+"', _mai)))
+_readme = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+_m = _re.search(r"另有 (\d+) 项\*\*设备指纹\*\*", _readme)
+if not _m:
+    print("[FAIL] README 未找到设备指纹数量声明")
+    sys.exit(1)
+if int(_m.group(1)) != _fp_n:
+    print(f"[FAIL] README 声明 {_m.group(1)} 项设备指纹，探针实际采集 {_fp_n} 项")
+    sys.exit(1)
+print(f"[PASS] README 设备指纹数与探针采集一致（{_fp_n} 项）")
