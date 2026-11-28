@@ -268,6 +268,25 @@ _bad_state = [t["test_id"] for t in _tests
               if t["execution_status"] == "UNKNOWN" and t.get("rule_info_reason")]
 check("UNKNOWN 记录不带规则原因码", not _bad_state, str(_bad_state[:5]))
 
+
+# 14) 记录结构完整（设计 §10）：collection_status / permission_state / applicable / error_code / duration_ms
+_t = score.test_rows(kv_of("probe-cloud-redmi.txt"))
+check("每条记录含采集状态/权限状态/适用性/错误码/耗时字段",
+      all(set(("collection_status", "permission_state", "applicable",
+               "error_code", "duration_ms")) <= set(x) for x in _t))
+check("collection_status 取值合法",
+      {x["collection_status"] for x in _t} <= set(score.COLLECTION_STATUS))
+check("permission_state 取值合法",
+      {x["permission_state"] for x in _t} <= set(score.PERMISSION_STATE))
+check("B1 applicable 均为 true（无 NOT_APPLICABLE）",
+      all(x["applicable"] is True for x in _t))
+check("B1 不产出 error_code / duration_ms", all(x["error_code"] is None and x["duration_ms"] is None for x in _t))
+_terr = {x["test_id"]: x for x in score.test_rows(kv_of("probe-err.txt"))}
+check("CAM01 权限缺失 → collection_status=DENIED / permission_state=denied",
+      _terr["CAM01"]["collection_status"] == "DENIED" and _terr["CAM01"]["permission_state"] == "denied")
+check("H01 来源缺失 → collection_status=MISSING", _terr["H01"]["collection_status"] == "MISSING")
+check("ATT01 超时 → collection_status=ERROR", _terr["ATT01"]["collection_status"] == "ERROR")
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")

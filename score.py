@@ -674,6 +674,23 @@ def _h01_result(kv, verdict):
     return "UNKNOWN", None, reason
 
 
+COLLECTION_STATUS = ("OK", "MISSING", "DENIED", "ERROR")
+PERMISSION_STATE = ("granted", "denied", "unknown")
+
+
+def _collection_status(cid, status, reason):
+    """采集状态（设计 §10）：只有 UNKNOWN 时才不是 OK。"""
+    if status != "UNKNOWN":
+        return "OK"
+    if reason in ("timeout", "platform_error"):
+        return "ERROR"
+    if reason in ("soc_missing", "topology_missing"):
+        return "MISSING"
+    if cid == "CAM01":
+        return "DENIED"
+    return "MISSING"
+
+
 def test_rows(kv, rows=None):
     """生成 B1 `tests[]`：与 rows[] 由同一次 evaluate() 产出（设计 §6 第 2 条）。"""
     if rows is None:
@@ -716,7 +733,11 @@ def test_rows(kv, rows=None):
             legacy_verdict=legacy_verdict(dict(execution_status=status, finding=finding)),
             # B1 不产出结构化 evidence（B2 起逐步填充）；字段保留以便消费者统一处理
             evidence=None,
-            detail=detail,
+            collection_status=_collection_status(cid, status, reason),
+            permission_state="denied" if (cid == "CAM01" and status == "UNKNOWN") else "unknown",
+            applicable=True,
+            error_code=None,
+            duration_ms=None,
         ))
     return out
 
