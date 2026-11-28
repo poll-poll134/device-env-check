@@ -578,6 +578,9 @@ def _profile_field(raw, source):
     if v.startswith("ERR:"):
         st = "DENIED" if "SecurityException" in v else "UNKNOWN"
         return {"value": None, "source": source, "status": st}
+    if "*" in v and len(v) > 2:
+        # 已脱敏值（证据副本/测试夹具）不可用于一致性比较
+        return {"value": None, "source": source, "status": "UNKNOWN"}
     if v.lower() in ("unknown", "absent", "null", "none", "n/a"):
         return {"value": None, "source": source, "status": "UNKNOWN"}
     return {"value": v, "source": source, "status": "OK"}
@@ -614,6 +617,102 @@ def environment_assessment():
         "rule_version": RULESET_VERSION,
         "evidence": [],
     }
+
+
+# ---------------- B2 身份一致性（设计 docs/b2-design.md）----------------
+# 事实 → 来源键（顺序仅用于报告展示）
+IDENTITY_FACTS = {
+    "model": ["B_MODEL", "F_DT_MODEL", "N_DT_MODEL"],
+    "device_name": ["S_DEVICE_NAME"],
+    "brand": ["B_BRAND", "FP_BRAND"],
+    "product": ["B_PRODUCT", "FP_PRODUCT"],
+    "device_codename": ["B_DEVICE", "FP_DEVICE"],
+    "android_release": ["B_RELEASE", "FP_RELEASE"],
+    "build_id": ["B_ID", "FP_ID"],
+    "incremental": ["B_INCREMENTAL", "FP_INCREMENTAL"],
+    "build_type": ["B_TYPE", "FP_TYPE"],
+    "security_patch": ["B_SECPATCH", "G_ro_build_version_security_patch"],
+    "soc_platform": ["B_SOC_MODEL", "G_ro_board_platform"],
+    "hardware_vendor": ["B_HARDWARE", "G_ro_hardware"],
+    "kernel_version": ["F_PROC_VERSION", "N_PROC_VERSION"],
+}
+
+# 平台别名组（同组内视为同一平台；未知平台不强分类）
+PLATFORM_ALIASES = {
+    "sm7150": {"sm7150", "sm6150"},
+    "sm8550": {"sm8550", "kalama"},
+    "exynos1280": {"exynos1280", "universal8825", "s5e8825"},
+}
+# Android 发布版 ↔ SDK 映射（只收录当前支持范围）
+RELEASE_SDK = {"12": 31, "13": 33, "14": 34, "15": 35, "16": 36}
+
+
+def _norm_value(fact, v):
+    """按事实归一化：去空白、大小写折叠；内核只取 x.y.z 前缀。"""
+    val = (v or "").strip()
+    if not val:
+        return ""
+    if fact == "kernel_version":
+        m = re.search(r"(\d+\.\d+(\.\d+)?)", val)
+        return m.group(1) if m else val.lower()
+    return re.sub(r"\s+", " ", val).lower()
+
+
+def _fingerprint_parts(kv):
+    """把 B_FINGERPRINT 拆成 8 段（brand/product/device:release/id/incremental:type/tags）。"""
+    fp = (kv.get("B_FINGERPRINT") or "").strip()
+    if not fp:
+        return {}
+    try:
+        head, rest = fp.split(":", 1)
+        brand, product, device = head.split("/")
+        release_id_inc, rest2 = rest.split(":", 1)
+        rel, bid, inc = release_id_inc.split("/")
+        typ, tags = (rest2.split("/", 1) + [""])[:2]
+    except ValueError:
+        return {}
+    return {"FP_BRAND": brand, "FP_PRODUCT": product, "FP_DEVICE": device,
+            "FP_RELEASE": rel, "FP_ID": bid, "FP_INCREMENTAL": inc,
+            "FP_TYPE": typ, "FP_TAGS": tags}
+
+
+def identity_consistency(kv):
+    """B2：同一事实的多来源一致性（派生结论，不计分、不影响 tests[]）"""
+    fp = _fingerprint_parts(kv)
+    facts = []
+    for fact, keys in IDENTITY_FACTS.items():
+        sources = {}
+        usable = []
+        for k in keys:
+            raw = fp.get(k) if k.startswith("FP_") else kv.get(k)
+            field = _profile_field(raw, k)
+            sources[k] = field
+            if field["status"] == "OK" and field["value"]:
+                usable.append((k, _norm_value(fact, field["value"])))
+        vals = {v for _, v in usable}
+        conclusion, reason = "insufficient", None
+        if not usable:
+            reason = "no_usable_source"
+        elif len(usable) == 1:
+            reason = "single_source"
+        elif len(vals) == 1:
+            conclusion = "consistent"
+        else:
+            if fact == "soc_platform":
+                groups = {next((g for g, alias in PLATFORM_ALIASES.items() if v in alias), v)
+                          for v in vals}
+                if len(groups) == 1:
+                    conclusion = "consistent"
+                else:
+                    conclusion, reason = "conflict", "alias_unknown"
+            else:
+                conclusion = "conflict"
+        facts.append({"fact": fact, "conclusion": conclusion,
+                      "sources": sources, "reason": reason})
+    summary = {"consistent": 0, "conflict": 0, "insufficient": 0}
+    for f in facts:
+        summary[f["conclusion"]] += 1
+    return {"facts": facts, "summary": summary}
 
 
 def load_result(path):
@@ -845,6 +944,7 @@ def main():
                            tests=test_rows(kv, rows),
                            device_profile=device_profile(kv),
                            environment_assessment=environment_assessment(),
+                           identity_consistency=identity_consistency(kv),
                            ruleset=dict(version=RULESET_VERSION, fingerprint=ruleset_fingerprint(),
                                         checks=len(CHECKS)),
                            probe=dict(version=kv.get("PROBE_VERSION", "unknown")),

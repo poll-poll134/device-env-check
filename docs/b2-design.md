@@ -21,10 +21,12 @@
 
 | fact | 来源（键） | 归一化 |
 |---|---|---|
-| `model` | `B_MODEL`、`S_DEVICE_NAME`、`F_DT_MODEL`、`N_DT_MODEL` | trim、大小写不敏感、空白折叠 |
+| `model` | `B_MODEL`、`F_DT_MODEL`、`N_DT_MODEL` | trim、大小写不敏感、空白折叠 |
+| `device_name` | `S_DEVICE_NAME`（市场名，**不与 model 比对**） | 单独事实，通常单来源 → `insufficient` |
 | `brand` | `B_BRAND`、`B_MANUFACTURER` | 同上（两者是不同事实的候选，见 §3.2） |
 | `device_codename` | `B_DEVICE`、`B_BOARD`、`B_PRODUCT` | trim、小写 |
-| `soc_platform` | `B_SOC_MODEL`、`B_BOARD`、`B_HARDWARE`、`G_ro_board_platform`、`G_ro_hardware`、`F_CPU_PARTS` | 见 §3.3（CPU part 参与但单独判定） |
+| `soc_platform` | `B_SOC_MODEL`、`G_ro_board_platform` | 见 §3.3（平台别名表） |
+| `hardware_vendor` | `B_HARDWARE`、`G_ro_hardware` | trim、小写 |
 | `android_release` | `B_RELEASE`、`B_SDK` | 版本 vs API 级别：只做"已知映射表"内的一致性（如 14 ↔ 34），表未收录 → `insufficient` |
 | `security_patch` | `B_SECPATCH`、`G_ro_build_version_security_patch` | 日期格式归一（`YYYY-MM-DD`） |
 | `kernel_version` | `F_PROC_VERSION`、`N_PROC_VERSION`、`X_TRI_VERSION`（native 分支） | 提取 `x.y.z` 前缀比较 |
@@ -100,7 +102,9 @@
 1. 每个 fact 都有 `conclusion` 与 `sources`，status 取值合法
 2. 单来源事实必须是 `insufficient`，不得判 `consistent`
 3. 权限拒绝（如 `N_DT_MODEL=ERR:EACCES`）不得计入冲突
-4. A53/Redmi 两端：`model` 事实应分别呈现 `consistent` 与 `conflict` 的差异（由真实数据决定，先记录实测再固化断言）
+4. 真实数据实测（先记录再固化为断言）：
+   - 真机（PJA110）不得出现误报冲突（`model` 为 `insufficient`，市场名不参与比对）
+   - Redmi 云机实测发现 `android_release` 冲突（`B_RELEASE=14` vs 指纹释放版 `12`）——这正是 B2 要暴露的"说法不一致"
 5. 指纹分解结果与 `B_*` 字段逐段可解释
 6. `ruleset` 指纹与 `tests[]` 不变；旧消费者不受影响
 7. 真机样本上不得出现误报冲突
