@@ -244,9 +244,9 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 - **没有 kotlinc 时**，parity / mutation / Gate 自测会显示 `[SKIP]` 并以 0 退出，
   这**不代表已验证**——需要安装或指定 KOTLINC 后再跑。
 
-### 一键复核（需先合入 PR #40）
+### 一键复核（随集成 PR #66 提供）
 
-`scripts/check_all.sh` 在 PR #40 中引入，本分支尚未包含。合入后可：
+`scripts/check_all.sh` 随集成批次（#66）提供；若只合并了 #36 而 #66 尚未合入，可先用下方的逐项命令。
 
 ```bash
 ./scripts/check_all.sh          # 逐项打印 PASS/FAIL/SKIP
@@ -269,7 +269,7 @@ python3 tests/fingerprint_test.py
 KOTLINC=/path/to/kotlinc ./tests/parity.sh
 KOTLINC=/path/to/kotlinc ./tests/mutation_test.sh
 KOTLINC=/path/to/kotlinc ./tests/canary_test.sh
-# 样本隐私扫描 tests/fixtures_check.py 在 PR #40 中引入，本分支未包含
+# 样本隐私扫描 tests/fixtures_check.py 随集成批次（#66）提供
 
 # 4) Gate：纯逻辑自测（不需要 android.jar）
 kotlinc -include-runtime -d /tmp/gate.jar \

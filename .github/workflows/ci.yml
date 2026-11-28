@@ -69,7 +69,7 @@ jobs:
         run: python3 tests/plaintext_ident_test.py
 
   gate-tests:
-    name: Gate 自测（纯逻辑 + 采集 I/O）
+    name: Gate 与探针采集自测
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
