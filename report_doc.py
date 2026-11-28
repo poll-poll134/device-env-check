@@ -202,6 +202,33 @@ def main():
     a("")
     a("原始采集数据：`probe-zero.txt`。")
     a("")
+    ic = js.get("identity_consistency")
+    a("## 身份多来源一致性（不计分）")
+    a("")
+    if isinstance(ic, dict) and isinstance(ic.get("facts"), list):
+        sm = ic.get("summary") or {}
+        a(f"一致 {sm.get('consistent', 0)} · 冲突 {sm.get('conflict', 0)} · "
+          f"证据不足 {sm.get('insufficient', 0)}")
+        a("")
+        conflicts = [f for f in ic["facts"] if f.get("conclusion") == "conflict"]
+        if conflicts:
+            a("| 事实 | 来源值 | 结论 |")
+            a("|---|---|---|")
+            for f in conflicts:
+                vals = "；".join(
+                    f"`{k}`={v.get('value')}"
+                    for k, v in f["sources"].items() if v.get("status") == "OK")
+                a(f"| `{f['fact']}` | {vals} | 冲突 |")
+            a("")
+        insuff = [f for f in ic["facts"] if f.get("conclusion") == "insufficient"]
+        if insuff:
+            a("证据不足的事实：" + "、".join(
+                f"`{f['fact']}`（{f.get('reason') or 'unknown'}）" for f in insuff))
+            a("")
+        a("> 一致性结论只比对同一事实的多来源，不构成评分；缺失/权限拒绝不计为冲突。")
+    else:
+        a("（旧版结果缺少 `identity_consistency`，请用当前 score.py 重新生成）")
+    a("")
     a("## 能力矩阵（不计分，B1 占位）")
     a("")
     a("B1 只保留能力链占位；功能能力测试在 B2 引入。"

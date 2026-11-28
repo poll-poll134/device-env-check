@@ -9,7 +9,7 @@
                         --probe probe-zero.txt [--camera camera.txt] \
                         [--discriminate 判别力报告.md]
 
-校验项（共 26 条）:
+校验项（共 27 条）:
     V1   逐项表行数 == 检测项总数
     V2   汇总行可解析（解析失败即报错）
     V2b  命中 + 未命中 == 计分
@@ -284,6 +284,20 @@ def main():
     _digits = re.findall(r"\d{14,16}", _txt)
     ok(not _digits, "V20", "tests[] 无明文长数字标识" +
        ("" if not _digits else f"（命中 {_digits[:3]}）"))
+
+    # V21：报告身份一致性小节与 JSON 一致
+    _ic = js.get("identity_consistency")
+    if not isinstance(_ic, dict) or not isinstance(_ic.get("facts"), list):
+        ok(False, "V21", "score JSON 缺少 identity_consistency（B2 需用当前 score.py 重新生成）")
+    else:
+        _sm = _ic.get("summary") or {}
+        _i = md.find("## 身份多来源一致性")
+        _sec = md[_i:] if _i >= 0 else ""
+        _line = f"一致 {_sm.get('consistent', 0)} · 冲突 {_sm.get('conflict', 0)} · 证据不足 {_sm.get('insufficient', 0)}"
+        _conf = [f["fact"] for f in _ic["facts"] if f.get("conclusion") == "conflict"]
+        _ok_v21 = (_i >= 0 and _line in _sec
+                   and all(f"`{f}`" in _sec for f in _conf))
+        ok(_ok_v21, "V21", f"身份一致性小节与 JSON 一致（冲突 {len(_conf)} 项）")
 
     print()
     if fails:

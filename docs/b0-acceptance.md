@@ -112,7 +112,7 @@ PASS  V14  README 维度计数与 score.py 一致
 | 文档同步 | `python3 scripts/sync_docs.py --check` | PASS |
 | 证据完整性 | `python3 tests/evidence_check.py` | PASS |
 | Gate 自测 | `java -jar gate-tests.jar` | PASS（30 项） |
-| 报告一致性 | `python3 validate.py ...` | PASS（20 项） |
+| 报告一致性 | `python3 validate.py ...` | PASS（27 项，含 B1 V15–V20 + B2 V21） |
 
 ## 6. CI 状态
 

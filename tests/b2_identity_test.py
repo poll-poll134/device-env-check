@@ -113,6 +113,31 @@ check("--json 含 identity_consistency", "identity_consistency" in d)
 import shutil
 shutil.rmtree(tmp, ignore_errors=True)
 
+# 10) 报告小节 + validate V21
+tmp2 = tempfile.mkdtemp()
+sj2 = os.path.join(tmp2, "s.json")
+report = os.path.join(tmp2, "r.md")
+disc = os.path.join(tmp2, "d.md")
+real_j = os.path.join(tmp2, "b.json")
+subprocess.run([sys.executable, "score.py", "tests/fixtures/probe-cloud-redmi.txt", "--json", sj2],
+               cwd=ROOT, capture_output=True)
+subprocess.run([sys.executable, "report_doc.py", "tests/fixtures/probe-cloud-redmi.txt", sj2, report],
+               cwd=ROOT, capture_output=True)
+subprocess.run([sys.executable, "score.py", "tests/fixtures/probe-real-pja110.txt", "--json", real_j],
+               cwd=ROOT, capture_output=True)
+subprocess.run([sys.executable, "compare_multi.py", sj2, real_j, "--out", disc],
+               cwd=ROOT, capture_output=True)
+text = open(report, encoding="utf-8").read()
+check("报告含身份一致性小节", "## 身份多来源一致性" in text)
+check("报告列出 Redmi 的 release 冲突", "`android_release`" in text and "`FP_RELEASE`=12" in text)
+v = subprocess.run([sys.executable, "validate.py", "--report", report, "--score", sj2,
+                    "--probe", "tests/fixtures/probe-cloud-redmi.txt", "--discriminate", disc],
+                   cwd=ROOT, capture_output=True, text=True)
+check("validate 通过（含 V21）", v.returncode == 0, (v.stdout + v.stderr)[-300:])
+check("validate 输出 V21", "V21 " in v.stdout, v.stdout[-200:])
+shutil.rmtree(tmp2, ignore_errors=True)
+
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
