@@ -88,7 +88,7 @@ D_HDR=3
 D_IDENTIFICATION=DeviceProductInfo{name=, manufacturerPnpId=QCM, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=1}
 N_WIFI_ENABLED=true
 N_CONN_TRANSPORTS=WIFI,
-N_LINK_ADDR=fe80::18ef:c2ff:fefe:52a9/64 192.168.31.99/24 iface=wlan0
+N_LINK_ADDR=<REDACTED_IP>/64 192.168.31.99/24 iface=wlan0
 N_IFACES=ERR:NullPointerException:Attempt to invoke interface method 'boolean java.util.Enumeration.hasMoreElements()' on a null object reference
 BT_ADDRESS_API=ERR:*******************************************************************************************************************************ss
 BT_NAME_API=ERR:SecurityException:Need android.permission.BLUETOOTH_CONNECT permission for android.content.AttributionSource@2b1d6b79: getName
