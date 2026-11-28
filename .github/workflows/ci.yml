@@ -30,6 +30,8 @@ jobs:
             --probe "$FIX" --discriminate "$OUT/disc.md"
       - name: 规则指纹回归
         run: python3 tests/fingerprint_test.py
+      - name: B1 设计来源声明表
+        run: python3 tests/design_table_test.py
       - name: 文档与判据定义同步
         run: python3 scripts/sync_docs.py --check
       - name: 证据完整性（哈希 / commit / 字段）
