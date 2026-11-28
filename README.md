@@ -223,6 +223,7 @@ report_doc.py       红蓝报告生成
 compare_multi.py    判别力报告（校验基线规则指纹）
 matrix.py           横向对照
 trend.py            纵向跟踪
+stability.py        多轮稳定性分析（按设备 × 规则指纹分组，识别逐判据抖动）
 validate.py         报告一致性校验
 mask.py             统一脱敏策略（与 App 侧 Sensitive.kt 同键表）
 deliver.py          生成脱敏交付数据；--check / --check-json 扫描残留
