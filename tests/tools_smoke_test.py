@@ -103,6 +103,9 @@ try:
     check("混合输入 → 返回 0（跳过云机基线）", r.returncode == 0, r.stderr[-200:])
     text = open(mixed, encoding="utf-8").read() if os.path.exists(mixed) else ""
     check("混合输入 → 报告只列 1 台真机基线", "1 台真机" in text, text[:300])
+    check("混合输入 → 明确告知排除原因",
+          "已排除" in (r.stdout + r.stderr) and "疑似非真机基线" in (r.stdout + r.stderr),
+          (r.stdout + r.stderr)[:300])
 
     # ---- 空输入：不得崩溃 ----
     e = os.path.join(TMP, "empty.md")
