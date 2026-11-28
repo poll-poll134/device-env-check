@@ -65,7 +65,7 @@ mt6769t
 ###GETPROP_VSIM
 75
 ###GETPROP_VSIM_SAMPLE
-[persist.radio.vsim.dbg.imei]: [***REMOVED***]
+[persist.radio.vsim.dbg.imei]: [<REDACTED_DEVICE_ID>]
 ###PM_TEST
 PackageName:com.android.internal.systemui.navbar.gestural_extra_wide_back
 PackageName:com.ps.app.market
