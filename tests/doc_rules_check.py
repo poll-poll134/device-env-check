@@ -58,3 +58,24 @@ for cid, reason in _expect.items():
         print(f"[FAIL] {cid} 缺少处置目标")
         sys.exit(1)
 print("[PASS] superseded / deferred 原因码与目标齐备")
+
+
+# ---- phase1-design §6 归类表必须覆盖全部判据（且无多余/重复）----
+import re as _re
+_p1 = open(os.path.join(ROOT, "docs/phase1-design.md"), encoding="utf-8").read()
+_start = _p1.find("## 6. 现有 46 项 → Phase 1 归类")
+if _start < 0:
+    print("[FAIL] phase 1 设计缺少 §6 归类表")
+    sys.exit(1)
+_seg = _p1[_start:]
+_nxt = _seg.find("\n## ", 5)
+if _nxt != -1:
+    _seg = _seg[:_nxt]
+_rows = _re.findall(r"^\| `([A-Z0-9_]+)` \|", _seg, _re.M)
+_check_ids = {c[0] for c in _score.CHECKS}
+_missing = sorted(_check_ids - set(_rows))
+_extra = sorted(set(_rows) - _check_ids)
+if _missing or _extra or len(_rows) != len(_check_ids):
+    print(f"[FAIL] phase 1 归类表与判据集不一致：缺 {_missing} 多 {_extra} 行数 {len(_rows)}")
+    sys.exit(1)
+print(f"[PASS] phase 1 归类表覆盖全部 {len(_rows)} 条判据")

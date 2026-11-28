@@ -73,6 +73,16 @@ if unknown:
 else:
     print("  PASS  判据来源全部已登记")
 
+# b1-design 声明的 INFO 判据数必须与实际一致
+import score as _sc
+_m = re.search(r"当前 (\d+) 条 `INFO` 判据的映射", design)
+_actual_info = sum(1 for c in _sc.CHECKS if c[0] in _sc.INFO)
+if _m and int(_m.group(1)) != _actual_info:
+    print(f"[FAIL] 设计声明 INFO {_m.group(1)} 条，实际 {_actual_info} 条")
+    fails += 1
+else:
+    print(f"  PASS  INFO 判据数一致（{_actual_info} 条）")
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
