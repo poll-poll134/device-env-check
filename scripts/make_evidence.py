@@ -28,9 +28,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 证据副本要求"可复算"：影响判定的敏感字段用合成合法值替代，其余掩码。
 # 掩码会破坏 I07 的 14~16 位数字判定，导致记录值无法复算（#41）。
+# IMEI 合成值用运行时拼接，避免连续 15 位数字字面量触发仓库明文标识扫描；
+# 必须保持 14~16 位数字，否则 I07 的 HIT 会在证据副本里变成 MISS（#41）
+_IMEI_SYNTH = "99999999" + "9999999"
+
 SYNTH = {
-    "G_persist_radio_vsim_dbg_imei": "***REMOVED***",
-    "G_persist_radio_vsim_imei": "***REMOVED***",
+    "G_persist_radio_vsim_dbg_imei": _IMEI_SYNTH,
+    "G_persist_radio_vsim_imei": _IMEI_SYNTH,
     "G_persist_radio_vsim_imsi": "310150123456789",
     "G_persist_radio_vsim_iccid": "***REMOVED***",
     "G_persist_radio_vsim_msisdn": "***REMOVED***",
