@@ -374,3 +374,63 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 | 报告三段顺序 | **环境判据 → 能力矩阵（占位）→ 数据质量** | 环境段与现有报告结构一致，迁移成本最低 |
 
 若你同意以上默认值，我按此实现；不同意请指出，我改设计。
+
+## 14. 证据可用性：把 #44 / #50 落成可实现的规则
+
+#44（数据缺失被判 MISS）和 #50（云机 KeyStore 证明恒超时）在真实设备上都有实例。
+B1 必须给出**逐判据可执行的判定规则**，而不是笼统的"失败就是 UNKNOWN"。
+
+### 14.1 逐判据声明两个元数据
+
+每条判据在 `score.CHECKS` 上增加（实现时）：
+
+| 元数据 | 含义 | 例 |
+|---|---|---|
+| `requires` | 判定成立所依赖的来源（`docs/sources.json` 的 `source_id`） | ATT01 → `api.keystore` |
+| `judges_availability` | 判定对象是否就是"该来源是否可用" | K04–K07 → `true` |
+
+### 14.2 运行时映射（唯一入口）
+
+```
+if 判据.judges_availability:
+    # 读取失败本身就是观测结果
+    execution_status = COMPLETED
+    finding = HIT/MISS（按现有判据语义）
+    collection_status = DENIED/MISSING/TIMEOUT
+else if 任一 requires 来源状态 != OK:
+    execution_status = UNKNOWN
+    result_reason = <来源状态映射>
+else:
+    execution_status = COMPLETED
+    finding = HIT/MISS/INFO（按现有语义）
+```
+
+来源状态到 `result_reason` 的映射：`DENIED→permission_denied`、`MISSING→source_missing`、
+`TIMEOUT→timeout`、`ERROR→parse_error`、`EMPTY/TRUNCATED→insufficient_evidence`。
+
+### 14.3 三个真实案例的预期结果
+
+| 判据 | 现状（1.1.1） | B1 后期望 |
+|---|---|---|
+| `ATT01`（KeyStore 证明） | 云机 `ATT_RESULT=TIMEOUT` 却记 `MISS`、计入分母 | `UNKNOWN + timeout`，不计分母；真机 `chain=4` 仍 `COMPLETED/MISS` |
+| `K04`–`K07`（可读性） | 云机 `EACCES/ENOENT` 记 `MISS` | 保持 `COMPLETED/MISS`，另记 `collection_status`（`judges_availability=true`） |
+| `H01`（SoC 拓扑） | SoC/拓扑缺失时动态 `INFO` | `UNKNOWN + insufficient_evidence`，`legacy_verdict=INFO` |
+| `N_IFACES`（网络接口） | 平台返回 null → 旧版裸 NPE；现为 `ERR:NO_IFACES`（#52） | 作为来源状态 `ERROR` 传播，不再进判据结论 |
+
+### 14.4 探针侧前置条件
+
+- `ATT_RESULT` 需区分"我方超时"与"平台失败"（#50 方案 C）：`TIMEOUT_OURS` / `ERR:<类名>`，
+  否则 B1 无法判断该记 `UNKNOWN` 还是保持既有结论
+- 采集键的显式状态（如 `ERR:NO_IFACES`）应统一为 `ERR:<CODE>` 形式，便于映射到 `result_reason`
+
+### 14.5 验收标准（追加）
+
+15. `tests[]` 中 `UNKNOWN` 的判据不计入分母，且 `result_reason` 与采集状态一致
+16. `judges_availability=true` 的判据在来源不可用时仍产出 `COMPLETED/MISS`
+17. 用两台云机 + 真机的现有证据数据回放，`ATT01` 在云机上为 `UNKNOWN`、真机为 `COMPLETED/MISS`
+18. `N_IFACES` 返回 `ERR:NO_IFACES` 时进入 `result_reason` 而不是判据结论
+
+### 14.6 与 #49 的关系
+
+N02 的规则变更（#49）是独立语义变更，走版本与基线流程；B1 的证据可用性模型不依赖它，
+但两者都改 `RULESET_VERSION` 时必须按顺序合并并各自重采基线。
