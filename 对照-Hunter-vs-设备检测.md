@@ -20,7 +20,7 @@
 ```
 gsm.version.ril-impl        = vsim-ril 1.0
 persist.radio.vsim.*        = 75 条
-persist.radio.vsim.dbg.imei = ***REMOVED***
+persist.radio.vsim.dbg.imei = <REDACTED>
 ```
 
 以及：
