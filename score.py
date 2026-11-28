@@ -559,6 +559,56 @@ def _sen_vendors(s):
     return out
 
 
+# 画像字段状态取值（设计 §3.1）
+PROFILE_STATUS = ("OK", "UNKNOWN", "NOT_COLLECTED", "DENIED", "NOT_SUPPORTED")
+
+
+def _profile_field(raw, source):
+    """观察事实字段：只存原值 + 来源 + 状态，不猜测、不填 unknown 占位。"""
+    v = (raw or "").strip()
+    if not v:
+        return {"value": None, "source": source, "status": "NOT_COLLECTED"}
+    if v.startswith("ERR:"):
+        st = "DENIED" if "SecurityException" in v else "UNKNOWN"
+        return {"value": None, "source": source, "status": st}
+    if v.lower() in ("unknown", "absent", "null", "none", "n/a"):
+        return {"value": None, "source": source, "status": "UNKNOWN"}
+    return {"value": v, "source": source, "status": "OK"}
+
+
+def device_profile(kv):
+    """设备画像（设计 §3.1）：只存观察事实，字段 = 值 + 来源 + 状态。"""
+    return {
+        "identity": {
+            "model": _profile_field(kv.get("B_MODEL"), "Build.MODEL"),
+            "soc_claimed": _profile_field(kv.get("B_SOC_MODEL"), "Build.SOC_MODEL"),
+        },
+        "system": {
+            "android": _profile_field(kv.get("B_RELEASE"), "Build.VERSION.RELEASE"),
+            "security_patch": _profile_field(kv.get("B_SECPATCH"),
+                                             "ro.build.version.security_patch"),
+        },
+        "runtime": {
+            "selinux": _profile_field(kv.get("PROBE_SELINUX"), "/proc/self/attr/current"),
+        },
+        "collector": {
+            "probe_version": _profile_field(kv.get("PROBE_VERSION"), "probe"),
+            "ruleset": {"value": RULESET_VERSION, "source": "score", "status": "OK"},
+            "fingerprint": {"value": ruleset_fingerprint(), "source": "score", "status": "OK"},
+        },
+    }
+
+
+def environment_assessment():
+    """派生画像（设计 §3.2）：B1 只留 schema 不产生值（kind_hint/confidence 不填）。"""
+    return {
+        "kind_hint": None,
+        "confidence": None,
+        "rule_version": RULESET_VERSION,
+        "evidence": [],
+    }
+
+
 def load_result(path):
     """读取 score JSON 并做最小结构校验；结构不符时抛 ValueError（可读消息）。
 
@@ -755,6 +805,8 @@ def main():
                            hit=hits, total=total,
                            rows=[dict(id=r[0], cat=r[1], name=r[2], verdict=r[3], detail=r[4]) for r in rows],
                            tests=test_rows(kv, rows),
+                           device_profile=device_profile(kv),
+                           environment_assessment=environment_assessment(),
                            ruleset=dict(version=RULESET_VERSION, fingerprint=ruleset_fingerprint(),
                                         checks=len(CHECKS)),
                            probe=dict(version=kv.get("PROBE_VERSION", "unknown")),

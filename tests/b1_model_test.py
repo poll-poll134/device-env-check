@@ -187,6 +187,46 @@ check("judge 键均有合法 used_by", not bad_used, str(bad_used[:5]))
 bad_prof = [k for k, v in km.items() if v["role"] == "profile" and not k.startswith("FP_")]
 check("profile 键均为 FP_*", not bad_prof, str(bad_prof[:5]))
 
+
+# 10) 设备画像（设计 §3）
+prof = score.device_profile(kv_of("probe-cloud-a53.txt"))
+required = {"identity": ("model", "soc_claimed"),
+            "system": ("android", "security_patch"),
+            "runtime": ("selinux",),
+            "collector": ("probe_version", "ruleset", "fingerprint")}
+schema_ok = True
+for sec, fields in required.items():
+    if sec not in prof:
+        schema_ok = False
+        continue
+    for f in fields:
+        item = prof[sec].get(f)
+        if not (isinstance(item, dict) and set(item) == {"value", "source", "status"}
+                and isinstance(item["source"], str) and item["status"] in score.PROFILE_STATUS):
+            schema_ok = False
+check("device_profile 结构合法（值+来源+状态）", schema_ok, str(prof)[:200])
+check("device_profile.soc_claimed 的 unknown 占位被归一为 UNKNOWN/null",
+      prof["identity"]["soc_claimed"] == {"value": None, "source": "Build.SOC_MODEL",
+                                          "status": "UNKNOWN"},
+      str(prof["identity"]["soc_claimed"]))
+check("collector.ruleset / fingerprint 与当前一致",
+      prof["collector"]["ruleset"]["value"] == score.RULESET_VERSION
+      and prof["collector"]["fingerprint"]["value"] == score.ruleset_fingerprint())
+
+empty_prof = score.device_profile({})
+check("缺失字段 → NOT_COLLECTED",
+      empty_prof["identity"]["model"]["status"] == "NOT_COLLECTED"
+      and empty_prof["identity"]["model"]["value"] is None)
+denied_prof = score.device_profile({"PROBE_SELINUX": "ERR:SecurityException:x"})
+check("权限拒绝 → DENIED",
+      denied_prof["runtime"]["selinux"]["status"] == "DENIED", str(denied_prof["runtime"]))
+
+ea = score.environment_assessment()
+check("environment_assessment 只留 schema（不产生 kind_hint/confidence）",
+      ea == {"kind_hint": None, "confidence": None,
+             "rule_version": score.RULESET_VERSION, "evidence": []}, str(ea))
+check("画像不改变规则指纹", score.ruleset_fingerprint() == "39e2274d07380345")
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
