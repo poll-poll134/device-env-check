@@ -106,6 +106,17 @@ fun main() {
           prof["collector"]!!["probe_version"]!!.value == BuildInfo.PROBE_VERSION
                   && prof["collector"]!!["ruleset"]!!.value == BuildInfo.RULESET_VERSION)
 
+
+    // ---- v1.6.1：首页只呈现确认结论 ----
+    val redmiCons = Consistency.identity(redmi ?: emptyMap())
+    val headline = UiSummary.conflictHeadline(redmiCons)
+    check("有冲突时首页显示冲突摘要", headline != null && headline.contains("android_release"), headline ?: "null")
+    check("冲突摘要不含证据不足/采集数字", headline != null && !headline.contains("证据不足") && !headline.contains("采集"), headline ?: "null")
+    val cleanCons = Consistency.identity(mapOf(
+        "B_MODEL" to "OnePlus PJA110", "B_BRAND" to "OnePlus",
+        "S_DEVICE_NAME" to "OnePlus PJA110", "B_RELEASE" to "16", "B_SDK" to "36"))
+    check("无冲突时首页不显示身份行", UiSummary.conflictHeadline(cleanCons) == null, "")
+
     println()
     if (fails > 0) {
         println("[FAIL] $fails 项")

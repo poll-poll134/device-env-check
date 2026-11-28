@@ -136,30 +136,18 @@ object Ui {
         })
 
         val cons = Consistency.identity(kv)
-        val q = Consistency.quality(r)
         root.addView(tv(ctx, "探针 v${BuildInfo.PROBE_VERSION} · 规则 ${BuildInfo.RULESET_VERSION}", 11f, FAINT).apply {
             gravity = Gravity.CENTER
             setPadding(0, 8, 0, 0)
         })
-        val consColor = if (cons.conflict > 0) ORANGE else DIM
-        root.addView(tv(ctx,
-            "身份一致性　一致 ${cons.consistent} · 冲突 ${cons.conflict} · 证据不足 ${cons.insufficient}",
-            12f, consColor).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, 10, 0, 0)
-        })
-        if (cons.conflicts.isNotEmpty()) {
-            root.addView(tv(ctx, "冲突： " + cons.conflicts.joinToString("、") { it.fact },
-                11.5f, RED).apply {
+        // 首页只呈现已确认结论：身份冲突存在时才显示；未知/证据不足属于产品覆盖缺陷，
+        // 不在首页展示（完整清单见导出报告的「数据质量」段）。
+        UiSummary.conflictHeadline(cons)?.let { line ->
+            root.addView(tv(ctx, line, 12f, ORANGE).apply {
                 gravity = Gravity.CENTER
-                setPadding(0, 2, 0, 0)
+                setPadding(0, 10, 0, 0)
             })
         }
-        root.addView(tv(ctx, "数据质量　采集 ${q.collected} · 计分 ${q.scored} · 证据不足 ${q.info}",
-            12f, DIM).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, 4, 0, 0)
-        })
 
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL

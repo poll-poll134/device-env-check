@@ -115,7 +115,7 @@ if command -v "$KOTLINC" >/dev/null 2>&1; then
   if "$KOTLINC" -include-runtime -d "$TMP/report-content.jar" \
       apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/Sensitive.kt \
       apk/src/com/dsh/probe/Scorer.kt apk/src/com/dsh/probe/Consistency.kt \
-      apk/src/com/dsh/probe/ReportContent.kt apk/test/com/dsh/probe/ReportContentTest.kt \
+      apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/ReportContent.kt apk/test/com/dsh/probe/ReportContentTest.kt \
       >"$TMP/kotlinc-report.log" 2>&1; then
     step "App 交付包内容" java -jar "$TMP/report-content.jar"
   else
