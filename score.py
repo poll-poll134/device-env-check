@@ -98,6 +98,13 @@ REQUIRES = {
 # 判定对象就是"来源是否可用"的判据：读取失败即观测结果（§14.1）
 JUDGES_AVAILABILITY = {"K04", "K05", "K06", "K07"}
 
+# B1 结果分类：chain + category（设计 §2.1；B1 全部为环境链，能力链留给 B2）
+CATEGORY_EN = {
+    "K": "container", "I": "identity", "H": "hardware", "N": "network",
+    "S": "system", "B": "behavior", "R": "region", "A": "attestation",
+}
+TEST_VERSION = 1
+
 # 运行时 INFO 原因码：与 docs/check-mapping.json 的 info_reason 一致（测试校验）
 INFO_REASON = {
     "K03": "legacy_downgraded",
@@ -695,6 +702,9 @@ def test_rows(kv, rows=None):
                 status, finding, reason = "UNKNOWN", None, "no_info_reason"
         out.append(dict(
             test_id=cid,
+            test_version=TEST_VERSION,
+            chain="environment",
+            category="environment/" + CATEGORY_EN.get(cat, cat.lower()),
             cat=cat,
             name=name,
             execution_status=status,

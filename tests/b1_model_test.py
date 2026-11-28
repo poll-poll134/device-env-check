@@ -227,6 +227,22 @@ check("environment_assessment 只留 schema（不产生 kind_hint/confidence）"
              "rule_version": score.RULESET_VERSION, "evidence": []}, str(ea))
 check("画像不改变规则指纹", score.ruleset_fingerprint() == "39e2274d07380345")
 
+
+# 11) chain / category / test_version（设计 §2.1）
+tests_redmi = score.test_rows(kv_of("probe-cloud-redmi.txt"))
+check("B1 全部为环境链", all(t["chain"] == "environment" for t in tests_redmi))
+check("环境链数量 == 46", sum(1 for t in tests_redmi if t["chain"] == "environment") == 46)
+check("test_version 均为 1", all(t["test_version"] == 1 for t in tests_redmi))
+_cat_ok = all(
+    t["category"] == "environment/" + score.CATEGORY_EN.get(t["cat"], t["cat"].lower())
+    for t in tests_redmi)
+check("category = environment/<cat 词表>", _cat_ok)
+_known = {"environment/container", "environment/identity", "environment/hardware",
+          "environment/network", "environment/system", "environment/behavior",
+          "environment/region", "environment/attestation"}
+check("category 取值在词表内", {t["category"] for t in tests_redmi} <= _known,
+      str({t["category"] for t in tests_redmi} - _known))
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
