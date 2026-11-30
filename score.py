@@ -733,11 +733,11 @@ def environment_assessment():
 # ---------------- B2 身份一致性（设计 docs/b2-design.md）----------------
 # 事实 → 来源键（顺序仅用于报告展示）
 IDENTITY_FACTS = {
-    "model": ["B_MODEL", "F_DT_MODEL", "N_DT_MODEL"],
+    "model": ["B_MODEL", "F_DT_MODEL", "N_DT_MODEL", "G_ro_product_model"],
     "device_name": ["S_DEVICE_NAME"],
-    "brand": ["B_BRAND", "FP_BRAND"],
-    "product": ["B_PRODUCT", "FP_PRODUCT"],
-    "device_codename": ["B_DEVICE", "FP_DEVICE"],
+    "brand": ["B_BRAND", "FP_BRAND", "G_ro_product_brand"],
+    "product": ["B_PRODUCT", "FP_PRODUCT", "G_ro_product_name"],
+    "device_codename": ["B_DEVICE", "FP_DEVICE", "G_ro_product_device"],
     "android_release": ["B_RELEASE", "FP_RELEASE"],
     "release_sdk": ["B_RELEASE", "B_SDK"],
     "build_id": ["B_ID", "FP_ID"],

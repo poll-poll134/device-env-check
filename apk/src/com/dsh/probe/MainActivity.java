@@ -629,7 +629,9 @@ public class MainActivity extends Activity {
                 "persist.radio.vsim.dbg.iccid", "persist.radio.vsim.msisdn",
                 "persist.sys.display.width", "persist.sys.display.height",
                 "persist.sys.display.dpi", "persist.vendor.resolution.main",
-                "ro.build.version.security_patch", "ro.build.date"
+                "ro.build.version.security_patch", "ro.build.date",
+                // 身份多来源（#76）：getprop 与 Build.* 是不同读取路径，可交叉验证
+                "ro.product.model", "ro.product.brand", "ro.product.device", "ro.product.name"
             };
             for (String k : keys) kv("G_" + k.replace('.', '_'), prop(all, k));
             int vsim = 0;
