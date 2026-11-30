@@ -159,7 +159,7 @@ PR #36 的三个 job 全部通过（含「证据完整性」「设计文档状�
 | job | 内容 |
 |---|---|
 | `python-checks`（36 项） | 报告一致性与数据质量：报告校验、文档同步/引用、CI 步骤引用、证据完整性、证据脱敏契约、规则指纹、设计来源表、稳定性契约、分析工具冒烟与版本隔离、Shell 变量、样本隐私、明文标识、解析鲁棒性、脱敏扫描、CLI 错误路径、报告元数据覆盖、App 报告五字段覆盖与生成同步、Redmi 镜像报告回归、校验项数量一致性、工具包自包含性、Activity 销毁接线与断线变异 |
-| `gate-tests`（7 项） | Gate 纯逻辑 30 项 + 采集 I/O 16 项 + 探针 N_IFACES 回归 + App 交付包内容 + 检测生命周期/修复建议（纯 JVM，不依赖 Android SDK） |
+| `gate-tests`（8 项） | Gate 纯逻辑 30 项 + 采集 I/O 16 项 + 探针 N_IFACES 回归 + App 交付包内容 + 检测生命周期/修复建议（纯 JVM，不依赖 Android SDK） |
 | `kotlin-parity`（4 项） | 8 个样本 parity + 变异测试 + 全路径 canary |
 
 > 单一事实来源：`.github/workflows/ci.yml`；本地用 `./scripts/check_all.sh` 复现（输出末尾会给出实际通过项数，避免文档写死数字漂移）。

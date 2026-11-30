@@ -24,6 +24,7 @@ object UiSummary {
      * UNKNOWN / NOT_APPLICABLE 不提示（未观测不等于失败）。
      */
     fun capabilityHeadline(caps: List<CapabilityResult>): String? {
+        // NOT_RUN（无权限）/ UNKNOWN（未观测）/ NOT_APPLICABLE（无此能力）都不算异常
         val bad = caps.filter { it.status == CapabilityResult.FAIL }
         if (bad.isEmpty()) return null
         val names = bad.map { "${it.capability}/${it.layer}" }.distinct()
