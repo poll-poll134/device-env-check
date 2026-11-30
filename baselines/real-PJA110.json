@@ -336,8 +336,8 @@
   }
  ],
  "ruleset": {
-  "version": "1.1.0",
-  "fingerprint": "39e2274d07380345",
+  "version": "1.2.0",
+  "fingerprint": "9433d27771e820b4",
   "checks": 46
  },
  "probe": {
@@ -532,5 +532,6 @@
   "V_HAS_VIBRATOR": "true",
   "V_AMPLITUDE": "true"
  },
- "raw_masked": true
+ "raw_masked": true,
+ "fingerprint": "9433d27771e820b4"
 }

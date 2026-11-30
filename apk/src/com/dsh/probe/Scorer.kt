@@ -305,8 +305,7 @@ object Scorer {
         // ---- 网络 / 外设 ----
         add("N01", "wlan0 使用容器私网地址", "N", "P2", kv["N_LINK_ADDR"] ?: "") { false }
         add("N02", "蓝牙名是耳机型号", "N", "P2", kv["S_BT_NAME"] ?: "") {
-            Regex("WF-|AirPods|Buds|FreeBuds|耳机|WH-", RegexOption.IGNORE_CASE)
-                .containsMatchIn(kv["S_BT_NAME"] ?: "")
+            isHeadphoneName(kv["S_BT_NAME"] ?: "", kv)
         }
         add("N03", "系统包可见 Launcher3（非厂商桌面）", "N", "P2", kv["F_PRIVAPP_LAUNCHER"] ?: "") {
             (kv["F_PRIVAPP_LAUNCHER"] ?: "").lowercase().contains("launcher3")
@@ -331,6 +330,43 @@ object Scorer {
         val assessable = evTotal == 0 || ratio >= JudgeKeys.MIN_ASSESSABLE_RATIO
         return Result(fixed, hit, scored.size, fixed.size, score,
             ratio, evChecks, evTotal, assessable)
+    }
+
+    /**
+     * 蓝牙名是否为耳机/音频设备（#49，与 score.py is_headphone_name 同语义）。
+     *
+     * - 明确品类/型号词直接命中
+     * - 品牌词命中且不出现在设备自身标识里（避免 Sony Xperia 之类误判）
+     * - 采集失败（ERR/空/null）不命中：证据不足不等于耳机
+     */
+    private fun isHeadphoneName(name: String, kv: Map<String, String>): Boolean {
+        val n = name.trim()
+        if (n.isEmpty() || n.startsWith("ERR:") ||
+            n.lowercase() in setOf("null", "none", "unknown", "n/a")
+        ) return false
+        val patterns = Regex(
+            "wf-|wh-|wi-|airpods|buds|freebuds|enco|tws|pxc|momentum|quietcomfort|" +
+                    "soundlink|soundcore|liberty|space a40|charge|flip \\d|boombox|" +
+                    "耳机|headphone|earbud|earphone", RegexOption.IGNORE_CASE
+        )
+        if (patterns.containsMatchIn(n)) return true
+        val low = n.lowercase()
+        val deviceText = listOf("B_BRAND", "B_MODEL", "B_MANUFACTURER", "B_DEVICE", "B_PRODUCT")
+            .joinToString(" ") { kv[it] ?: "" }.lowercase().replace(" ", "")
+        val brands = listOf(
+            "jbl", "sony", "bose", "sennheiser", "beats", "realme", "soundcore", "anker",
+            "edifier", "marshall", "harman", "akg", "audio-technica", "jabra", "plantronics",
+            "skullcandy", "1more", "qcy", "haylou", "fiio", "shure", "final", "moondrop",
+            "nothing ear", "oneplus buds", "oppo enco", "vivo tws", "huawei freebuds",
+            "xiaomi buds", "redmi buds", "lenovo thinkplus", "baseus", "ugreen", "tozo"
+        )
+        for (brand in brands) {
+            if (low.contains(brand)) {
+                if (deviceText.contains(brand.replace(" ", ""))) return false
+                return true
+            }
+        }
+        return false
     }
 
     private fun tzOk(country: String, tz: String): Boolean {

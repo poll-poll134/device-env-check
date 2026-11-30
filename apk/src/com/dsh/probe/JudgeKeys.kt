@@ -44,7 +44,7 @@ object JudgeKeys {
         "K08" to listOf("F_THERMAL_TYPE"),
         "K09" to listOf("N_UNAME"),
         "N01" to listOf("N_LINK_ADDR"),
-        "N02" to listOf("S_BT_NAME"),
+        "N02" to listOf("B_BRAND", "B_DEVICE", "B_MANUFACTURER", "B_MODEL", "B_PRODUCT", "S_BT_NAME"),
         "N03" to listOf("F_PRIVAPP_LAUNCHER"),
         "R01" to listOf("R_WIDEVINE", "R_WV_LEVEL"),
         "RG01" to listOf("RG_LOCALE", "RG_SIM_COUNTRY", "RG_TZ"),

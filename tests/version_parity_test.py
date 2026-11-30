@@ -41,7 +41,7 @@ def int_const(name):
 
 
 probe = const("PROBE_VERSION")
-check("BuildInfo.PROBE_VERSION 形如 1.6.x", bool(probe) and re.match(r"^1\.6\.\d+$", probe), str(probe))
+check("BuildInfo.PROBE_VERSION 形如 x.y.z", bool(probe) and re.match(r"^\d+\.\d+\.\d+$", probe), str(probe))
 check("BuildInfo.PROBE_VERSION == APK_VERSION_NAME",
       probe == const("APK_VERSION_NAME"), f"{probe} vs {const('APK_VERSION_NAME')}")
 check("BuildInfo.RULESET_VERSION == score.RULESET_VERSION",

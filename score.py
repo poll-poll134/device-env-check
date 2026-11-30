@@ -42,7 +42,7 @@ HARD = {"K01", "K02", "K09", "I05", "I06", "I07", "I10"}
 INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT02", "B01", "K03"}
 
 # 判据集版本：判据语义、阈值、INFO 条件发生任何变化都必须递增
-RULESET_VERSION = "1.1.0"
+RULESET_VERSION = "1.2.0"
 
 # ---------------- B1 结果模型元数据 ----------------
 # 来源声明：与 docs/b1-design.md §14.7 双向一致（tests/b1_model_test.py 校验）
@@ -588,8 +588,49 @@ chk("N01", "N", "wlan0 使用容器私网地址",
                 and "wlan0" in kv.get("N_LINK_ADDR", ""),
     lambda kv: kv.get("N_LINK_ADDR", ""))
 
+# 耳机/消费音频品牌与型号词（#49）：清单式是治标，但配合「与设备型号无关」结构判断可显著减少漏检
+_HEADPHONE_BRANDS = (
+    "jbl", "sony", "bose", "sennheiser", "beats", "realme", "soundcore", "anker",
+    "edifier", "marshall", "harman", "akg", "audio-technica", "jabra", "plantronics",
+    "skullcandy", "1more", "qcy", "haylou", "fiio", "shure", "final", "moondrop",
+    "nothing ear", "oneplus buds", "oppo enco", "vivo tws", "huawei freebuds",
+    "xiaomi buds", "redmi buds", "lenovo thinkplus", "baseus", "ugreen", "tozo",
+)
+_HEADPHONE_PATTERNS = re.compile(
+    r"wf-|wh-|wi-|airpods|buds|freebuds|enco|tws|pxc|momentum|quietcomfort|"
+    r"soundlink|soundcore|liberty|space a40|charge|flip \d|boombox|"
+    r"耳机|headphone|earbud|earphone", re.I)
+
+
+def is_headphone_name(name, kv=None):
+    """判断蓝牙名是否为耳机/音频设备（#49）。
+
+    - 明确型号/品类词直接命中
+    - 品牌词命中，且该词不出现在设备型号/品牌里（避免把 "Sony Xperia" 这类手机误判）
+    - 采集失败（ERR/空/null）不命中：这是证据不足，不是耳机
+    """
+    n = (name or "").strip()
+    if not n or n.startswith("ERR:") or n.lower() in ("null", "none", "unknown", "n/a"):
+        return False
+    if _HEADPHONE_PATTERNS.search(n):
+        return True
+    low = n.lower()
+    kv = kv or {}
+    device_text = " ".join([
+        kv.get("B_BRAND", ""), kv.get("B_MODEL", ""), kv.get("B_MANUFACTURER", ""),
+        kv.get("B_DEVICE", ""), kv.get("B_PRODUCT", ""),
+    ]).lower()
+    for brand in _HEADPHONE_BRANDS:
+        if brand in low:
+            # 品牌词出现在设备自身标识里（如 Sony 手机的蓝牙名）时不判为耳机
+            if brand.replace(" ", "") in device_text.replace(" ", ""):
+                return False
+            return True
+    return False
+
+
 chk("N02", "N", "蓝牙名是耳机型号",
-    lambda kv: bool(re.search(r"WF-|AirPods|Buds|FreeBuds|耳机|WH-", kv.get("S_BT_NAME", ""), re.I)),
+    lambda kv: bool(is_headphone_name(kv.get("S_BT_NAME", ""), kv)),
     lambda kv: kv.get("S_BT_NAME", ""))
 
 chk("N03", "N", "系统包可见 Launcher3（非厂商桌面）",
