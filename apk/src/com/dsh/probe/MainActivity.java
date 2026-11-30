@@ -136,6 +136,11 @@ public class MainActivity extends Activity {
         Log.i(TAG, "ACTIVITY_CREATED inst=" + System.identityHashCode(this)
                 + " export=" + exportMode + " sim_timeout=" + simTimeout + " sim_fail=" + simFail);
         boolean auto = getIntent() != null && getIntent().getBooleanExtra("auto", false);
+        if (sSuppressNextAuto) {
+            sSuppressNextAuto = false;
+            auto = false;
+            Log.w(TAG, "SIM_RECREATE 新实例抑制自动检测（隔离旧实例副作用）");
+        }
         if (auto) {
             beginProbe();
         } else {
@@ -1233,6 +1238,8 @@ public class MainActivity extends Activity {
     private boolean simFail = false;
     /** #80 验证：启动后 replica 一次 destroy→create，用于复现"旧实例回调"场景 */
     private boolean simRecreate = false;
+    /** #80 验证：recreate 产生的下一个实例不再自动检测，隔离旧实例的副作用 */
+    private static volatile boolean sSuppressNextAuto = false;
 
     /** 进行中的 worker 与 watchpage 句柄，销毁时取消（#80） */
     private volatile Thread probeWorker;
@@ -1288,6 +1295,7 @@ public class MainActivity extends Activity {
             Log.w(TAG, "SIM_RECREATE 注入：3s 后 recreate() 销毁本实例");
             ui().postDelayed(() -> {
                 Log.w(TAG, "SIM_RECREATE 执行 recreate()");
+                sSuppressNextAuto = true;   // 让重建后的实例不自动检测
                 recreate();
             }, 3000L);
         }
