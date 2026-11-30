@@ -52,7 +52,8 @@ object Consistency {
         "gpu_renderer" to listOf("G_RENDERER", "G_persist_gpu_renderer"),
         "display_resolution" to listOf("SYS_WxH", "G_persist_vendor_resolution_main"),
         "hardware_vendor" to listOf("B_HARDWARE", "G_ro_hardware"),
-        "kernel_version" to listOf("F_PROC_VERSION", "N_PROC_VERSION")
+        // uname(2) 不依赖 /proc 可读性（#76，与 score.py 同源）
+        "kernel_version" to listOf("F_PROC_VERSION", "N_PROC_VERSION", "N_UNAME", "SYS_OS_VERSION")
     )
 
     private val ALIASES: Map<String, Set<String>> = mapOf(

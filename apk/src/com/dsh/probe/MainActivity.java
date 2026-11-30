@@ -592,6 +592,8 @@ public class MainActivity extends Activity {
         safe("N_DT_MODEL", () -> trimNul(RawProbe.read("/proc/device-tree/model")));
         safe("N_DT_COMPAT", () -> trimNul(RawProbe.read("/proc/device-tree/compatible")));
         safe("N_UNAME", () -> RawProbe.uname());
+        // Java 系统属性：与 /proc、uname 互为独立来源，用于内核版本交叉验证（#76）
+        safe("SYS_OS_VERSION", () -> System.getProperty("os.version"));
         safe("N_MOUNTS_LXC", () -> countOcc(RawProbe.read("/proc/self/mounts"), "lxcfs"));
         safe("N_CGROUP_SYSTEMD", () -> countOcc(RawProbe.read("/proc/self/cgroup"), "systemd"));
         safe("N_CPU_PARTS", () -> cpuParts(RawProbe.read("/proc/cpuinfo")));

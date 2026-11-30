@@ -814,6 +814,10 @@
     "SI01"
    ]
   },
+  "SYS_OS_VERSION": {
+   "role": "diagnostic",
+   "used_by": []
+  },
   "S_ANDROID_ID": {
    "role": "diagnostic",
    "used_by": []

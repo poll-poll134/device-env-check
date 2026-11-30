@@ -748,7 +748,8 @@ IDENTITY_FACTS = {
     "gpu_renderer": ["G_RENDERER", "G_persist_gpu_renderer"],
     "display_resolution": ["SYS_WxH", "G_persist_vendor_resolution_main"],
     "hardware_vendor": ["B_HARDWARE", "G_ro_hardware"],
-    "kernel_version": ["F_PROC_VERSION", "N_PROC_VERSION"],
+    # uname(2) 不依赖 /proc 可读性：云机常见 /proc/version 被拒但 uname 仍可读（#76）
+    "kernel_version": ["F_PROC_VERSION", "N_PROC_VERSION", "N_UNAME", "SYS_OS_VERSION"],
 }
 
 # 平台别名组（同组内视为同一平台；未知平台不强分类）

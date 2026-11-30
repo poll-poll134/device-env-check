@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "note": "证据缺口处置登记（#76）：每个缺口必须有 disposition，不允许长期悬空",
+  "dispositions": {
+    "CAM01": {"kind": "permission", "action": "zero-permission 轮记为证据不足；授权轮可验证", "issue": 76},
+    "R01": {"kind": "platform_limit", "action": "需 Widevine 授权与设备证书，云机不可得；保持 INFO", "issue": 76},
+    "K03": {"kind": "platform_limit", "action": "容器时钟语义差异，仅记录不判定", "issue": 76},
+    "K04": {"kind": "vendor_restricted", "action": "/proc/device-tree 在云机不可读；标注不适用", "issue": 76},
+    "K05": {"kind": "vendor_restricted", "action": "/proc/version 可能被拒；已加 uname/os.version 备选来源", "issue": 76},
+    "K06": {"kind": "vendor_restricted", "action": "/dev 枚举受容器限制；标注不适用", "issue": 76},
+    "K07": {"kind": "vendor_restricted", "action": "/proc/bus/input 受 SELinux 限制；标注不适用", "issue": 76},
+    "K08": {"kind": "vendor_restricted", "action": "/sys/class/thermal 不可读；标注不适用", "issue": 76},
+    "I08": {"kind": "disguise", "action": "云机 SOC_MODEL 缺失/伪装；用 board.platform 交叉，保持 INFO", "issue": 76},
+    "I09": {"kind": "disguise", "action": "first_api_level 与 SDK 差异；保持 INFO", "issue": 76},
+    "H02": {"kind": "framework", "action": "显示名本地化差异；保持 INFO", "issue": 76},
+    "B01": {"kind": "heuristic", "action": "样本量不足时不下结论；保持 INFO", "issue": 76},
+    "RG02": {"kind": "heuristic", "action": "区域与时区组合差异；保持 INFO", "issue": 76},
+    "ATT02": {"kind": "platform_limit", "action": "证明链签发者依赖 TEE；云机不可得，保持 INFO", "issue": 76},
+    "S04": {"kind": "framework", "action": "包数量与目标机型 BOM 相关；保持 INFO", "issue": 76},
+    "N01": {"kind": "container", "action": "容器网络地址；容器环境本来就应如此，保持 INFO", "issue": 76}
+  },
+  "resolved": {
+    "kernel_version": {"change": "新增 N_UNAME 与 SYS_OS_VERSION 交叉来源", "issue": 76}
+  }
+}
