@@ -10,7 +10,7 @@
 |---|---|---|
 | **v1.6.3** | [GitHub Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.3) · device-env-check-v1.6.3.apk | 修复 Activity 销毁后旧回调仍可能覆盖结果/重复导出（#80） | 修复检测无限加载、导出重试与启动开关恢复，补回报告修复建议 |
 
-- APK SHA-256：`3ccf73fe0e91c9ea906ad70227d002568f3516a78feca917d2a13ee8ffd6547a`
+- APK SHA-256：`18bb1b4bbf2a1f86b6d33c7f07aa1decd0480f2590cc840fef5852013dd7555b`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0/v1.6.0 相同证书，可直接覆盖升级）
 - 历史版本：[v1.6.2](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.2) · [v1.6.1](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.1) · [v1.6.0](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.0) · [v1.5.0](https://github.com/poll-poll134/device-env-check/releases/tag/v1.5.0)
 - 各版本变更：[docs/releases/v1.6.3.md](docs/releases/v1.6.3.md)
