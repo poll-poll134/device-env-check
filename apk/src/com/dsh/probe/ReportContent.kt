@@ -44,6 +44,12 @@ object ReportContent {
     }
 
     /**
+     * 设备派生值（指纹、来源值等）既要代码样式，又要完整 Markdown 转义（Codex P2）。
+     * 与 codeCell（仅用于可信 META 参考实现）区分，避免设备值里的 `*`/`[`/` 破坏结构。
+     */
+    private fun valueCell(value: String): String = "<code>${mdText(value)}</code>"
+
+    /**
      * 代码/参考实现用 `<code>` 包裹（交付报告为 Markdown，App 自带渲染）。
      *
      * - 只做安全转义（`&`/`<`/`>`/`|`），**不使用 `&#NN;` 数值实体**，
@@ -115,7 +121,7 @@ object ReportContent {
         l("|---|---|---|---|---|")
         Consistency.deviceProfile(kv).forEach { (sec, fields) ->
             fields.forEach { (name, f) ->
-                l("| ${mdText(sec)} | ${mdText(name)} | ${codeCell(f.value ?: "-")} | ${mdText(f.source)} | ${mdText(f.status)} |")
+                l("| ${mdText(sec)} | ${mdText(name)} | ${valueCell(f.value ?: "-")} | ${mdText(f.source)} | ${mdText(f.status)} |")
             }
         }
         l()
@@ -131,7 +137,7 @@ object ReportContent {
             l("|---|---|---|")
             cons.conflicts.forEach { f ->
                 val vals = f.sources.entries.filter { it.value.status == "OK" }
-                    .joinToString("；") { (k, v) -> "${codeCell(k)}=${codeCell(Sensitive.maskValue(k, v.value ?: ""))}" }
+                    .joinToString("；") { (k, v) -> "${codeCell(k)}=${valueCell(Sensitive.maskValue(k, v.value ?: ""))}" }
                 l("| ${codeCell(f.fact)} | $vals | 冲突 |")
             }
             l()
@@ -260,7 +266,7 @@ object ReportContent {
             l("|---|---|")
             fps.forEach { (k, v) ->
                 // 报告正文也属于交付物，指纹值必须走同一套脱敏
-                l("| ${mdText(k.removePrefix("FP_"))} | ${codeCell(Sensitive.maskValue(k, v).take(80))} |")
+                l("| ${mdText(k.removePrefix("FP_"))} | ${valueCell(Sensitive.maskValue(k, v).take(80))} |")
             }
             l()
         }
