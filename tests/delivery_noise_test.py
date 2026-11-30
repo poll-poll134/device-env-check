@@ -81,7 +81,8 @@ def main():
     kotlinc = os.environ.get("KOTLINC", "kotlinc")
     jar = os.path.join(tmp, "noise.jar")
     cmd = [kotlinc, "-include-runtime", "-d", jar,
-           "apk/src/com/dsh/probe/BuildInfo.kt", "apk/src/com/dsh/probe/JudgeKeys.kt apk/src/com/dsh/probe/Sensitive.kt",
+           "apk/src/com/dsh/probe/BuildInfo.kt", "apk/src/com/dsh/probe/JudgeKeys.kt",
+           "apk/src/com/dsh/probe/Sensitive.kt",
            "apk/src/com/dsh/probe/Scorer.kt", "apk/src/com/dsh/probe/Consistency.kt",
            "apk/src/com/dsh/probe/Suggestions.kt", "apk/src/com/dsh/probe/UiSummary.kt",
            "apk/src/com/dsh/probe/ReportContent.kt", "tests/delivery/NoiseMain.kt"]
