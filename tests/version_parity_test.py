@@ -41,7 +41,9 @@ def int_const(name):
 
 
 probe = const("PROBE_VERSION")
-check("BuildInfo.PROBE_VERSION == 1.6.0", probe == "1.6.0", str(probe))
+check("BuildInfo.PROBE_VERSION 形如 1.6.x", bool(probe) and re.match(r"^1\.6\.\d+$", probe), str(probe))
+check("BuildInfo.PROBE_VERSION == APK_VERSION_NAME",
+      probe == const("APK_VERSION_NAME"), f"{probe} vs {const('APK_VERSION_NAME')}")
 check("BuildInfo.RULESET_VERSION == score.RULESET_VERSION",
       const("RULESET_VERSION") == score.RULESET_VERSION,
       f"{const('RULESET_VERSION')} vs {score.RULESET_VERSION}")
@@ -57,7 +59,7 @@ check("Manifest versionName == BuildInfo.APK_VERSION_NAME",
 check("Manifest versionCode == BuildInfo.APK_VERSION_CODE",
       mc and int(mc.group(1)) == int_const("APK_VERSION_CODE"),
       f"{mc.group(1) if mc else None}")
-check("versionCode 单调大于 v1.5.0（0）", mc and int(mc.group(1)) > 0)
+check("versionCode 大于 v1.6.0（1600）", mc and int(mc.group(1)) > 1600)
 
 check("MainActivity 使用 BuildInfo.PROBE_VERSION",
       "BuildInfo.PROBE_VERSION" in main_activity)
@@ -67,8 +69,12 @@ check("MainActivity 不再硬编码 1.5.0",
 check("ReportContent 含设备画像段", "设备画像（观察事实）" in report)
 check("ReportContent 含身份一致性段", "身份多来源一致性（不计分）" in report)
 check("ReportContent 含数据质量段", "## 数据质量" in report)
-check("Ui 展示身份一致性", "身份一致性" in ui)
-check("Ui 展示数据质量", "数据质量" in ui)
+# v1.6.1 起首页只呈现确认结论：冲突通过 UiSummary 条件渲染，未知/证据不足不上首页。
+# 只检查可执行代码，忽略注释（注释里会出现"数据质量"等说明词）。
+ui_code = "\n".join(line.split("//", 1)[0] for line in ui.splitlines())
+check("Ui 使用 UiSummary 呈现身份冲突", "UiSummary.conflictHeadline(cons)" in ui_code)
+check("Ui 首页不再展示证据不足/数据质量",
+      "证据不足" not in ui_code and "数据质量" not in ui_code)
 check("Ui 展示探针/规则版本", "BuildInfo.PROBE_VERSION" in ui and "BuildInfo.RULESET_VERSION" in ui)
 
 check("Consistency 实现 16 类事实", report is not None and len(

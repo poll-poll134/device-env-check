@@ -64,7 +64,7 @@
 
 B1 能力已进入 Android App，而不仅是 CLI：
 
-- **UI**：结果显示页展示 `探针 v1.6.0 · 规则 1.1.0`、数据质量摘要（采集/计分/证据不足）
+- **UI**：结果显示页展示 `探针 v1.6.1 · 规则 1.1.0`；v1.6.1 起首页不再展示「数据质量/证据不足」（未知=采集缺陷，完整清单只进导出报告，见 `docs/design/ui-confirmed-findings.md`）
 - **导出报告**：`01-report.md` 含「设备画像（观察事实）」与「数据质量」两段
 - **版本/构建常量**：`BuildInfo` ↔ `AndroidManifest` ↔ `score.py` 由 `tests/version_parity_test.py` 守护
 - **实机证据（v1.6.0，零权限）**
