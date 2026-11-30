@@ -1,7 +1,7 @@
 ===BEGIN===
 PROBE_UID=10098
 PROBE_VERSION=1.6.4
-PROBE_PID=59169
+PROBE_PID=62221
 PROBE_SELINUX=u:r:untrusted_app:s0:c98,c256,c512,c768
 B_MANUFACTURER=samsung
 B_BRAND=samsung
@@ -59,9 +59,9 @@ F_PERMS_NIKGAPPS=2
 F_PROC_UPTIME=ERR:FileNotFoundException:/proc/uptime:
 F_BTIME=none
 F_MEMTOTAL_KB=5242880
-T_ELAPSED_MS=15656631784
-T_WALL_MS=1796019015650
-T_UPTIME_MS=5098618785
+T_ELAPSED_MS=15657215781
+T_WALL_MS=1796019599647
+T_UPTIME_MS=5099202781
 T_UPTIME_VS_PROC=ERR:NumberFormatException:For input string: "ERR:FileNotFoundException:/proc/uptime:"
 S_DEVICE_NAME=SM******
 S_ANDROID_ID=0123456789abcdef
@@ -145,7 +145,7 @@ G_ro_build_version_security_patch=2026-10-05
 G_ro_build_date=Mon Nov 27 12:03:55 KST 2023
 G_VSIM_PROP_COUNT=75
 X_GETPROP_OK=740
-CAM_FRAMES=ERR:SecurityException:validateClientPermissionsLocked:1605: Caller "com.dsh.probe" (PID 10098, UID 59169) cannot open camera "0" without camera permission
+CAM_FRAMES=ERR:SecurityException:validateClientPermissionsLocked:1605: Caller "com.dsh.probe" (PID 10098, UID 62221) cannot open camera "0" without camera permission
 M_STATUS_SECCOMP=Seccomp:	2
 M_SELF_CMDLINE=com.dsh.probe
 M_MAPS_LINES=400
@@ -179,7 +179,7 @@ FP_UA=Mozilla/5.0 (Linux; Android 14; SM-A5360 Build/UP1A.231005.007; wv) AppleW
 FP_WEBVIEW=com.google.android.webview@157.0.8103.50
 FP_CODECS=78:ce969950
 FP_AUDIO=3:1,2,18,
-FP_BATTERY=tech=Li-ion volt=4027 temp=250 health=2
+FP_BATTERY=tech=Li-ion volt=4010 temp=250 health=2
 FP_SYSLIB=700:6fdc8b05
 FP_FRAMEWORK=57:b4da753d
 FP_PKGS=3470:c9788c18
