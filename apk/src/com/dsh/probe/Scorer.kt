@@ -289,7 +289,9 @@ object Scorer {
         add("S01", "NikGapps 刷机痕迹", "S", "P2", "files=" + (kv["F_PERMS_NIKGAPPS"] ?: "")) {
             n(kv["F_PERMS_NIKGAPPS"]) > 0
         }
-        add("R01", "Widevine 声称支持但实为不可用", "A", "P3", kv["R_WV_LEVEL"] ?: "") { false }
+        add("R01", "Widevine 声称支持但实为不可用", "A", "P3",
+            "isCryptoSchemeSupported=" + (kv["R_WIDEVINE"] ?: "") +
+                    " / new MediaDrm=" + (kv["R_WV_LEVEL"] ?: "").take(70)) { false }
 
         // 无相机权限时该条不具备判定条件，不应记为 MISS（否则与命令行口径不一致）
         val fixed = items.map {
