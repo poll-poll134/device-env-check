@@ -23,19 +23,31 @@ object SensorCapability {
         val raw = (kv["M_SENSOR_NOISE"] ?: "").trim()
         val results = ArrayList<CapabilityResult>()
 
-        // declared / discoverable：来自传感器列表（无需权限）
+        // declared / discoverable：优先用传感器列表；无列表时用注册结果兜底（Codex P2）
         val senList = kv["SEN_LIST"] ?: ""
-        val hasAccel = senList.contains("Accelerometer", ignoreCase = true) ||
-                raw.contains("regA=") || raw.contains("accel_n=")
-        val hasGyro = senList.contains("Gyroscope", ignoreCase = true) ||
-                raw.contains("regG=") || raw.contains("gyro_n=")
-        for ((cap, present) in listOf("sensor.accel" to hasAccel, "sensor.gyro" to hasGyro)) {
-            results += CapabilityResult(
-                cap, CapabilityResult.DECLARED,
-                if (present) CapabilityResult.PASS else CapabilityResult.NOT_APPLICABLE,
-                evidence = if (present) "sensor 列表含该类型" else "sensor 列表无该类型"
-            )
+        val regA = field(raw, "regA")?.toBooleanStrictOrNull()
+        val regG = field(raw, "regG")?.toBooleanStrictOrNull()
+
+        val explicitlyNone = raw == "no-sensor" || raw.startsWith("ERR:no-sensor")
+        fun declaredOf(cap: String, keyword: String, reg: Boolean?, regName: String): CapabilityResult {
+            val inList = senList.contains(keyword, ignoreCase = true)
+            val status: String
+            val evidence: String
+            when {
+                inList -> { status = CapabilityResult.PASS; evidence = "sensor 列表含该类型" }
+                senList.isNotBlank() -> {
+                    status = CapabilityResult.NOT_APPLICABLE; evidence = "sensor 列表无该类型"
+                }
+                reg == true -> { status = CapabilityResult.PASS; evidence = "$regName=true（列表缺失，按注册结果兜底）" }
+                explicitlyNone -> { status = CapabilityResult.NOT_APPLICABLE; evidence = "系统无该传感器" }
+                reg == false -> { status = CapabilityResult.FAIL; evidence = "$regName=false" }
+                else -> { status = CapabilityResult.UNKNOWN; evidence = "无传感器列表与注册结果" }
+            }
+            return CapabilityResult(cap, CapabilityResult.DECLARED, status, evidence = evidence,
+                reason = if (status == CapabilityResult.FAIL) "sensor_absent" else "")
         }
+        results += declaredOf("sensor.accel", "Accelerometer", regA, "regA")
+        results += declaredOf("sensor.gyro", "Gyroscope", regG, "regG")
 
         if (raw.isEmpty() || raw.startsWith("ERR:no-sensor") || raw == "no-sensor") {
             val reason = if (raw.isEmpty()) "not_collected" else "no_sensor"
@@ -57,9 +69,7 @@ object SensorCapability {
             return results
         }
 
-        // callable：registerListener 是否返回 true
-        val regA = field(raw, "regA")?.toBooleanStrictOrNull()
-        val regG = field(raw, "regG")?.toBooleanStrictOrNull()
+        // callable：registerListener 是否返回 true（regA/regG 已在上面解析）
         results += CapabilityResult("sensor.accel", CapabilityResult.CALLABLE,
             when (regA) {
                 true -> CapabilityResult.PASS

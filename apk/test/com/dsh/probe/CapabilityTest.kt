@@ -62,6 +62,16 @@ fun main() {
     check("register 失败 reason=register_failed",
         byKey(r6, "sensor.accel", "callable")?.reason == "register_failed")
 
+    // 7) 无传感器列表但注册失败 → declared=FAIL（不是静默 PASS）
+    val onlyRegFail = mapOf("M_SENSOR_NOISE" to
+        "regA=false regG=false accel_n=0 accel_std=n/a gyro_n=0 gyro_std=n/a")
+    val r7 = SensorCapability.evaluate(onlyRegFail)
+    check("无列表但注册失败 → declared=FAIL",
+        byKey(r7, "sensor.accel", "declared")?.status == "FAIL",
+        byKey(r7, "sensor.accel", "declared").toString())
+    check("无列表但注册失败 reason=sensor_absent",
+        byKey(r7, "sensor.accel", "declared")?.reason == "sensor_absent")
+
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
     println("[PASS] 传感器能力分层测试通过")
