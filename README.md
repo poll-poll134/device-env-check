@@ -4,6 +4,17 @@
 
 两种形态：**电脑批处理**（`run.sh` / `package.sh`）与**手机端 App**（`apk/out/app-release.apk`，包名 `com.dsh.probe`）。两者用同一套判据，结果一致。
 
+## 最新正式版本
+
+| 版本 | 下载 | 说明 |
+|---|---|---|
+| **v1.6.1** | [GitHub Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.1) · `device-env-check-v1.6.1.apk` | 首页只呈现已确认结论（未知/证据不足不再上首页，完整证据保留在导出报告） |
+
+- APK SHA-256：`9ddf3c239a754acfa0e8be3bb1158bccacfec67457dc5e75db178937a041f4e6`
+- 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0/v1.6.0 相同证书，可直接覆盖升级）
+- 历史版本：[v1.6.0](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.0) · [v1.5.0](https://github.com/poll-poll134/device-env-check/releases/tag/v1.5.0)
+- 各版本变更：[docs/releases/](docs/releases/)
+
 ## 产品长期方向
 
 本项目的最终方向不止于真机/云机识别，而是建设面向 Android 设备、容器与云手机研发的**设备环境分析、功能能力验证、兼容性诊断与持续质量评估平台**。长期目标、核心结论链、工程原则与演进路线见 [产品长期方向](docs/product-vision.md)，方向基准 Issue：[ #35 ](https://github.com/poll-poll134/device-env-check/issues/35)。
