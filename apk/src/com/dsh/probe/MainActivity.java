@@ -1216,12 +1216,16 @@ public class MainActivity extends Activity {
     /** 看门狗时限：超过即强制收敛为 TIMEOUT 终态（#77） */
     private static final long PROBE_DEADLINE_MS = 25000L;
 
+    /** 生命周期与导出流程都是**按实例**状态（Codex P2：进程级单例会让多实例互相作废） */
+    private final ProbeLifecycle lifecycle = new ProbeLifecycle();
+    private final ExportFlow exportFlow = new ExportFlow();
+
     private android.os.Handler ui() {
         return new android.os.Handler(android.os.Looper.getMainLooper());
     }
 
     private void beginProbe() {
-        final int gen = ProbeLifecycle.begin();
+        final int gen = lifecycle.begin();
         showingProgress = true;
         setContentView(Ui.progress(this));
         final Thread worker = new Thread(() -> {
@@ -1250,7 +1254,7 @@ public class MainActivity extends Activity {
         worker.start();
         // 无论 worker 是否卡死，都必须在时限内把界面收敛到明确终态（#77）
         ui().postDelayed(() -> {
-            if (ProbeLifecycle.isCurrent(gen)) {
+            if (lifecycle.isCurrent(gen)) {
                 kv("WATCHDOG", "run() exceeded " + (PROBE_DEADLINE_MS / 1000) + "s, partial output");
                 android.util.Log.w(TAG, "PROBE_TIMEOUT gen=" + gen + " workerAlive=" + worker.isAlive());
             }
@@ -1277,7 +1281,7 @@ public class MainActivity extends Activity {
      * 现在 export 也渲染终态页，并把 export 意图标记为只执行一次。
      */
     private void renderTerminal(final int gen, final ProbeLifecycle.Outcome outcome) {
-        if (!ProbeLifecycle.finish(gen, outcome)) return;   // 过期/重复回调直接丢弃
+        if (!lifecycle.finish(gen, outcome)) return;   // 过期/重复回调直接丢弃
         persist();
         final java.util.Map<String, String> kv = parseOut();
         lastKv = kv;
@@ -1321,14 +1325,19 @@ public class MainActivity extends Activity {
     }
 
     /** 无人值守导出也必须有终态界面（以前直接 return → 永久 loading） */
-    private void renderExportStatus(java.util.Map<String, String> kv, Scorer.Result r) {
+    private void renderExportStatus(final java.util.Map<String, String> kv, final Scorer.Result r) {
+        exportFlow.begin();
         try {
             java.io.File zip = Report.export(this, kv, r);
+            exportFlow.succeeded();
             android.util.Log.i(TAG, "EXPORT_OK " + zip.getAbsolutePath());
             setContentView(Ui.status(this, "导出完成", zip.getAbsolutePath(), "完成", null));
         } catch (Throwable t) {
+            // 失败时保持 pending：重试直接重新导出，而不是重新检测（Codex P2）
+            exportFlow.failed();
             android.util.Log.e(TAG, "EXPORT_ERR " + t, t);
-            setContentView(Ui.status(this, "导出失败", t.toString(), "重试", () -> restartProbe()));
+            setContentView(Ui.status(this, "导出失败", t.toString(), "重试导出",
+                    () -> renderExportStatus(kv, r)));
         }
     }
 
@@ -1355,7 +1364,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (ProbeLifecycle.isTerminal()) {
+        if (lifecycle.isTerminal()) {
             setContentView(Ui.idle(this, this::beginProbe));
             return;
         }
@@ -1370,12 +1379,12 @@ public class MainActivity extends Activity {
     protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (ProbeLifecycle.isRunning()) return;
+        if (lifecycle.isRunning()) return;
         if (intent != null && intent.getBooleanExtra("auto", false)) {
             restartProbe();
             return;
         }
-        ProbeLifecycle.reset();
+        lifecycle.reset();
         showingProgress = false;
         setContentView(Ui.idle(this, this::beginProbe));
     }
@@ -1384,7 +1393,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (showingProgress && ProbeLifecycle.isTerminal() && lastKv != null) {
+        if (showingProgress && lifecycle.isTerminal() && lastKv != null) {
             android.util.Log.w(TAG, "SELF_HEAL stale loading -> " + lastOutcome);
             renderTerminalUi(lastKv, lastOutcome);
         }

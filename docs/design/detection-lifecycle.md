@@ -38,6 +38,12 @@ IDLE --begin()--> RUNNING --finish(SUCCESS)--> SUCCESS
 4. **每个终态都必须渲染可理解界面**：SUCCESS → 结果页；FAILURE → 检测失败 + 重试；
    TIMEOUT → 检测超时 + 重试；导出模式 → 导出完成/导出失败终态页
 
+状态按**实例**持有（Codex review P2）：`ProbeLifecycle` / `ExportFlow` 都是每个 Activity
+一份，两个实例同时开始检测不会互相作废 generation。
+
+导出失败重试（Codex review P2）：失败时保持 pending，点「重试导出」直接重新导出，
+而不是重新检测；成功后清除 pending。
+
 兜底自愈：
 
 - `onNewIntent`：任务栈复用且不在运行时，回到待机（或按 `auto` 重新开始）
