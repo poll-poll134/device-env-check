@@ -77,10 +77,24 @@ def main():
     rows_total = len(rows)
     a(f"共采集 {rows_total} 项：计分 {total}（命中 {len(hits)}，未命中 {len(miss)}），不计 {len(info)}")
     a("")
-    a(f"**相对指数　{js.get('score')}/100**")
-    a("")
-    a(f"> 相对指数 = 未命中 {len(miss)} ÷ 计分 {total} × 100。"
-      "该数值仅用于**同一设备不同时间的纵向对比**，不代表安全等级，也不代表平台风控结果。")
+    cov = js.get("coverage") or {}
+    assessable = js.get("assessable", True)
+    if assessable:
+        a(f"**相对指数　{js.get('score')}/100**")
+        a("")
+        a(f"> 相对指数 = 未命中 {len(miss)} ÷ 计分 {total} × 100。"
+          "该数值仅用于**同一设备不同时间的纵向对比**，不代表安全等级，也不代表平台风控结果。")
+    else:
+        a("**证据不足 · 无法判定**")
+        a("")
+        a(f"> 本次采集可用于判定的证据覆盖 {cov.get('checks_with_evidence', 0)}"
+          f"/{cov.get('checks_with_keys', 0)}（{float(cov.get('ratio', 0)) * 100:.0f}%），"
+          f"低于 {float(cov.get('min_assessable_ratio', 0.6)) * 100:.0f}% 阈值，"
+          "因此**不给出相对指数**。请先排除采集受限（权限、容器、系统限制）后复测。")
+        gaps = [m["id"] for m in (cov.get("missing") or [])][:12]
+        if gaps:
+            a("")
+            a("证据缺口（前 12 项）：" + "、".join(f"`{g}`" for g in gaps))
     a("")
     a(f"硬指标（不依赖对照基线）：{js.get('hard_hit')}/{js.get('hard_total')}")
     a("")

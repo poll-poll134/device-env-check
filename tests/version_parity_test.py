@@ -73,8 +73,11 @@ check("ReportContent 含数据质量段", "## 数据质量" in report)
 # 只检查可执行代码，忽略注释（注释里会出现"数据质量"等说明词）。
 ui_code = "\n".join(line.split("//", 1)[0] for line in ui.splitlines())
 check("Ui 使用 UiSummary 呈现身份冲突", "UiSummary.conflictHeadline(cons)" in ui_code)
-check("Ui 首页不再展示证据不足/数据质量",
-      "证据不足" not in ui_code and "数据质量" not in ui_code)
+# 首页可出现「证据不足 · 无法判定」这一面向用户的结论（#44），
+# 但不得展示采集/计分/证据不足计数等内部指标行（v1.6.1 原则）。
+check("Ui 首页不展示内部质量指标",
+      "数据质量" not in ui_code and "证据不足 ${" not in ui_code
+      and "采集 ${" not in ui_code)
 check("Ui 展示探针/规则版本", "BuildInfo.PROBE_VERSION" in ui and "BuildInfo.RULESET_VERSION" in ui)
 
 # #77 回归：启动意图里的诊断/导出开关必须 consume-once，否则「重试」会反复触发

@@ -19,6 +19,9 @@ cp ./*.py run.sh hunt.sh "$TARGET/"
 mkdir -p "$TARGET/scripts"
 cp scripts/*.py scripts/*.sh "$TARGET/scripts/"
 cp -r baselines "$TARGET/"
+# score.py 的证据覆盖度依赖 docs/collect-key-map.json（#44），工具包必须自包含
+mkdir -p "$TARGET/docs"
+cp docs/collect-key-map.json "$TARGET/docs/"
 if [ -n "$APK" ] && [ -f "$APK" ]; then
   mkdir -p "$TARGET/apk/out"
   cp "$APK" "$TARGET/apk/out/app-release.apk"
