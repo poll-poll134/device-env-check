@@ -1215,9 +1215,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 由回调时间戳计算实测采样率（Hz，保留 1 位小数）；样本不足返回 n/a。 */
+    /**
+     * 由回调时间戳计算实测采样率（Hz，保留 1 位小数）（#88）。
+     *
+     * - 采集窗口内 **0 回调** → 返回 "0.0"（真实测得"没有回调"，对应 FAIL(no_callback_rate)）
+     * - 有 1~2 个回调 → "n/a"（样本不足，无法算速率 → UNKNOWN）
+     * 这样能把"测得 0 速率"和"历史证据从未采集速率"区分开（Codex P2）
+     */
     private static String hz(java.util.List<Long> ts) {
         synchronized (ts) {
+            if (ts.isEmpty()) return "0.0";
             if (ts.size() < 3) return "n/a";
             long first = ts.get(0), last = ts.get(ts.size() - 1);
             if (last <= first) return "n/a";

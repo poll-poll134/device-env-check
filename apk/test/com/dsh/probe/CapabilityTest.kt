@@ -91,6 +91,19 @@ fun main() {
         byKey(r10, "sensor.accel", "sustained")?.status == "UNKNOWN" &&
             byKey(r10, "sensor.accel", "sustained")?.reason == "rate_not_collected")
 
+    // 9) sustained：0Hz 与样本不足必须区分（Codex P2）
+    val zeroRate = mapOf("SEN_LIST" to "Accelerometer", "M_SENSOR_NOISE" to
+        "regA=true regG=true accel_n=0 accel_std=n/a accel_hz=0.0 gyro_n=0 gyro_std=n/a gyro_hz=0.0")
+    val r11 = SensorCapability.evaluate(zeroRate)
+    check("0Hz → sustained=FAIL(no_callback_rate)",
+        byKey(r11, "sensor.accel", "sustained")?.status == "FAIL" &&
+            byKey(r11, "sensor.accel", "sustained")?.reason == "no_callback_rate")
+    val fewSamples = mapOf("SEN_LIST" to "Accelerometer", "M_SENSOR_NOISE" to
+        "regA=true regG=true accel_n=2 accel_std=n/a accel_hz=n/a gyro_n=2 gyro_std=n/a gyro_hz=n/a")
+    val r12 = SensorCapability.evaluate(fewSamples)
+    check("样本不足（n/a）→ sustained=UNKNOWN",
+        byKey(r12, "sensor.accel", "sustained")?.status == "UNKNOWN")
+
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
     println("[PASS] 传感器能力分层测试通过")
