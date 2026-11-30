@@ -24,6 +24,9 @@ out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT,
                      capture_output=True, text=True).stdout
 files = [f for f in out.split("\0") if f]
 pattern = re.compile(r"(?<!\d)(\d{14,16})(?!\d)")
+# SHA-256/SHA-1 等长十六进制摘要里可能恰好出现 14~16 位连续数字（如 APK 哈希），
+# 这是校验值而不是设备标识；仅当整个 token 是 >=32 位的十六进制串时跳过。
+HEX_TOKEN = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{32,}(?![0-9a-fA-F])")
 fails = 0
 for rel in files:
     if not rel.endswith(TEXT_EXT) or rel.startswith(SKIP_PREFIX):
@@ -34,7 +37,11 @@ for rel in files:
     except Exception:
         continue
     for ln, line in enumerate(lines, 1):
+        hex_spans = [(h.start(), h.end()) for h in HEX_TOKEN.finditer(line)]
         for m in pattern.finditer(line):
+            # 位于 SHA-256 等十六进制摘要内部的数字串是校验值，不是设备标识
+            if any(a <= m.start() and m.end() <= b for a, b in hex_spans):
+                continue
             # 只在该数字串本身处于掩码上下文时跳过，而不是整行有 * 就跳过
             around = line[max(0, m.start() - 16):m.end() + 16]
             if m.group(1) in SYNTHETIC or "*" in around:
