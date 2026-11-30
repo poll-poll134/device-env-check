@@ -77,6 +77,19 @@ check("Ui 首页不再展示证据不足/数据质量",
       "证据不足" not in ui_code and "数据质量" not in ui_code)
 check("Ui 展示探针/规则版本", "BuildInfo.PROBE_VERSION" in ui and "BuildInfo.RULESET_VERSION" in ui)
 
+# #77 回归：启动意图里的诊断/导出开关必须 consume-once，否则「重试」会反复触发
+_ma = main_activity
+check("MainActivity 有 consumeLaunchFlags（一次性消费启动开关）",
+      "consumeLaunchFlags()" in _ma)
+# 只允许在 consumeLaunchFlags 中出现一次，且读后必须 removeExtra
+check("sim_fail/sim_timeout 只在启动时读取一次",
+      _ma.count('getBooleanExtra("sim_fail", false)') == 1
+      and _ma.count('getBooleanExtra("sim_timeout", false)') == 1)
+check("读取后从 Intent 移除（避免重试重复注入）",
+      _ma.count('removeExtra("sim_fail")') == 1 and _ma.count('removeExtra("sim_timeout")') == 1)
+check("export 开关同样通过字段消费",
+      'getBooleanExtra("export", false)' in _ma and "exportMode" in _ma)
+
 check("Consistency 实现 16 类事实", report is not None and len(
     re.findall(r'"\w+" to listOf\(', open("apk/src/com/dsh/probe/Consistency.kt", encoding="utf-8").read())) >= 16)
 

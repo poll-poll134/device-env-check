@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         sInst = this;
+        consumeLaunchFlags();
         boolean auto = getIntent() != null && getIntent().getBooleanExtra("auto", false);
         if (auto) {
             beginProbe();
@@ -1220,6 +1221,14 @@ public class MainActivity extends Activity {
     private final ProbeLifecycle lifecycle = new ProbeLifecycle();
     private final ExportFlow exportFlow = new ExportFlow();
 
+    /**
+     * 启动意图中的一次性开关：读取后立刻从 Intent 移除（consume-once）。
+     * 否则「重试」会反复读到 sim_fail / export，导致永远失败或重复导出（#77 回归）。
+     */
+    private boolean exportMode = false;
+    private boolean simTimeout = false;
+    private boolean simFail = false;
+
     private android.os.Handler ui() {
         return new android.os.Handler(android.os.Looper.getMainLooper());
     }
@@ -1231,13 +1240,15 @@ public class MainActivity extends Activity {
         final Thread worker = new Thread(() -> {
             ProbeLifecycle.Outcome outcome = ProbeLifecycle.Outcome.SUCCESS;
             try {
-                // 诊断钩子（#77）：仅 adb 显式传入时生效，用于在真实设备上验证
-                // 超时/异常路径也能收敛到终态；正常使用绝不触发。
-                if (getIntent() != null && getIntent().getBooleanExtra("sim_timeout", false)) {
+                // 诊断钩子（#77）：consume-once 标志，仅本次启动的第一次检测生效，
+                // 重试不会再次注入；正常使用绝不触发。
+                if (simTimeout) {
+                    simTimeout = false;
                     Log.w(TAG, "SIM_TIMEOUT 注入：模拟数据源卡死");
                     Thread.sleep(120000L);
                 }
-                if (getIntent() != null && getIntent().getBooleanExtra("sim_fail", false)) {
+                if (simFail) {
+                    simFail = false;
                     throw new IllegalStateException("SIM_FAIL 注入：模拟采集异常");
                 }
                 run();
@@ -1316,12 +1327,28 @@ public class MainActivity extends Activity {
                 () -> restartProbe()));
     }
 
-    /** export 意图只消费一次，避免再次打开 App 时仍进入无人值守模式 */
     private boolean consumeExportIntent() {
-        if (getIntent() == null) return false;
-        if (!getIntent().getBooleanExtra("export", false)) return false;
-        getIntent().removeExtra("export");
+        if (!exportMode) return false;
+        exportMode = false;
         return true;
+    }
+
+    /** 读取并从 Intent 移除一次性开关（export / sim_timeout / sim_fail） */
+    private void consumeLaunchFlags() {
+        android.content.Intent it = getIntent();
+        if (it == null) return;
+        if (it.getBooleanExtra("export", false)) {
+            exportMode = true;
+            it.removeExtra("export");
+        }
+        if (it.getBooleanExtra("sim_timeout", false)) {
+            simTimeout = true;
+            it.removeExtra("sim_timeout");
+        }
+        if (it.getBooleanExtra("sim_fail", false)) {
+            simFail = true;
+            it.removeExtra("sim_fail");
+        }
     }
 
     /** 无人值守导出也必须有终态界面（以前直接 return → 永久 loading） */
@@ -1379,6 +1406,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        consumeLaunchFlags();
         if (lifecycle.isRunning()) return;
         if (intent != null && intent.getBooleanExtra("auto", false)) {
             restartProbe();
