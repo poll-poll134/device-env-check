@@ -89,7 +89,10 @@ object Scorer {
             kv["F_CGROUP_SYSTEMD"] == "YES"
         }
         add("K03", "累计深度睡眠时长（仅记录）", "K", "P1",
-            "elapsed=${nl(kv["T_ELAPSED_MS"]) / 86400000L}d uptime=${nl(kv["T_UPTIME_MS"]) / 86400000L}d") {
+            "elapsed=%.1fd uptime=%.1fd delta=%.1fd".format(
+                nl(kv["T_ELAPSED_MS"]) / 86400e3,
+                nl(kv["T_UPTIME_MS"]) / 86400e3,
+                (nl(kv["T_ELAPSED_MS"]) - nl(kv["T_UPTIME_MS"])) / 86400e3)) {
             nl(kv["T_ELAPSED_MS"]) - nl(kv["T_UPTIME_MS"]) > 30L * 86400 * 1000
         }
         add("K04", "/proc/device-tree 对 App 可读", "K", "P2", kv["F_DT_MODEL"] ?: "") {
@@ -145,8 +148,9 @@ object Scorer {
             Regex("\\d{14,16}").matches((kv["G_persist_radio_vsim_dbg_imei"] ?: "").trim())
         }
         add("I08", "board.platform 与 SOC_MODEL 不属于同一代", "I", "P1",
-            "board=" + (kv["G_ro_board_platform"] ?: "")) { false }
-        add("I09", "first_api_level 被改成 34", "I", "P1", kv["G_ro_product_first_api_level"] ?: "") { false }
+            "board=" + (kv["G_ro_board_platform"] ?: "") + " SOC_MODEL=" + (kv["B_SOC_MODEL"] ?: "")) { false }
+        add("I09", "first_api_level 被改成 34", "I", "P1",
+            "first_api_level=" + (kv["G_ro_product_first_api_level"] ?: "") + " SDK=" + (kv["B_SDK"] ?: "")) { false }
         add("I10", "存在名为 fake_sensor 的属性", "I", "P0",
             "persist.sys.fake_sensor=" + (kv["G_persist_sys_fake_sensor"] ?: "")) {
             (kv["G_persist_sys_fake_sensor"] ?: "ABSENT") != "ABSENT"
@@ -201,7 +205,8 @@ object Scorer {
             (kv["P_FEATURES"] ?: "").split(" ").firstOrNull { it.contains("rockchip") } ?: "none") {
             (kv["P_FEATURES"] ?: "").split(" ").any { it.contains("rockchip") && it.endsWith("=true") }
         }
-        add("H07", "GL 渲染器厂商与 SoC 厂商不一致", "H", "P2", kv["G_RENDERER"] ?: "") {
+        add("H07", "GL 渲染器厂商与 SoC 厂商不一致", "H", "P2",
+            (kv["G_RENDERER"] ?: "").take(40) + " | SOC=" + (kv["B_SOC_MODEL"] ?: "")) {
             val r = (kv["G_RENDERER"] ?: "").lowercase()
             val m = (kv["B_SOC_MODEL"] ?: "").lowercase()
             (r.contains("adreno") && !m.contains("qti") && !m.contains("sm")) ||
@@ -248,13 +253,13 @@ object Scorer {
             (kv["SI_TAGS"] ?: "").contains("test-keys")
         }
         add("SI02", "本机 Frida 端口开放", "S", "P0",
-            "27042=" + (kv["SI_FRIDA_27042"] ?: "")) {
+            "27042=" + (kv["SI_FRIDA_27042"] ?: "") + " 27043=" + (kv["SI_FRIDA_27043"] ?: "")) {
             kv["SI_FRIDA_27042"] == "open" || kv["SI_FRIDA_27043"] == "open"
         }
         add("SI03", "可见 hook / 多开相关包", "S", "P0", kv["SI_HOOK_PKGS"] ?: "") {
             (kv["SI_HOOK_PKGS"] ?: "none") != "none"
         }
-        add("SI04", "存在模拟器相关属性", "S", "P0", kv["SI_EMU_PROPS"] ?: "") {
+        add("SI04", "存在模拟器相关属性", "S", "P0", "emulator_props=" + (kv["SI_EMU_PROPS"] ?: "")) {
             (kv["SI_EMU_PROPS"] ?: "").startsWith("YES")
         }
         add("S02", "su 二进制对 App 可见", "S", "P0",
