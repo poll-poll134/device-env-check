@@ -20,8 +20,34 @@ object Scorer {
         val hit: Int,
         val scored: Int,
         val collected: Int,
-        val score: Int
+        val score: Int,
+        /** 证据覆盖率（#44）：有证据判据 / 有依赖声明的判据 */
+        val evidenceRatio: Double = 1.0,
+        val evidenceChecks: Int = 0,
+        val evidenceTotal: Int = 0,
+        /** 证据是否足以给出相对指数；false 时 UI/报告只显示「证据不足，无法判定」 */
+        val assessable: Boolean = true
     )
+
+    /** 判据是否有证据：依赖键中至少一半是可用值（与 score.py coverage() 同语义） */
+    private fun usable(v: String?): Boolean {
+        val t = (v ?: "").trim()
+        return t.isNotEmpty() && !t.startsWith("ERR")
+    }
+
+    /** 采集证据覆盖度（#44）：把「判据不成立」与「根本没有证据」分开 */
+    private fun coverageOf(kv: Map<String, String>): Triple<Double, Int, Int> {
+        var withEvidence = 0
+        var total = 0
+        for ((id, keys) in JudgeKeys.MAP) {
+            if (keys.isEmpty()) continue
+            total++
+            val ok = keys.count { usable(kv[it]) }
+            if (ok.toDouble() / keys.size >= JudgeKeys.EVIDENCE_KEY_RATIO) withEvidence++
+        }
+        val ratio = if (total > 0) withEvidence.toDouble() / total else 0.0
+        return Triple(ratio, withEvidence, total)
+    }
 
     /** 宣称 SoC -> 可接受的 CPU part 拓扑集合。同一 SoC 存在多种核心配置变体。 */
     private val SOC_CPU_EXPECT = mapOf(
@@ -301,7 +327,10 @@ object Scorer {
         val scored = fixed.filter { it.verdict != "INFO" }
         val hit = scored.count { it.verdict == "HIT" }
         val score = if (scored.isEmpty()) 0 else ((scored.size - hit) * 100) / scored.size
-        return Result(fixed, hit, scored.size, fixed.size, score)
+        val (ratio, evChecks, evTotal) = coverageOf(kv)
+        val assessable = evTotal == 0 || ratio >= JudgeKeys.MIN_ASSESSABLE_RATIO
+        return Result(fixed, hit, scored.size, fixed.size, score,
+            ratio, evChecks, evTotal, assessable)
     }
 
     private fun tzOk(country: String, tz: String): Boolean {

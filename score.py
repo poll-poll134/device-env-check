@@ -151,6 +151,76 @@ def evaluate(kv):
     return rows
 
 
+def judge_key_map():
+    """检查项 → 判定所需采集键（来自 docs/collect-key-map.json 的 role=judge 反查）。
+
+    依赖缺失时返回空表而不是抛错：覆盖率只是可信度提示，不应让评分本身失败。
+    """
+    import json
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "docs", "collect-key-map.json")
+    try:
+        keys = json.load(open(path, encoding="utf-8"))["keys"]
+    except Exception:
+        return {}
+    out = {}
+    for key, meta in keys.items():
+        if meta.get("role") != "judge":
+            continue
+        for cid in meta.get("used_by") or []:
+            out.setdefault(cid, []).append(key)
+    return out
+
+
+# 一条判据「有证据」的定义：其判定依赖的键中，至少一半是可用值
+EVIDENCE_KEY_RATIO = 0.5
+# 全局可判定阈值：有证据的判据占比 >= 该值才给出相对指数（#44）
+MIN_ASSESSABLE_RATIO = 0.6
+
+
+def _usable(v):
+    if v is None:
+        return False
+    v = str(v).strip()
+    return v != "" and not v.startswith("ERR")
+
+
+def coverage(kv, rows):
+    """采集证据覆盖度（#44）：区分「判据不成立」与「根本没有证据」。
+
+    返回值字段：
+      checks_with_keys    有依赖声明的判据数
+      checks_with_evidence 其中证据充足的判据数
+      ratio               证据覆盖率
+      assessable          是否足以给出相对指数（ratio >= MIN_ASSESSABLE_RATIO）
+      missing             证据不足的判据 ID（按缺失键数排序）
+    """
+    jmap = judge_key_map()
+    scored_ids = [r[0] for r in rows if r[3] in ("HIT", "MISS", "INFO")]
+    with_keys = [cid for cid in scored_ids if jmap.get(cid)]
+    with_evidence = 0
+    missing = []
+    for cid in with_keys:
+        keys = jmap[cid]
+        ok = sum(1 for k in keys if _usable(kv.get(k)))
+        if keys and ok / len(keys) >= EVIDENCE_KEY_RATIO:
+            with_evidence += 1
+        else:
+            missing.append((cid, len(keys) - ok, len(keys)))
+    ratio = (with_evidence / len(with_keys)) if with_keys else 0.0
+    missing.sort(key=lambda x: (-x[1], x[0]))
+    return {
+        "checks_with_keys": len(with_keys),
+        "checks_with_evidence": with_evidence,
+        "ratio": round(ratio, 4),
+        "assessable": ratio >= MIN_ASSESSABLE_RATIO,
+        "min_assessable_ratio": MIN_ASSESSABLE_RATIO,
+        "missing": [{"id": cid, "missing_keys": miss, "total_keys": total}
+                    for cid, miss, total in missing],
+    }
+
+
 def ruleset_fingerprint():
     """规则指纹：覆盖判据语义、其依赖的辅助函数与全局常量。
 
@@ -941,7 +1011,10 @@ def main():
     scored = [r for r in rows if r[3] in ("HIT", "MISS")]
     hits = sum(1 for r in scored if r[3] == "HIT")
     total = len(scored)
+    cov = coverage(kv, rows)
     score = (total - hits) / total * 100 if total else 0.0
+    # #44：证据覆盖不足时不给相对指数（避免「几乎空采集 = 100 分」）
+    score_reported = score if cov["assessable"] else None
 
     h_rows = [r for r in scored if r[0] in HARD]
     h_hit = sum(1 for r in h_rows if r[3] == "HIT")
@@ -956,8 +1029,15 @@ def main():
           f"  Android {kv.get('B_RELEASE')} (SDK {kv.get('B_SDK')})")
     print(f"  探针: {kv.get('PROBE_SELINUX','?')}")
     rows_total = len(rows)
-    print(f"\n  采集 {rows_total} 项 / 计分 {total}    {R}命中 {hits}{RST}    {G}未命中 {total-hits}{RST}    "
-          f"相对指数 {R if score < 60 else Y if score < 85 else G}{score:.1f}/100{RST}")
+    print(f"\n  采集 {rows_total} 项 / 计分 {total}    {R}命中 {hits}{RST}    {G}未命中 {total-hits}{RST}")
+    if cov["assessable"]:
+        print(f"  相对指数 {R if score < 60 else Y if score < 85 else G}{score:.1f}/100{RST}")
+    else:
+        print(f"  相对指数 {Y}证据不足 · 无法判定{RST}"
+              f"（可用于判定的证据覆盖 {cov['checks_with_evidence']}/{cov['checks_with_keys']}"
+              f" = {cov['ratio']*100:.0f}%，阈值 {cov['min_assessable_ratio']*100:.0f}%）")
+        miss_ids = "、".join(m["id"] for m in cov["missing"][:8])
+        print(f"    {DIM}证据缺口（前 8 项）：{miss_ids}{RST}")
     print(f"    {B}硬指标{RST}（无需基线，足以判定） {R}{h_hit}{RST}/{len(h_rows)}"
           f"    {DIM}启发式{RST}（未校准，需真机对照） {e_hit}/{len(e_rows)}")
 
@@ -990,6 +1070,7 @@ def main():
             json.dump(dict(at=time.strftime("%Y-%m-%dT%H:%M:%S"),
                            model=kv.get("B_MODEL"), brand=kv.get("B_BRAND"),
                            uid=kv.get("PROBE_UID"), score=round(score, 1),
+                           assessable=cov["assessable"], coverage=cov,
                            rows_total=len(rows),
                            hard_hit=h_hit, hard_total=len(h_rows),
                            heur_hit=e_hit, heur_total=len(e_rows),
@@ -1012,7 +1093,11 @@ def main():
             f.write(f"- 探针 UID：{kv.get('PROBE_UID')}　SELinux：`{kv.get('PROBE_SELINUX')}`\n")
             f.write(f"- 规则集：{RULESET_VERSION} / `{ruleset_fingerprint()}`　"
                     f"探针：{kv.get('PROBE_VERSION', 'unknown')}\n")
-            f.write(f"- 健壮度：**{score:.1f}/100**（{total} 项，命中 {hits}）\n\n")
+            if cov["assessable"]:
+                f.write(f"- 健壮度：**{score:.1f}/100**（{total} 项，命中 {hits}）\n\n")
+            else:
+                f.write(f"- 健壮度：**证据不足 · 无法判定**（{total} 项，命中 {hits}；"
+                        f"证据覆盖 {cov['checks_with_evidence']}/{cov['checks_with_keys']}）\n\n")
             f.write("| ID | 类别 | 检测点 | 结论 | 实测 |\n|---|---|---|---|---|\n")
             for cid, cat, name, verdict, detail in rows:
                 f.write(f"| {cid} | {CATS.get(cat,cat)} | {name} | {verdict} | `{detail[:80]}` |\n")
