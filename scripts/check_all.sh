@@ -52,6 +52,7 @@ step "解析鲁棒性" python3 tests/robustness_test.py
 step "B1 设计来源声明表" python3 tests/design_table_test.py
 step "CI 步骤引用" python3 tests/ci_steps_test.py
 step "文档引用" python3 tests/doc_paths_test.py
+step "Activity 销毁回调接线与断线变异" python3 tests/activity_lifecycle_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh
