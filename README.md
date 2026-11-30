@@ -8,7 +8,7 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.6.1** | [GitHub Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.1) · device-env-check-v1.6.1.apk | 首页只呈现已确认结论（未知/证据不足不再上首页，完整证据保留在导出报告） |
+| **v1.6.2** | [GitHub Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.2) · device-env-check-v1.6.2.apk | 修复检测无限加载、导出重试与启动开关恢复，补回报告修复建议 |
 
 - APK SHA-256：`499a8eaac2a93a8a347a7afb17c2b2876ccca3cda8f4970f74e605a4e949f4d6`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0/v1.6.0 相同证书，可直接覆盖升级）

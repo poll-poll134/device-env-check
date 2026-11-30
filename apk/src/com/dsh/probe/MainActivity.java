@@ -1230,26 +1230,30 @@ public class MainActivity extends Activity {
     private boolean simTimeout = false;
     private boolean simFail = false;
 
-    private android.os.Handler ui() {
-        return new android.os.Handler(android.os.Looper.getMainLooper());
-    }
+    // 只承载本实例的完成/超时回调，销毁时可整体清理，不影响新 Activity。
+    private final android.os.Handler uiHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
 
     private void beginProbe() {
+        if (lifecycle.isDestroyed()) return;
         final int gen = lifecycle.begin();
         showingProgress = true;
         setContentView(Ui.progress(this));
+        // 在主线程消费，避免 onSaveInstanceState 与 worker 同时读写一次性开关。
+        final boolean injectTimeout = simTimeout;
+        final boolean injectFailure = simFail;
+        simTimeout = false;
+        simFail = false;
         final Thread worker = new Thread(() -> {
             ProbeLifecycle.Outcome outcome = ProbeLifecycle.Outcome.SUCCESS;
             try {
                 // 诊断钩子（#77）：consume-once 标志，仅本次启动的第一次检测生效，
                 // 重试不会再次注入；正常使用绝不触发。
-                if (simTimeout) {
-                    simTimeout = false;
+                if (injectTimeout) {
                     Log.w(TAG, "SIM_TIMEOUT 注入：模拟数据源卡死");
                     Thread.sleep(120000L);
                 }
-                if (simFail) {
-                    simFail = false;
+                if (injectFailure) {
                     throw new IllegalStateException("SIM_FAIL 注入：模拟采集异常");
                 }
                 run();
@@ -1259,13 +1263,16 @@ public class MainActivity extends Activity {
                 android.util.Log.e(TAG, "PROBE_FATAL " + t, t);
             } finally {
                 final ProbeLifecycle.Outcome o = outcome;
-                runOnUiThread(() -> renderTerminal(gen, o));
+                if (lifecycle.isCurrent(gen)) {
+                    // destroy 可能在检查后发生；renderTerminal 的门禁仍是最终保证。
+                    uiHandler.post(() -> renderTerminal(gen, o));
+                }
             }
         }, "probe-run");
         worker.setDaemon(true);
         worker.start();
         // 无论 worker 是否卡死，都必须在时限内把界面收敛到明确终态（#77）
-        ui().postDelayed(() -> {
+        uiHandler.postDelayed(() -> {
             if (lifecycle.isCurrent(gen)) {
                 kv("WATCHDOG", "run() exceeded " + (PROBE_DEADLINE_MS / 1000) + "s, partial output");
                 android.util.Log.w(TAG, "PROBE_TIMEOUT gen=" + gen + " workerAlive=" + worker.isAlive());
@@ -1294,6 +1301,7 @@ public class MainActivity extends Activity {
      */
     private void renderTerminal(final int gen, final ProbeLifecycle.Outcome outcome) {
         if (!lifecycle.finish(gen, outcome)) return;   // 过期/重复回调直接丢弃
+        uiHandler.removeCallbacksAndMessages(null);
         persist();
         final java.util.Map<String, String> kv = parseOut();
         lastKv = kv;
@@ -1304,6 +1312,7 @@ public class MainActivity extends Activity {
     /** 渲染终态界面（幂等，可被 onResume 自愈重复调用） */
     private void renderTerminalUi(final java.util.Map<String, String> kv,
                                   final ProbeLifecycle.Outcome outcome) {
+        if (lifecycle.isDestroyed()) return;
         showingProgress = false;
         final Scorer.Result r = Scorer.score(kv);
 
@@ -1373,6 +1382,7 @@ public class MainActivity extends Activity {
 
     /** 无人值守导出也必须有终态界面（以前直接 return → 永久 loading） */
     private void renderExportStatus(final java.util.Map<String, String> kv, final Scorer.Result r) {
+        if (lifecycle.isDestroyed()) return;
         exportFlow.begin();
         try {
             java.io.File zip = Report.export(this, kv, r);
@@ -1389,12 +1399,14 @@ public class MainActivity extends Activity {
     }
 
     private void restartProbe() {
+        if (lifecycle.isDestroyed()) return;
         synchronized (lock) { out.setLength(0); }
         propCache = null;
         beginProbe();
     }
 
     private void export(java.util.Map<String, String> kv, Scorer.Result r) {
+        if (lifecycle.isDestroyed()) return;
         try {
             java.io.File zip = Report.export(this, kv, r);
             new android.app.AlertDialog.Builder(this)
@@ -1411,6 +1423,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (lifecycle.isDestroyed()) return;
         if (lifecycle.isTerminal()) {
             setContentView(Ui.idle(this, this::beginProbe));
             return;
@@ -1425,6 +1438,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
+        if (lifecycle.isDestroyed()) return;
         setIntent(intent);
         consumeLaunchFlags();
         if (lifecycle.isRunning()) return;
@@ -1445,6 +1459,19 @@ public class MainActivity extends Activity {
             android.util.Log.w(TAG, "SELF_HEAL stale loading -> " + lastOutcome);
             renderTerminalUi(lastKv, lastOutcome);
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        // 必须先失效再清队列：worker 可能在清理之后才投递完成回调。
+        lifecycle.destroy();
+        uiHandler.removeCallbacksAndMessages(null);
+        exportMode = false;
+        exportFlow.reset();
+        showingProgress = false;
+        lastKv = null;
+        // 不强行 interrupt 采集：让其释放自有资源，晚到结果由生命周期拒绝。
+        super.onDestroy();
     }
 
     private volatile boolean showingProgress = false;

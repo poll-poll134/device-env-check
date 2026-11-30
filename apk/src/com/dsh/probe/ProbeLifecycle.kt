@@ -16,16 +16,17 @@ package com.dsh.probe
  */
 class ProbeLifecycle {
 
-    enum class State { IDLE, RUNNING, SUCCESS, FAILED, TIMEOUT }
+    enum class State { IDLE, RUNNING, SUCCESS, FAILED, TIMEOUT, DESTROYED }
 
     enum class Outcome { SUCCESS, FAILURE, TIMEOUT }
 
     private var state: State = State.IDLE
     private var gen: Int = 0
 
-    /** 开始一次新检测，返回本次的 generation token */
+    /** 开始一次新检测；销毁的实例不能被晚到的 UI 回调重新启动。 */
     @Synchronized
     fun begin(): Int {
+        if (state == State.DESTROYED) return gen
         gen++
         state = State.RUNNING
         return gen
@@ -39,6 +40,9 @@ class ProbeLifecycle {
 
     @Synchronized
     fun isRunning(): Boolean = state == State.RUNNING
+
+    @Synchronized
+    fun isDestroyed(): Boolean = state == State.DESTROYED
 
     @Synchronized
     fun isTerminal(): Boolean =
@@ -62,7 +66,16 @@ class ProbeLifecycle {
     /** 回到待机（新建/结束一次会话，测试用） */
     @Synchronized
     fun reset() {
+        if (state == State.DESTROYED) return
         state = State.IDLE
+    }
+
+    /** Activity 销毁是不可逆边界：已排队和稍后才到达的回调都失效（#80）。 */
+    @Synchronized
+    fun destroy() {
+        if (state == State.DESTROYED) return
+        gen++
+        state = State.DESTROYED
     }
 
     /** 本次 run 是否仍然有效（用于丢弃过期回调） */

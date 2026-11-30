@@ -19,6 +19,93 @@ private fun check(name: String, cond: Boolean, detail: String = "") {
     }
 }
 
+/**
+ * #80：用真实状态机执行排队中的旧回调，并观察共享文件、导出和 UI 副作用。
+ * 队列可控，因此不依赖 sleep 或线程调度；这不是 Android Activity 重建实测。
+ */
+private fun destroyedCallbacksDoNotWrite() {
+    println("==> Activity 销毁后的晚到回调（#80）")
+    val dir = java.nio.file.Files.createTempDirectory("probe-lifecycle-").toFile()
+    try {
+        for (outcome in ProbeLifecycle.Outcome.values()) {
+            val oldActivity = ProbeLifecycle()
+            val replacement = ProbeLifecycle()
+            val oldGen = oldActivity.begin()
+            val newGen = replacement.begin()
+            val probe = File(dir, "probe.txt")
+            val exports = mutableListOf<String>()
+            val renders = mutableListOf<String>()
+            var watchdogWrites = 0
+
+            // 模拟回调已排队，或 worker 忽略取消、在清队列之后才返回。
+            val lateCallback = {
+                if (outcome == ProbeLifecycle.Outcome.TIMEOUT && oldActivity.isCurrent(oldGen)) {
+                    watchdogWrites++
+                }
+                if (oldActivity.finish(oldGen, outcome)) {
+                    probe.writeText("old:$outcome")
+                    exports.add("old:$outcome")
+                    renders.add("old:$outcome")
+                }
+            }
+
+            oldActivity.destroy()
+            check("销毁 A 不作废 B（$outcome）", replacement.isCurrent(newGen))
+            if (replacement.finish(newGen, ProbeLifecycle.Outcome.SUCCESS)) {
+                probe.writeText("replacement:success")
+                exports.add("replacement:success")
+                renders.add("replacement:success")
+            }
+            check("新实例先完成并写入共享结果（$outcome）",
+                probe.readText() == "replacement:success")
+
+            lateCallback()
+            lateCallback() // 同一旧回调重复投递也不得产生副作用。
+            check("旧 $outcome 回调不覆盖新结果", probe.readText() == "replacement:success")
+            check("旧 $outcome 回调不重复导出", exports == listOf("replacement:success"))
+            check("旧 $outcome 回调不更新旧界面", renders == listOf("replacement:success"))
+            check("销毁后 watchdog 不再写部分采集数据（$outcome）", watchdogWrites == 0)
+            check("拒绝晚到 $outcome 后仍为 DESTROYED",
+                oldActivity.state() == ProbeLifecycle.State.DESTROYED)
+        }
+    } finally {
+        dir.deleteRecursively()
+    }
+
+    val destroyed = ProbeLifecycle()
+    val pendingGen = destroyed.begin()
+    destroyed.destroy()
+    val destroyedGen = destroyed.generation()
+    destroyed.destroy()
+    check("destroy 幂等", destroyed.generation() == destroyedGen && destroyed.isDestroyed())
+    check("销毁后旧 generation 无效", !destroyed.isCurrent(pendingGen))
+    check("销毁不触发终态 UI 自愈", !destroyed.isRunning() && !destroyed.isTerminal())
+    destroyed.reset()
+    check("reset 不能复活已销毁的实例", destroyed.isDestroyed())
+    val attemptedGen = destroyed.begin()
+    check("迟到的开始操作不能复活已销毁实例", destroyed.isDestroyed() && !destroyed.isRunning())
+    check("销毁后的 begin token 不能完成", !destroyed.finish(attemptedGen, ProbeLifecycle.Outcome.SUCCESS))
+
+    val idle = ProbeLifecycle()
+    idle.destroy()
+    idle.reset()
+    idle.begin()
+    check("尚未检测的 Activity 销毁后也不会复活", idle.isDestroyed())
+
+    val completed = ProbeLifecycle()
+    val completedGen = completed.begin()
+    completed.finish(completedGen, ProbeLifecycle.Outcome.SUCCESS)
+    completed.destroy()
+    check("成功后销毁不再被视为可渲染的终态", completed.isDestroyed() && !completed.isTerminal())
+
+    val live = ProbeLifecycle()
+    val failedGen = live.begin()
+    check("其他存活实例仍能报告失败", live.finish(failedGen, ProbeLifecycle.Outcome.FAILURE))
+    val retryGen = live.begin()
+    check("存活实例失败后重试仍可成功", live.finish(retryGen, ProbeLifecycle.Outcome.SUCCESS))
+    check("重试后拒绝失败 run 的迟到回调", !live.finish(failedGen, ProbeLifecycle.Outcome.TIMEOUT))
+}
+
 fun main() {
     println("==> 检测生命周期状态机")
 
@@ -77,6 +164,9 @@ fun main() {
     check("B 可正常收敛", instB.finish(genB, ProbeLifecycle.Outcome.TIMEOUT))
     check("两实例终态互不干扰",
         instA.state() == ProbeLifecycle.State.SUCCESS && instB.state() == ProbeLifecycle.State.TIMEOUT)
+
+    println()
+    destroyedCallbacksDoNotWrite()
 
     println()
     println("==> 导出台账（Codex P2：失败重试必须重新导出）")

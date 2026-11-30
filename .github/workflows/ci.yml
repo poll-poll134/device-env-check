@@ -89,6 +89,8 @@ jobs:
         run: python3 tests/tooling_bundle_test.py
       - name: v1.6 APK 版本与能力一致性
         run: python3 tests/version_parity_test.py
+      - name: Activity 销毁回调接线与断线变异（#80）
+        run: python3 tests/activity_lifecycle_test.py
       - name: 构建产物清单（manifest）
         run: python3 tests/artifact_manifest_test.py
       - name: 发布对比摘要（release_compare）
