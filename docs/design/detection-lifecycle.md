@@ -1,0 +1,62 @@
+# 设计：检测生命周期必须收敛（#77 / v1.6.2）
+
+状态：已实现
+关联：Issue #77（P1 发布阻断）
+
+## 1. 缺陷
+
+v1.6.1 在两台云机上表现为「执行检测后界面一直转圈」。
+根因（代码 + 日志 + 截图证据）：
+
+1. **export 分支未渲染终态**：`showResult()` 中 `--ez export true` 写完交付包后直接
+   `return`，界面停留在 `Ui.progress()`（「正在检测…」）。日志已出现 `EXPORT_OK`，
+   但界面永不结束 —— 自动化/验收路径 100% 复现。
+2. **Activity 复用时状态粘滞**：同一 Activity 被任务栈复用（再次点图标）时
+   `onCreate` 不再执行，仍显示上一次的 loading，且没有 `onNewIntent` 处理。
+3. **生命周期无显式状态机**：只有一个 `AtomicBoolean finished`，无法表达
+   成功/失败/超时，也无法丢过期回调；导出自定义路径绕过终态渲染。
+
+复现证据：`EXPORT_OK` 已记录，35s 后界面截图仍为进度页
+（724x1280，≈18KB；结果页约 131KB），两台云机（3878 / 3718）一致。
+
+## 2. 设计
+
+`ProbeLifecycle`（纯 Kotlin，可 JVM 测试）作为唯一状态机：
+
+```
+IDLE --begin()--> RUNNING --finish(SUCCESS)--> SUCCESS
+                        \--finish(FAILURE)--> FAILED
+                        \--timeout()-------> TIMEOUT
+```
+
+不变量：
+
+1. 每次 `begin()` 递增 generation；只有**当前** generation 且仍 RUNNING 才能进入终态
+   → 过期/重复回调被丢弃，旧 run 不能覆盖新结果
+2. 终态互斥且只进入一次
+3. 看门狗（25s）调用 `timeout(gen)`：即使 worker 永久阻塞，也强制进入 TIMEOUT
+4. **每个终态都必须渲染可理解界面**：SUCCESS → 结果页；FAILURE → 检测失败 + 重试；
+   TIMEOUT → 检测超时 + 重试；导出模式 → 导出完成/导出失败终态页
+
+兜底自愈：
+
+- `onNewIntent`：任务栈复用且不在运行时，回到待机（或按 `auto` 重新开始）
+- `onResume`：若仍显示进度页但状态已终态，用快照重新渲染终态（记录 `SELF_HEAL` 日志）
+
+## 3. 回归测试
+
+`apk/test/com/dsh/probe/ProbeLifecycleTest.kt`（CI `gate-tests` + 本地 `check_all`）：
+
+- 成功 / 异常 / 超时三条路径都进入终态
+- 卡死数据源：RUNNING → 看门狗 timeout → TIMEOUT，worker 迟到回调被丢弃
+- 重复回调只生效一次
+- 旧 generation 回调不影响新 run
+- reset 后可重新开始
+
+## 4. 附带修复：交付包丢失「修复建议」
+
+v1.6.0 重构导出报告时漏掉整改建议。v1.6.2 恢复：
+
+- 检出明细新增「修复建议」列
+- 新增「修复建议（按优先级）」章节（P0/P1/P2/P3）
+- 数据源 `Suggestions.kt` 与 Python `redblue_doc.META` 同源；未登记项用统一兜底文案
