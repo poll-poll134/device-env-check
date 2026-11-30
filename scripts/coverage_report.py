@@ -72,6 +72,10 @@ def main():
         if missing_disp:
             print(f"  [FAIL] 缺口未登记处置: {missing_disp}")
             fails += 1
+        # 真实证据样本必须已进入基线，否则回归检查会被静默跳过（Codex P2）
+        if a.check and is_real and name not in base:
+            print(f"  [FAIL] 真实证据样本缺少覆盖率基线: {name}（运行 --write-baseline 更新）")
+            fails += 1
         if a.check and name in base:
             if cov["ratio"] + 1e-9 < base[name]["ratio"]:
                 print(f"  [FAIL] 覆盖率倒退: {base[name]['ratio']} -> {cov['ratio']}")
