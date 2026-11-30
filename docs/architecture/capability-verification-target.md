@@ -62,6 +62,35 @@
 | G4 | 无机器可读矩阵 | CSV/JSON 矩阵 + 校验测试 | 低 | 需与代码保持同步（加测试） |
 | G5 | 无「未观测」表达 | 用 `NOT_RUN` + `reason` | 低 | 易被误读为失败，需文案约束 |
 
+## 4.1 Phase 1 实现状态（v1.6.6 起）
+
+已落地（代码 + 测试 + 报告分节），范围严格限制在 Sensor 的 declared/callable/exercised 三层：
+
+| 组件 | 实现 | 位置 |
+|---|---|---|
+| 结果模型 | `CapabilityResult(capability, layer, status, evidence, reason, elapsedMs)` | `apk/src/com/dsh/probe/CapabilityResult.kt` |
+| Sensor 评估 | 复用现有 `M_SENSOR_NOISE`，零新增采集 | `apk/src/com/dsh/probe/SensorCapability.kt` |
+| 报告 | 独立「能力验证（不计分）」分节 | `apk/src/com/dsh/probe/ReportContent.kt` |
+| 首页 | 仅 FAIL 时提示「能力异常 N 项」，UNKNOWN/NOT_APPLICABLE 不提示 | `apk/src/com/dsh/probe/UiSummary.kt` |
+| 测试 | 18 项状态语义断言（含 0 样本 / 无传感器 / 未采集 / 采集错误 / 注册失败） | `apk/test/com/dsh/probe/CapabilityTest.kt` |
+
+状态语义（与目标一致）：
+
+- `FAIL`：观测到不可用（如 0 样本、registerListener 返回 false、采集异常）
+- `UNKNOWN`：未观测到（未采集 / 采集错误后无法判断 / 样本不足）
+- `NOT_APPLICABLE`：该环境无此能力（无传感器）
+- `PASS`：该层验证成功
+
+真实样本对照（同一实现）：
+
+| 样本 | declared | callable | exercised |
+|---|---|---|---|
+| 云机 A53 | PASS | PASS | PASS（accel 4 样本 / gyro 5 样本） |
+| 真机 PJA110（v1.6.0 零权限时点） | PASS | PASS | **FAIL（0 样本）** |
+| 最小样本（4 字段） | NOT_APPLICABLE | UNKNOWN | UNKNOWN |
+
+> 真机 exercised=FAIL 表示「当时没有采到样本」，不是设备能力结论；需在授权/前台操作后复测。
+
 ## 5. Phase 1 试点建议（结论）
 
 **推荐先做 Sensor**，理由（与 Camera 对比见下表）：

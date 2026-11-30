@@ -264,6 +264,23 @@ object ReportContent {
                 l()
             }
 
+        // 能力验证（#88 Phase 1）：与环境判据分离，不计分
+        val caps = SensorCapability.evaluate(kv)
+        if (caps.isNotEmpty()) {
+            l("## 能力验证（不计分）")
+            l()
+            l("> 本节描述设备能力在本环境中的可观测状态（声明/发现/调用/跑出数据），")
+            l("> 与环境判据的 HIT/MISS/INFO 相互独立；`UNKNOWN` 表示未观测到，不等同于失败。")
+            l()
+            l("| 能力 | 层级 | 状态 | 证据 / 原因 |")
+            l("|---|---|---|---|")
+            caps.forEach { c ->
+                val detail = listOf(c.evidence, c.reason).filter { it.isNotBlank() }.joinToString("；")
+                l("| ${mdText(c.capability)} | ${mdText(c.layer)} | ${mdText(c.status)} | ${mdText(detail)} |")
+            }
+            l()
+        }
+
         val fps = kv.filterKeys { it.startsWith("FP_") }.toSortedMap()
         if (fps.isNotEmpty()) {
             l("## 设备指纹")
