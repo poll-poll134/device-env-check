@@ -518,6 +518,14 @@
     "I04"
    ]
   },
+  "G_ro_soc_manufacturer": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_soc_model": {
+   "role": "diagnostic",
+   "used_by": []
+  },
   "L_GPS_LAST": {
    "role": "diagnostic",
    "used_by": []

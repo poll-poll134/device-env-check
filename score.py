@@ -744,7 +744,7 @@ IDENTITY_FACTS = {
     "incremental": ["B_INCREMENTAL", "FP_INCREMENTAL"],
     "build_type": ["B_TYPE", "FP_TYPE"],
     "security_patch": ["B_SECPATCH", "G_ro_build_version_security_patch"],
-    "soc_platform": ["B_SOC_MODEL", "G_ro_board_platform"],
+    "soc_platform": ["B_SOC_MODEL", "G_ro_soc_model", "G_ro_board_platform"],
     "gpu_renderer": ["G_RENDERER", "G_persist_gpu_renderer"],
     "display_resolution": ["SYS_WxH", "G_persist_vendor_resolution_main"],
     "hardware_vendor": ["B_HARDWARE", "G_ro_hardware"],
@@ -832,9 +832,12 @@ def identity_consistency(kv):
             facts.append({"fact": fact, "conclusion": conclusion,
                           "sources": sources, "reason": reason})
             continue
+        masked_sources = []
         for k in keys:
             raw = fp.get(k) if k.startswith("FP_") else kv.get(k)
             field = _profile_field(raw, k)
+            if field["status"] == "UNKNOWN" and raw and "*" in str(raw) and len(str(raw).strip()) > 2:
+                masked_sources.append(k)
             # 输出层脱敏：比较用原值，JSON/报告里不得出现明文敏感值（canary 会检查）
             sources[k] = {"value": mask_value(k, field["value"]) if field["value"] else None,
                           "source": k, "status": field["status"]}
@@ -858,7 +861,15 @@ def identity_consistency(kv):
             continue
         conclusion, reason = "insufficient", None
         if not usable:
-            reason = "no_usable_source"
+            # 唯一来源被系统拒绝读取（targetSdk/权限限制）→ 明确"不适用"，
+            # 而不是笼统的 no_usable_source（#76 要求缺口有明确结论）
+            statuses = [s["status"] for s in sources.values()]
+            if masked_sources:
+                reason = "value_masked"
+            elif statuses and all(st in ("DENIED", "NOT_COLLECTED", "UNKNOWN") for st in statuses):
+                reason = "permission_restricted" if "DENIED" in statuses else "no_usable_source"
+            else:
+                reason = "no_usable_source"
         elif len(usable) == 1:
             reason = "single_source"
         elif len(vals) == 1:
