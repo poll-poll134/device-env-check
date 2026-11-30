@@ -40,21 +40,40 @@ private fun itemBlocks(report: String): List<Pair<String, String>> {
     }
 }
 
+private fun splitCells(line: String): List<String> =
+    Regex("(?<!\\\\)\\|").split(line).map { it.trim() }
+
 private fun rowValue(block: String, label: String): String = block.lineSequence()
     .firstOrNull { it.startsWith("| $label |") }
-    ?.split('|')?.getOrNull(2)?.trim() ?: ""
+    ?.let { splitCells(it) }
+    ?.getOrNull(2) ?: ""
 
-/** Decode the rendered cell for semantic comparison, rather than duplicating the renderer's escaping. */
+/**
+ * Decode the rendered cell for semantic comparison.
+ *
+ * v1.6.5（#89）起渲染用 Markdown 原生转义（`\*`、`\|`、`&lt;` 等），
+ * 同时兼容旧 HTML 数值实体（历史报告样本）。
+ */
 private fun readable(value: String): String {
-    val content = value.removePrefix("<code>").removeSuffix("</code>").replace("<br>", "\n")
-    return Regex("&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);").replace(content) {
-        val entity = it.groupValues[1]
+    var c = value.trim()
+    if (c.startsWith("<code>") && c.endsWith("</code>")) c = c.removePrefix("<code>").removeSuffix("</code>")
+    c = c.replace("<br>", "\n")
+    // HTML 实体（仅安全字符；历史报告里的 &#NN; 也一并还原）
+    Regex("&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);").replace(c) {
+        val e = it.groupValues[1]
         when {
-            entity.startsWith("#x") -> entity.drop(2).toInt(16).toChar().toString()
-            entity.startsWith("#") -> entity.drop(1).toInt().toChar().toString()
-            else -> mapOf("amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'")[entity]!!
+            e.startsWith("#x") -> e.drop(2).toInt(16).toChar().toString()
+            e.startsWith("#") -> e.drop(1).toInt().toChar().toString()
+            e == "amp" -> "&"; e == "lt" -> "<"; e == "gt" -> ">"
+            e == "quot" -> "\""; else -> "'"
         }
+    }.let { c = it }
+    // Markdown 转义还原（先还原双反斜杠，再还原单字符转义）
+    c = c.replace("\\\\", "\\")
+    for (ch in listOf('|', '*', '_', '[', ']', '`', '~', '#', ':', '/', '.', '@')) {
+        c = c.replace("\\$ch", ch.toString())
     }
+    return c
 }
 
 private fun rowText(block: String, label: String): String = readable(rowValue(block, label))
@@ -107,11 +126,17 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
             !verdictText.contains(item.verdict) || !verdictText.contains(item.pri)
         }.map { it.id }
         check("$verdict 判定与优先级取自实际 Scorer", badVerdicts.isEmpty(), badVerdicts.toString())
-        val truncated = items.filter { rowText(blocks[it.id] ?: "", "实测") != it.detail }.map { it.id }
-        check("$verdict 实测完整保留已脱敏 detail", truncated.isEmpty(), truncated.toString())
+        val diffs = items.filter { rowText(blocks[it.id] ?: "", "实测") != it.detail }.map {
+            val g = rowText(blocks[it.id] ?: "", "实测"); val e = it.detail
+            var i = 0
+            while (i < minOf(g.length, e.length) && g[i] == e[i]) i++
+            "${it.id}: len(got)=${g.length} len(exp)=${e.length} firstDiff=$i gotChar=${g.getOrNull(i)?.code} expChar=${e.getOrNull(i)?.code}"
+        }
+        check("$verdict 实测完整保留已脱敏 detail", diffs.isEmpty(), diffs.toString())
         val unsafeReference = items.filter {
             val reference = rowValue(blocks[it.id] ?: "", "查询入口 / 参考实现")
-            !reference.startsWith("<code>") || !reference.endsWith("</code>")
+            !(reference.startsWith("<code>") && reference.endsWith("</code>")) &&
+                !(reference.startsWith("`") && reference.endsWith("`"))
         }.map { it.id }
         check("$verdict 查询入口作为代码参考呈现", unsafeReference.isEmpty(), unsafeReference.toString())
         if (verdict == "HIT") {
@@ -134,7 +159,8 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
         block.isNotBlank() && !readable(block).contains(fix)
     })
     val detailRows = section(report, DETAILS_HEADING).lineSequence().filter { it.startsWith('|') }.toList()
-    check("逐项表始终为两列", detailRows.isNotEmpty() && detailRows.all { it.count { c -> c == '|' } == 3 })
+    check("逐项表始终为两列",
+          detailRows.isNotEmpty() && detailRows.all { Regex("(?<!\\\\)\\|").findAll(it).count() == 3 })
 
     // Historical META.OK must never override an actual HIT or suppress its remediation.
     val historicalIds = setOf("K04", "H07", "S02", "S03")
@@ -192,16 +218,18 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     val brokenRows = mutableListOf<Int>()
     specialReport.lines().forEachIndexed { index, line ->
         if (line.startsWith('|')) {
-            val width = line.count { it == '|' }
+            val width = Regex("(?<!\\\\)\\|").findAll(line).count()
             if (tableWidth == null) tableWidth = width
             if (width != tableWidth || !line.endsWith('|')) brokenRows.add(index + 1)
         } else tableWidth = null
     }
     check("新旧所有表格均无额外分隔列", brokenRows.isEmpty(), "lines=$brokenRows")
     check("危险字符转义后仍保留可见文字与换行",
-          specialReport.contains("&lt;script&gt;") && specialReport.contains("&#124;") &&
-              specialReport.contains("&#96;") && specialReport.contains("&#92;") &&
-              specialReport.contains("&amp;amp;") && specialReport.contains("<br>"))
+          specialReport.contains("&lt;script&gt;") && specialReport.contains("\\|") &&
+              specialReport.contains("\\`") && specialReport.contains("&amp;amp;") &&
+              specialReport.contains("<br>"))
+    check("交付内容不含 HTML 数值实体（避免被读成 #42 等内部编号）",
+          !Regex("&#[0-9]+;").containsMatchIn(specialReport))
     check("实测和名称中的 Markdown 不能形成强调、链接或远程图片",
           !specialReport.contains("**bold**") && !specialReport.contains("_em_") &&
               !specialReport.contains("[click](") && !specialReport.contains("![img](") &&
@@ -384,13 +412,11 @@ fun main() {
             check("H03 相机明细完整（样本较短）", detail("H03").isNotBlank(), "")
         }
         val rendered = ReportContent.render(detailFixture, dr)
-        // 报告对表格特殊字符做 HTML 实体转义，比较前需还原
-        val renderedPlain = Regex("&#(\\d+);").replace(rendered) { m ->
-            m.groupValues[1].toInt().toChar().toString()
-        }.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+        val renderedBlock = rendered.substringAfter("### H04 · ").substringBefore("\n### ")
+        val renderedDetail = rowText(renderedBlock, "实测")
         check("报告逐项章节实测值不截断（含完整传感器列表）",
-              senList.isEmpty() || renderedPlain.contains(senList.take(120)),
-              "senLen=${senList.length}")
+              senList.isEmpty() || renderedDetail.contains(senList.take(120)),
+              "senLen=${senList.length} got=${renderedDetail.length}")
         // 报告逐项章节含完整实测（不 truncate）
         val rep2 = ReportContent.render(detailFixture, dr)
         check("报告逐项章节覆盖全部检测项",
