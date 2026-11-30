@@ -1,0 +1,91 @@
+# 目标架构与当前差距对照（Phase 0）
+
+状态：设计草案（基于 v1.6.4 盘点）
+关联：#88、#24
+
+## 1. 目标数据流
+
+```
+采集（现有 kv） ──┬─→ 环境判据 evaluate() → HIT/MISS/INFO（不变）
+                  │
+                  └─→ 能力验证 CapabilityRunner → CapabilityResult[]
+                                                  │
+                                     ┌────────────┴────────────┐
+                                     ↓                          ↓
+                              报告「能力验证」独立分节     机器可读 capability JSON
+```
+
+原则：
+
+1. **不新增与现有结果模型重复的状态体系**：能力状态是独立枚举，但复用同一证据/导出管线
+2. **环境判据与能力结论不混算**：报告分节，分数不含能力项
+3. **能力验证必须有时限与终态**：复用 `ProbeLifecycle` 的 generation + 看门狗语义
+4. **未观测 ≠ 不通过**：`NOT_RUN` / `UNKNOWN` 与 `FAIL` 严格区分
+
+## 2. 能力分层（每能力最多五层）
+
+| 层 | 含义 | 判定方式 | 可能结果 |
+|---|---|---|---|
+| declared | 系统声明具备该能力 | Manifest/PackageManager/属性 | PASS / FAIL / NOT_APPLICABLE |
+| discoverable | 能被枚举到 | 枚举 API | PASS / FAIL / UNKNOWN |
+| callable | 能成功调用一次 | 打开/创建会话 | PASS / FAIL / NOT_RUN（权限） |
+| exercised | 完成一次真实动作 | 采集样本/输出数据 | PASS / FAIL / UNKNOWN |
+| sustained | 持续可用（时长/稳定性） | 固定窗口采样 | PASS / FAIL / NOT_RUN |
+
+约束：
+- 不是每个能力都需要全部层（如 Codec 可能只需 declared + callable）
+- 每层结果必须带 `evidence`（数值/错误码/耗时）
+- `INFO`（判据不下结论）与 `UNKNOWN`（能力未观测）不同，报告中分别出现
+
+## 3. 组件对照
+
+| 组件 | 当前 | 目标 | 动作 |
+|---|---|---|---|
+| 采集入口 | `MainActivity.run()` 162 keys | 保持，能力试点复用现有 keys | **复用** |
+| 生命周期 | `ProbeLifecycle`（IDLE/RUNNING/终态） | 能力动作共用同一 generation 语义 | **复用** |
+| 判据 | `score.py` 46 判据 + Kotlin 镜像 | 不动 | **复用** |
+| 能力结果模型 | 无 | `CapabilityResult(capability, layer, status, evidence, elapsedMs, reason)` | **新增** |
+| 能力执行器 | 相机/传感器 smoke 散落在 MainActivity | `CapabilityRunner`（可注册、可超时、可单测） | **改造** |
+| 报告 | 单一「逐项检测说明」 | 增加「能力验证（不计分）」分节 | **修改** |
+| 导出 | 3 文件 | 增加 `04-capability.json`（暂不产出）（可选，需确认兼容性） | **暂不做**（Phase 1 再定） |
+| 机器可读矩阵 | 无 | `docs/architecture/capability-test-matrix.csv` | **新增（本 Phase）** |
+| Python 侧 | 只有判据 | 能力结果消费/校验（读取能力 JSON） | **暂不做** |
+| Play Integrity/硬件证明 | 无 | 明确不做 | **不做** |
+
+## 4. 差距清单（可执行项）
+
+| # | 差距 | 具体改动 | 成本 | 风险 |
+|---|---|---|---|---|
+| G1 | 能力状态无模型 | 新增 `CapabilityResult` + 枚举 | 低 | 若命名与判据混淆会误导用户 |
+| G2 | smoke 散落在 Activity | 抽 `CapabilityRunner`，注册式 | 中 | 抽取时可能改变现有超时语义 |
+| G3 | 无独立报告分节 | 报告加「能力验证（不计分）」 | 低 | 报告变长 |
+| G4 | 无机器可读矩阵 | CSV/JSON 矩阵 + 校验测试 | 低 | 需与代码保持同步（加测试） |
+| G5 | 无「未观测」表达 | 用 `NOT_RUN` + `reason` | 低 | 易被误读为失败，需文案约束 |
+
+## 5. Phase 1 试点建议（结论）
+
+**推荐先做 Sensor**，理由（与 Camera 对比见下表）：
+
+| 维度 | Sensor | Camera |
+|---|---|---|
+| 现有实现 | `sensorNoise()` 2s 固定窗口 | `cameraFrames()` 两帧 + session |
+| 权限 | 无需 | 需 CAMERA（零权限基线不可用） |
+| 超时/回收 | 固定 sleep，无长尾 | 多级 latch，已处理但复杂 |
+| 云机表现 | 可观测（合成传感器有噪声/无噪声） | 多为 `ERR:SecurityException` 或无相机 |
+| 信息价值 | 中（合成传感器可识别） | 高（假相机是最强云机信号） |
+| 实现成本 | 低 | 中 |
+
+**建议**：Phase 1 先做 **Sensor 的 exercised 层**（把现有 `M_SENSOR_NOISE` 提升为
+`CapabilityResult`，含 accel/gyro 样本数、标准差、采样间隔、耗时），
+Camera 作为 Phase 2，先在**授权轮**（`--granted`）验证 callable/exercised，
+零权限轮记录 `NOT_RUN(reason=permission_denied)`。
+
+## 6. 验收定义（试点）
+
+- 输入：现有 kv（不新增采集）；真机样本当前 `accel_n=0`（v1.6.0 零权限时点），
+  故真机侧只能记 `UNKNOWN`，不得表述为已验证
+- 执行：≤3s，必在 `PROBE_DEADLINE_MS` 内返回
+- 输出：`CapabilityResult(capability="sensor.accel", layer="exercised", status=..., evidence={samples,std,intervalMs}, elapsedMs)`
+- 失败路径：无传感器 → `NOT_APPLICABLE`；注册失败 → `FAIL(reason=register_failed)`；样本不足 → `UNKNOWN`
+- 报告：独立分节，标注「不计分」
+- 测试：JVM 单测（合成输入）+ 云机实跑证据
