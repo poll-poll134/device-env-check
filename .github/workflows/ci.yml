@@ -103,6 +103,8 @@ jobs:
         run: |
           python3 tests/coverage_test.py
           python3 tests/judge_keys_test.py
+      - name: N02 耳机识别（#49）
+        run: python3 tests/n02_headphone_test.py
 
   gate-tests:
     name: Gate 与探针采集自测

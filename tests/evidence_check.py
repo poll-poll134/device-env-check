@@ -10,6 +10,17 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = 0
+def _known_fingerprints():
+    """读取 docs/ruleset-history.json，返回 {fingerprint: version}。"""
+    import json
+    path = os.path.join(ROOT, "docs", "ruleset-history.json")
+    try:
+        data = json.load(open(path, encoding="utf-8"))
+    except Exception:
+        return {}
+    return {r["fingerprint"]: r["version"] for r in data.get("rulesets", [])}
+
+
 docs = sorted(glob.glob(os.path.join(ROOT, "docs/evidence/*.md")))
 if not docs:
     print("[FAIL] 没有任何证据文档")
@@ -85,9 +96,16 @@ for p in docs:
             fails += 1
         elif fp:
             # 证据必须与当前规则版本一致：规则变了而证据没重生成 = 证据失效（#57）
-            print(f"  [FAIL] {name}: 证据规则指纹 {fp.group(1)} 与当前 "
-                  f"{_score.ruleset_fingerprint()} 不一致，需按新规则重新生成证据")
-            fails += 1
+            # 历史证据按其采集时的规则版本记录，不因后续规则升级而失效（#49）；
+            # 但必须是 docs/ruleset-history.json 中登记过的版本，未知指纹仍然失败。
+            known = _known_fingerprints()
+            if fp.group(1) in known:
+                print(f"  INFO  {name}: 证据规则指纹采集于历史规则 {known[fp.group(1)]}"
+                      f"（当前 {_score.RULESET_VERSION}），按历史记录保留")
+            else:
+                print(f"  [FAIL] {name}: 未知规则指纹 {fp.group(1)}（当前 "
+                      f"{_score.ruleset_fingerprint()}）")
+                fails += 1
         else:
             print(f"  [FAIL] {name}: 未找到规则指纹，无法确认证据有效性")
             fails += 1

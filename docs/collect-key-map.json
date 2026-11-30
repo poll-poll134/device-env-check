@@ -26,16 +26,20 @@
    ]
   },
   "B_BRAND": {
-   "role": "diagnostic",
-   "used_by": []
+   "role": "judge",
+   "used_by": [
+    "N02"
+   ]
   },
   "B_CODENAME": {
    "role": "diagnostic",
    "used_by": []
   },
   "B_DEVICE": {
-   "role": "diagnostic",
-   "used_by": []
+   "role": "judge",
+   "used_by": [
+    "N02"
+   ]
   },
   "B_DISPLAY": {
    "role": "judge",
@@ -72,16 +76,22 @@
    "used_by": []
   },
   "B_MANUFACTURER": {
-   "role": "diagnostic",
-   "used_by": []
+   "role": "judge",
+   "used_by": [
+    "N02"
+   ]
   },
   "B_MODEL": {
-   "role": "diagnostic",
-   "used_by": []
+   "role": "judge",
+   "used_by": [
+    "N02"
+   ]
   },
   "B_PRODUCT": {
-   "role": "diagnostic",
-   "used_by": []
+   "role": "judge",
+   "used_by": [
+    "N02"
+   ]
   },
   "B_RELEASE": {
    "role": "judge",

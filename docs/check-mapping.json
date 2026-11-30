@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "ruleset": "1.1.0",
+  "ruleset": "1.2.0",
   "source": "score.CHECKS",
   "dimensions": {
     "K": "容器 / 命名空间",
