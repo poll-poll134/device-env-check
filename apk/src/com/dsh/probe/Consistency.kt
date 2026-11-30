@@ -37,11 +37,11 @@ object Consistency {
     )
 
     private val FACTS: List<Pair<String, List<String>>> = listOf(
-        "model" to listOf("B_MODEL", "F_DT_MODEL", "N_DT_MODEL"),
+        "model" to listOf("B_MODEL", "F_DT_MODEL", "N_DT_MODEL", "G_ro_product_model"),
         "device_name" to listOf("S_DEVICE_NAME"),
-        "brand" to listOf("B_BRAND", "FP_BRAND"),
-        "product" to listOf("B_PRODUCT", "FP_PRODUCT"),
-        "device_codename" to listOf("B_DEVICE", "FP_DEVICE"),
+        "brand" to listOf("B_BRAND", "FP_BRAND", "G_ro_product_brand"),
+        "product" to listOf("B_PRODUCT", "FP_PRODUCT", "G_ro_product_name"),
+        "device_codename" to listOf("B_DEVICE", "FP_DEVICE", "G_ro_product_device"),
         "android_release" to listOf("B_RELEASE", "FP_RELEASE"),
         "release_sdk" to listOf("B_RELEASE", "B_SDK"),
         "build_id" to listOf("B_ID", "FP_ID"),

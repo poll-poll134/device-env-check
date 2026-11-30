@@ -490,11 +490,27 @@
    "role": "diagnostic",
    "used_by": []
   },
+  "G_ro_product_brand": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_product_device": {
+   "role": "diagnostic",
+   "used_by": []
+  },
   "G_ro_product_first_api_level": {
    "role": "judge",
    "used_by": [
     "I09"
    ]
+  },
+  "G_ro_product_model": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_product_name": {
+   "role": "diagnostic",
+   "used_by": []
   },
   "G_ro_product_ota_host": {
    "role": "judge",
