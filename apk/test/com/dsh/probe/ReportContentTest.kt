@@ -428,6 +428,23 @@ fun main() {
                       rep2.contains("未命中，本项不触发整改"))
     }
 
+    // ---- #76：原因码与 soc 多来源 ----
+    val maskedKv = mapOf("S_DEVICE_NAME" to "SM******", "B_MODEL" to "SM-A5360",
+        "B_SOC_MODEL" to "SM-A5360", "SYS_OS_VERSION" to "5.10.177", "N_UNAME" to "Linux|h|5.10.177-x|aarch64")
+    val maskedFacts = Consistency.identity(maskedKv).facts.associateBy { it.fact }
+    check("掩码值 → 原因码 value_masked",
+        maskedFacts["device_name"]?.reason == "value_masked", maskedFacts["device_name"]?.reason ?: "null")
+    // soc：SoC 型号与 board 平台在别名表内应判一致
+    val aliasKv = mapOf("B_SOC_MODEL" to "SM8550", "G_ro_board_platform" to "kalama",
+        "B_MODEL" to "PJA110", "B_BRAND" to "OnePlus")
+    check("SM8550 ↔ kalama 判一致",
+        Consistency.identity(aliasKv).facts.first { it.fact == "soc_platform" }.conclusion == "consistent")
+    // soc：SoC 型号被伪造成手机型号时判冲突（真实信号）
+    val spoofKv = mapOf("G_ro_soc_model" to "SM-A5360", "G_ro_board_platform" to "universal8825",
+        "B_MODEL" to "SM-A5360", "B_BRAND" to "samsung")
+    val spoof = Consistency.identity(spoofKv).facts.first { it.fact == "soc_platform" }
+    check("soc 与 board 不一致 → 冲突", spoof.conclusion == "conflict", spoof.conclusion)
+
     println()
     if (fails > 0) {
         println("[FAIL] $fails 项")

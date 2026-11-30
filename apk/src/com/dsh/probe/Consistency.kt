@@ -48,7 +48,7 @@ object Consistency {
         "incremental" to listOf("B_INCREMENTAL", "FP_INCREMENTAL"),
         "build_type" to listOf("B_TYPE", "FP_TYPE"),
         "security_patch" to listOf("B_SECPATCH", "G_ro_build_version_security_patch"),
-        "soc_platform" to listOf("B_SOC_MODEL", "G_ro_board_platform"),
+        "soc_platform" to listOf("B_SOC_MODEL", "G_ro_soc_model", "G_ro_board_platform"),
         "gpu_renderer" to listOf("G_RENDERER", "G_persist_gpu_renderer"),
         "display_resolution" to listOf("SYS_WxH", "G_persist_vendor_resolution_main"),
         "hardware_vendor" to listOf("B_HARDWARE", "G_ro_hardware"),
@@ -140,7 +140,13 @@ object Consistency {
             )
             val usable = sources.entries.filter { it.value.status == "OK" && it.value.value != null }
                 .map { it.key to norm(fact, it.value.value!!) }
-            return fact(fact, usable, sources)
+            // 值被掩码（如 SM******）与"根本没采集"要区分原因（#76）
+        val masked = keys.any { k ->
+            val v = (if (k.startsWith("FP_")) fp[k] else kv[k]) ?: ""
+            val t = v.trim()
+            t.contains("*") && t.length > 2 && sources[k]?.status == "UNKNOWN"
+        }
+        return fact(fact, usable, sources, masked)
         }
         val sources = linkedMapOf<String, Field>()
         for (k in keys) sources[k] = addField(kv, fp, k)
@@ -163,13 +169,28 @@ object Consistency {
             }
             return Fact(fact, conclusion, reason, sources.mapValues { Source(it.value.value, it.value.status) })
         }
-        return fact(fact, usable, sources)
+        // 值被掩码（如 SM******）与"根本没采集"要区分原因（#76）
+        val masked = keys.any { k ->
+            val v = (if (k.startsWith("FP_")) fp[k] else kv[k]) ?: ""
+            val t = v.trim()
+            t.contains("*") && t.length > 2 && sources[k]?.status == "UNKNOWN"
+        }
+        return fact(fact, usable, sources, masked)
     }
 
-    private fun fact(name: String, usable: List<Pair<String, String>>, sources: Map<String, Field>): Fact {
+    private fun fact(name: String, usable: List<Pair<String, String>>, sources: Map<String, Field>,
+                     maskedSource: Boolean = false): Fact {
         val mapped = sources.mapValues { Source(it.value.value, it.value.status) }
         val vals = usable.map { it.second }.toSet()
-        if (usable.isEmpty()) return Fact(name, "insufficient", "no_usable_source", mapped)
+        if (usable.isEmpty()) {
+            val statuses = sources.values.map { it.status }
+            val reason = when {
+                maskedSource -> "value_masked"
+                "DENIED" in statuses -> "permission_restricted"
+                else -> "no_usable_source"
+            }
+            return Fact(name, "insufficient", reason, mapped)
+        }
         if (usable.size == 1) return Fact(name, "insufficient", "single_source", mapped)
         if (vals.size == 1) return Fact(name, "consistent", null, mapped)
         if (name == "soc_platform") {
