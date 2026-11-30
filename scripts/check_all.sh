@@ -63,6 +63,7 @@ step "分析工具版本隔离" python3 tests/tools_version_test.py
 step "稳定性工具契约" python3 tests/stability_test.py
 step "CLI 错误路径" python3 tests/cli_error_test.py
 step "报告元数据覆盖" python3 tests/report_meta_test.py
+step "App 报告五字段覆盖与生成同步" python3 tests/report_metadata_test.py
 step "Redmi 镜像报告回归" python3 tests/redmi_report_test.py
 step "工具包自包含性" python3 tests/tooling_bundle_test.py
 

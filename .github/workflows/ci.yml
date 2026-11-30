@@ -83,6 +83,8 @@ jobs:
         run: python3 tests/cli_error_test.py
       - name: 报告元数据覆盖（META ↔ 判据）
         run: python3 tests/report_meta_test.py
+      - name: App 报告五字段覆盖与生成同步（#82）
+        run: python3 tests/report_metadata_test.py
       - name: Redmi 镜像报告回归（H09 命中样本）
         run: python3 tests/redmi_report_test.py
       - name: 工具包自包含性（--with-tooling 离线验证）
