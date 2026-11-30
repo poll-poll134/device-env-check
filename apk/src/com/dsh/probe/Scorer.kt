@@ -114,11 +114,11 @@ object Scorer {
 
         // ---- 身份 / 属性 ----
         add("I01", "fingerprint 版本与 RELEASE 不符", "I", "P1",
-            (kv["B_FINGERPRINT"] ?: "") + " / " + (kv["B_RELEASE"] ?: "")) {
+            (kv["B_FINGERPRINT"] ?: "") + "  vs RELEASE=" + (kv["B_RELEASE"] ?: "")) {
             kv["B_FP_SELF_CONSISTENT"] == "MISMATCH"
         }
         add("I02", "Build.DISPLAY 带 test-keys 但 TAGS=release-keys", "I", "P1",
-            "DISPLAY=" + (kv["B_DISPLAY"] ?: "")) {
+            "DISPLAY=" + (kv["B_DISPLAY"] ?: "") + " TAGS=" + (kv["B_TAGS"] ?: "")) {
             (kv["B_DISPLAY"] ?: "").contains("test-keys") && (kv["B_TAGS"] ?: "").contains("release-keys")
         }
         add("I03", "安全补丁晚于构建日期", "I", "P1",
@@ -152,7 +152,8 @@ object Scorer {
             (kv["G_persist_sys_fake_sensor"] ?: "ABSENT") != "ABSENT"
         }
         add("I11", "display 属性与 framebuffer 分辨率矛盾", "I", "P1",
-            (kv["G_persist_sys_display_width"] ?: "") + "x" + (kv["G_persist_sys_display_height"] ?: "")) {
+            (kv["G_persist_sys_display_width"] ?: "") + "x" + (kv["G_persist_sys_display_height"] ?: "") +
+                    " vs " + (kv["G_persist_vendor_resolution_main"] ?: "")) {
             val w = kv["G_persist_sys_display_width"] ?: ""
             val h = kv["G_persist_sys_display_height"] ?: ""
             val r = kv["G_persist_vendor_resolution_main"] ?: ""
@@ -193,7 +194,7 @@ object Scorer {
         }
         add("H05", "无马达但宣称有指纹/NFC", "H", "P2",
             "hasVibrator=" + (kv["V_HAS_VIBRATOR"] ?: "") +
-                    " fingerprint=" + ((kv["P_FEATURES"] ?: "").contains("fingerprint=true"))) {
+                    " fingerprint=" + (if ((kv["P_FEATURES"] ?: "").contains("fingerprint=true")) "True" else "False")) {
             (kv["V_HAS_VIBRATOR"] ?: "") == "false" && (kv["P_FEATURES"] ?: "").contains("fingerprint=true")
         }
         add("H06", "厂商私有 feature 泄漏（rockchip=true）", "H", "P2",
@@ -227,7 +228,8 @@ object Scorer {
 
         // ---- 区域 ----
         add("RG01", "SIM 国家与系统时区不符", "R", "P1",
-            "sim=" + (kv["RG_SIM_COUNTRY"] ?: "") + " tz=" + (kv["RG_TZ"] ?: "")) {
+            "sim=" + (kv["RG_SIM_COUNTRY"] ?: "") + " tz=" + (kv["RG_TZ"] ?: "") +
+                    " locale=" + (kv["RG_LOCALE"] ?: "")) {
             !tzOk(kv["RG_SIM_COUNTRY"] ?: "", kv["RG_TZ"] ?: "")
         }
         add("RG02", "语言区域与系统时区不符", "R", "P1",
