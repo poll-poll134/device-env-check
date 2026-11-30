@@ -91,6 +91,19 @@
 
 > 真机 exercised=FAIL 表示「当时没有采到样本」，不是设备能力结论；需在授权/前台操作后复测。
 
+## 4.2 Phase 2 实现状态（v1.7.4 起）
+
+相机能力验证已落地（`apk/src/com/dsh/probe/CameraCapability.kt`），4 层：
+declared / discoverable / callable / exercised。
+
+| 轮次 | callable | exercised | 说明 |
+|---|---|---|---|
+| 零权限 | `NOT_RUN(permission_denied)` | `NOT_RUN(permission_denied)` | 无权限 ≠ 无能力 |
+| 授权 | `PASS` | `PASS`（含 frames/bytes/identical/lum_std） | 云机假相机仍 PASS，假帧由 CAM01 判定 |
+
+回归：`apk/test/com/dsh/probe/CameraCapabilityTest.kt`（20 项）；
+设备证据：`docs/evidence/2026-11-30-v174-{3878,3718}-{zero,granted}.md`。
+
 ## 5. Phase 1 试点建议（结论）
 
 **推荐先做 Sensor**，理由（与 Camera 对比见下表）：
