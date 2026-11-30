@@ -187,12 +187,12 @@ object Scorer {
             listOf("内置屏幕", "内置", "屏幕").any { (kv["D_NAME"] ?: "").contains(it) }
         }
         add("H03", "所有相机分辨率都低于 2MP", "H", "P2",
-            "count=" + (kv["CAM_COUNT"] ?: "") + " " + (kv["CAM_IDS"] ?: "").take(80)) {
+            "count=" + (kv["CAM_COUNT"] ?: "") + " " + (kv["CAM_IDS"] ?: "")) {
             val px = Regex("px=(\\d+)x").findAll(camIds).map { it.groupValues[1].toInt() }.toList()
             px.isNotEmpty() && px.all { it < 1920 }
         }
         add("H04", "传感器列表存在重复项", "H", "P2",
-            "count=" + (kv["SEN_COUNT"] ?: "") + " " + (kv["SEN_LIST"] ?: "").take(80)) {
+            "count=" + (kv["SEN_COUNT"] ?: "") + " " + (kv["SEN_LIST"] ?: "")) {
             val names = senList.split("|").map { it.trim().split("  ")[0].trim() }.filter { it.isNotEmpty() }
             names.size != names.toSet().size
         }
@@ -206,7 +206,7 @@ object Scorer {
             (kv["P_FEATURES"] ?: "").split(" ").any { it.contains("rockchip") && it.endsWith("=true") }
         }
         add("H07", "GL 渲染器厂商与 SoC 厂商不一致", "H", "P2",
-            (kv["G_RENDERER"] ?: "").take(40) + " | SOC=" + (kv["B_SOC_MODEL"] ?: "")) {
+            (kv["G_RENDERER"] ?: "").ifEmpty { "ERR:null" } + " | SOC=" + (kv["B_SOC_MODEL"] ?: "")) {
             val r = (kv["G_RENDERER"] ?: "").lowercase()
             val m = (kv["B_SOC_MODEL"] ?: "").lowercase()
             (r.contains("adreno") && !m.contains("qti") && !m.contains("sm")) ||
@@ -291,7 +291,7 @@ object Scorer {
         }
         add("R01", "Widevine 声称支持但实为不可用", "A", "P3",
             "isCryptoSchemeSupported=" + (kv["R_WIDEVINE"] ?: "") +
-                    " / new MediaDrm=" + (kv["R_WV_LEVEL"] ?: "").take(70)) { false }
+                    " / new MediaDrm=" + (kv["R_WV_LEVEL"] ?: "")) { false }
 
         // 无相机权限时该条不具备判定条件，不应记为 MISS（否则与命令行口径不一致）
         val fixed = items.map {

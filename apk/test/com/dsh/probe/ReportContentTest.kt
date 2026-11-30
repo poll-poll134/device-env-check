@@ -368,6 +368,29 @@ fun main() {
         // 全部 46 项都有非空 detail（HIT/MISS/INFO 均需可追溯）
         val emptyDetails = dr.items.filter { it.detail.isBlank() }.map { it.id }
         check("全部检测项都有实测值", emptyDetails.isEmpty(), emptyDetails.toString())
+        // #82：实测值不得截断（长列表必须完整进入报告）
+        val senList = detailFixture["SEN_LIST"] ?: ""
+        val h04 = detail("H04")
+        if (senList.length > 80) {
+            check("H04 传感器列表完整（未被 take 截断）",
+                  h04.contains(senList.take(120)), "len=${h04.length} vs ${senList.length}")
+        } else {
+            check("H04 传感器列表完整（样本较短）", h04.isNotBlank(), h04)
+        }
+        val camIds = detailFixture["CAM_IDS"] ?: ""
+        if (camIds.length > 80) {
+            check("H03 相机明细完整", detail("H03").contains(camIds.take(120)), detail("H03").take(60))
+        } else {
+            check("H03 相机明细完整（样本较短）", detail("H03").isNotBlank(), "")
+        }
+        val rendered = ReportContent.render(detailFixture, dr)
+        // 报告对表格特殊字符做 HTML 实体转义，比较前需还原
+        val renderedPlain = Regex("&#(\\d+);").replace(rendered) { m ->
+            m.groupValues[1].toInt().toChar().toString()
+        }.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+        check("报告逐项章节实测值不截断（含完整传感器列表）",
+              senList.isEmpty() || renderedPlain.contains(senList.take(120)),
+              "senLen=${senList.length}")
         // 报告逐项章节含完整实测（不 truncate）
         val rep2 = ReportContent.render(detailFixture, dr)
         check("报告逐项章节覆盖全部检测项",
