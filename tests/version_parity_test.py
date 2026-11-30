@@ -87,6 +87,8 @@ check("sim_fail/sim_timeout 只在启动时读取一次",
       and _ma.count('getBooleanExtra("sim_timeout", false)') == 1)
 check("读取后从 Intent 移除（避免重试重复注入）",
       _ma.count('removeExtra("sim_fail")') == 1 and _ma.count('removeExtra("sim_timeout")') == 1)
+check("启动开关在 Activity 重建后不丢失（onSaveInstanceState）",
+      "onSaveInstanceState" in _ma and "restoreLaunchFlags" in _ma)
 check("export 开关同样通过字段消费",
       'getBooleanExtra("export", false)' in _ma and "exportMode" in _ma)
 

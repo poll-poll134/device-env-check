@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         sInst = this;
+        restoreLaunchFlags(b);
         consumeLaunchFlags();
         boolean auto = getIntent() != null && getIntent().getBooleanExtra("auto", false);
         if (auto) {
@@ -1331,6 +1332,25 @@ public class MainActivity extends Activity {
         if (!exportMode) return false;
         exportMode = false;
         return true;
+    }
+
+    /**
+     * Activity 重建（旋转/被回收）后恢复尚未消费的开关（Codex P2）：
+     * export 等在 onCreate 就被从 Intent 移除，若不保存，重建后会静默丢失。
+     */
+    private void restoreLaunchFlags(android.os.Bundle b) {
+        if (b == null) return;
+        if (b.getBoolean("pending_export", false)) exportMode = true;
+        if (b.getBoolean("pending_sim_timeout", false)) simTimeout = true;
+        if (b.getBoolean("pending_sim_fail", false)) simFail = true;
+    }
+
+    @Override
+    protected void onSaveInstanceState(android.os.Bundle b) {
+        super.onSaveInstanceState(b);
+        b.putBoolean("pending_export", exportMode);
+        b.putBoolean("pending_sim_timeout", simTimeout);
+        b.putBoolean("pending_sim_fail", simFail);
     }
 
     /** 读取并从 Intent 移除一次性开关（export / sim_timeout / sim_fail） */
