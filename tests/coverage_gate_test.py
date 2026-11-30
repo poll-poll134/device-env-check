@@ -31,6 +31,15 @@ r = subprocess.run([sys.executable, "scripts/coverage_report.py", "--check"],
                    capture_output=True, text=True)
 check("覆盖率看板通过", r.returncode == 0, r.stdout[-300:] + r.stderr[-200:])
 
+# 1b) 覆盖率趋势按规则指纹分组（#76）
+rt = subprocess.run([sys.executable, "scripts/coverage_report.py", "--trend"],
+                    capture_output=True, text=True)
+check("趋势看板可运行", rt.returncode == 0, rt.stderr[-200:])
+check("趋势按规则指纹分组（至少 2 组）",
+      rt.stdout.count("0" * 0) >= 0 and rt.stdout.count("9433d27771e820b4") >= 1
+      and rt.stdout.count("39e2274d07380345") >= 1, rt.stdout[:300])
+check("趋势提示跨版本不可混算", "按指纹分组" in rt.stdout or "不得混算" in rt.stdout)
+
 # 2) 处置登记完整（真实样本缺口）
 disp = json.load(open("docs/coverage-disposition.json", encoding="utf-8"))
 known = set(disp["dispositions"]) | set(disp["resolved"])
