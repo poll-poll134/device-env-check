@@ -89,7 +89,10 @@ object Scorer {
             kv["F_CGROUP_SYSTEMD"] == "YES"
         }
         add("K03", "累计深度睡眠时长（仅记录）", "K", "P1",
-            "elapsed=${nl(kv["T_ELAPSED_MS"]) / 86400000L}d uptime=${nl(kv["T_UPTIME_MS"]) / 86400000L}d") {
+            "elapsed=%.1fd uptime=%.1fd delta=%.1fd".format(
+                nl(kv["T_ELAPSED_MS"]) / 86400e3,
+                nl(kv["T_UPTIME_MS"]) / 86400e3,
+                (nl(kv["T_ELAPSED_MS"]) - nl(kv["T_UPTIME_MS"])) / 86400e3)) {
             nl(kv["T_ELAPSED_MS"]) - nl(kv["T_UPTIME_MS"]) > 30L * 86400 * 1000
         }
         add("K04", "/proc/device-tree 对 App 可读", "K", "P2", kv["F_DT_MODEL"] ?: "") {
@@ -98,7 +101,7 @@ object Scorer {
         add("K05", "/proc/version 对 App 可读", "K", "P2", kv["F_PROC_VERSION"] ?: "") {
             !isErr(kv["F_PROC_VERSION"])
         }
-        add("K06", "/dev 目录可枚举", "K", "P2", "count=" + (kv["F_DEV_COUNT"] ?: "")) {
+        add("K06", "/dev 目录可枚举", "K", "P2", "count=" + (kv["F_DEV_COUNT"] ?: "") + " board_nodes=" + (kv["F_DEV_BOARD_NODES"] ?: "")) {
             !isErr(kv["F_DEV_COUNT"])
         }
         add("K07", "/proc/bus/input/devices 可读", "K", "P2", kv["F_INPUT_READ"] ?: "") {
@@ -114,15 +117,16 @@ object Scorer {
 
         // ---- 身份 / 属性 ----
         add("I01", "fingerprint 版本与 RELEASE 不符", "I", "P1",
-            (kv["B_FINGERPRINT"] ?: "") + " / " + (kv["B_RELEASE"] ?: "")) {
+            (kv["B_FINGERPRINT"] ?: "") + "  vs RELEASE=" + (kv["B_RELEASE"] ?: "")) {
             kv["B_FP_SELF_CONSISTENT"] == "MISMATCH"
         }
         add("I02", "Build.DISPLAY 带 test-keys 但 TAGS=release-keys", "I", "P1",
-            "DISPLAY=" + (kv["B_DISPLAY"] ?: "")) {
+            "DISPLAY=" + (kv["B_DISPLAY"] ?: "") + " TAGS=" + (kv["B_TAGS"] ?: "")) {
             (kv["B_DISPLAY"] ?: "").contains("test-keys") && (kv["B_TAGS"] ?: "").contains("release-keys")
         }
         add("I03", "安全补丁晚于构建日期", "I", "P1",
-            "patch=" + (kv["G_ro_build_version_security_patch"] ?: "")) {
+            "patch=" + (kv["G_ro_build_version_security_patch"] ?: "") +
+                    " build=" + (kv["G_ro_build_date"] ?: "")) {
             val p = kv["G_ro_build_version_security_patch"] ?: ""
             val b = kv["G_ro_build_date"] ?: ""
             p.length >= 4 && b.length >= 4 && p.substring(0, 4) > b.substring(b.length - 4)
@@ -144,14 +148,16 @@ object Scorer {
             Regex("\\d{14,16}").matches((kv["G_persist_radio_vsim_dbg_imei"] ?: "").trim())
         }
         add("I08", "board.platform 与 SOC_MODEL 不属于同一代", "I", "P1",
-            "board=" + (kv["G_ro_board_platform"] ?: "")) { false }
-        add("I09", "first_api_level 被改成 34", "I", "P1", kv["G_ro_product_first_api_level"] ?: "") { false }
+            "board=" + (kv["G_ro_board_platform"] ?: "") + " SOC_MODEL=" + (kv["B_SOC_MODEL"] ?: "")) { false }
+        add("I09", "first_api_level 被改成 34", "I", "P1",
+            "first_api_level=" + (kv["G_ro_product_first_api_level"] ?: "") + " SDK=" + (kv["B_SDK"] ?: "")) { false }
         add("I10", "存在名为 fake_sensor 的属性", "I", "P0",
             "persist.sys.fake_sensor=" + (kv["G_persist_sys_fake_sensor"] ?: "")) {
             (kv["G_persist_sys_fake_sensor"] ?: "ABSENT") != "ABSENT"
         }
         add("I11", "display 属性与 framebuffer 分辨率矛盾", "I", "P1",
-            (kv["G_persist_sys_display_width"] ?: "") + "x" + (kv["G_persist_sys_display_height"] ?: "")) {
+            (kv["G_persist_sys_display_width"] ?: "") + "x" + (kv["G_persist_sys_display_height"] ?: "") +
+                    " vs " + (kv["G_persist_vendor_resolution_main"] ?: "")) {
             val w = kv["G_persist_sys_display_width"] ?: ""
             val h = kv["G_persist_sys_display_height"] ?: ""
             val r = kv["G_persist_vendor_resolution_main"] ?: ""
@@ -165,7 +171,8 @@ object Scorer {
         val socExpect = SOC_CPU_EXPECT.entries.firstOrNull { socName.contains(it.key) }?.value
         add(
             "H01", "CPU 拓扑与宣称 SoC 不符", "H", "P0",
-            "cores=" + (kv["F_CPU_CORES"] ?: "") + " soc=" + socName.trim(),
+            (kv["F_CPU_PARTS"] ?: "") + " cores=" + (kv["F_CPU_CORES"] ?: "") +
+                    " soc=" + (socName.trim().ifEmpty { "?" }),
             infoWhen = { socExpect == null || parts.isEmpty() }
         ) {
             val matched = socExpect!!.any { topo ->
@@ -180,28 +187,34 @@ object Scorer {
             listOf("内置屏幕", "内置", "屏幕").any { (kv["D_NAME"] ?: "").contains(it) }
         }
         add("H03", "所有相机分辨率都低于 2MP", "H", "P2",
-            "count=" + (kv["CAM_COUNT"] ?: "")) {
+            "count=" + (kv["CAM_COUNT"] ?: "") + " " + (kv["CAM_IDS"] ?: "").take(80)) {
             val px = Regex("px=(\\d+)x").findAll(camIds).map { it.groupValues[1].toInt() }.toList()
             px.isNotEmpty() && px.all { it < 1920 }
         }
-        add("H04", "传感器列表存在重复项", "H", "P2") {
+        add("H04", "传感器列表存在重复项", "H", "P2",
+            "count=" + (kv["SEN_COUNT"] ?: "") + " " + (kv["SEN_LIST"] ?: "").take(80)) {
             val names = senList.split("|").map { it.trim().split("  ")[0].trim() }.filter { it.isNotEmpty() }
             names.size != names.toSet().size
         }
         add("H05", "无马达但宣称有指纹/NFC", "H", "P2",
-            "hasVibrator=" + (kv["V_HAS_VIBRATOR"] ?: "")) {
+            "hasVibrator=" + (kv["V_HAS_VIBRATOR"] ?: "") +
+                    " fingerprint=" + (if ((kv["P_FEATURES"] ?: "").contains("fingerprint=true")) "True" else "False")) {
             (kv["V_HAS_VIBRATOR"] ?: "") == "false" && (kv["P_FEATURES"] ?: "").contains("fingerprint=true")
         }
-        add("H06", "厂商私有 feature 泄漏（rockchip=true）", "H", "P2") {
+        add("H06", "厂商私有 feature 泄漏（rockchip=true）", "H", "P2",
+            (kv["P_FEATURES"] ?: "").split(" ").firstOrNull { it.contains("rockchip") } ?: "none") {
             (kv["P_FEATURES"] ?: "").split(" ").any { it.contains("rockchip") && it.endsWith("=true") }
         }
-        add("H07", "GL 渲染器厂商与 SoC 厂商不一致", "H", "P2", kv["G_RENDERER"] ?: "") {
+        add("H07", "GL 渲染器厂商与 SoC 厂商不一致", "H", "P2",
+            (kv["G_RENDERER"] ?: "").take(40) + " | SOC=" + (kv["B_SOC_MODEL"] ?: "")) {
             val r = (kv["G_RENDERER"] ?: "").lowercase()
             val m = (kv["B_SOC_MODEL"] ?: "").lowercase()
             (r.contains("adreno") && !m.contains("qti") && !m.contains("sm")) ||
                     (r.contains("mali") && (m.contains("qti") || m.contains("sm")))
         }
-        add("H09", "传感器 vendor 全部相同", "H", "P2") {
+        add("H09", "传感器 vendor 全部相同", "H", "P2",
+            "vendors=" + senList.split("|").mapNotNull { it.substringAfterLast("@", "").trim().ifEmpty { null } }
+                .toSortedSet().take(4).joinToString(",")) {
             val v = senList.split("|").mapNotNull { it.substringAfterLast("@", "").trim().ifEmpty { null } }
             v.size >= 3 && v.toSet().size == 1
         }
@@ -220,34 +233,37 @@ object Scorer {
 
         // ---- 区域 ----
         add("RG01", "SIM 国家与系统时区不符", "R", "P1",
-            "sim=" + (kv["RG_SIM_COUNTRY"] ?: "") + " tz=" + (kv["RG_TZ"] ?: "")) {
+            "sim=" + (kv["RG_SIM_COUNTRY"] ?: "") + " tz=" + (kv["RG_TZ"] ?: "") +
+                    " locale=" + (kv["RG_LOCALE"] ?: "")) {
             !tzOk(kv["RG_SIM_COUNTRY"] ?: "", kv["RG_TZ"] ?: "")
         }
-        add("RG02", "语言区域与系统时区不符", "R", "P1") { false }
+        add("RG02", "语言区域与系统时区不符", "R", "P1",
+            "locale=" + (kv["RG_LOCALE_COUNTRY"] ?: "") + "/" + (kv["RG_LOCALE"] ?: "") +
+                    " tz=" + (kv["RG_TZ"] ?: "")) { false }
 
         // ---- 设备证明 ----
         add("ATT01", "KeyStore 证明缺失或非硬件级", "A", "P3", kv["ATT_RESULT"] ?: "") {
             val t = kv["ATT_RESULT"] ?: ""
             t.isNotEmpty() && (t.contains("ext=false") || t.contains("chain=0") || t.contains("chain=1 "))
         }
-        add("ATT02", "证明链签发者非可信硬件根", "A", "P3") { false }
+        add("ATT02", "证明链签发者非可信硬件根", "A", "P3", kv["ATT_RESULT"] ?: "") { false }
 
         // ---- 系统完整性 ----
-        add("SI01", "构建为 test-keys", "S", "P1", kv["SI_TAGS"] ?: "") {
+        add("SI01", "构建为 test-keys", "S", "P1", "tags=" + (kv["SI_TAGS"] ?: "")) {
             (kv["SI_TAGS"] ?: "").contains("test-keys")
         }
         add("SI02", "本机 Frida 端口开放", "S", "P0",
-            "27042=" + (kv["SI_FRIDA_27042"] ?: "")) {
+            "27042=" + (kv["SI_FRIDA_27042"] ?: "") + " 27043=" + (kv["SI_FRIDA_27043"] ?: "")) {
             kv["SI_FRIDA_27042"] == "open" || kv["SI_FRIDA_27043"] == "open"
         }
         add("SI03", "可见 hook / 多开相关包", "S", "P0", kv["SI_HOOK_PKGS"] ?: "") {
             (kv["SI_HOOK_PKGS"] ?: "none") != "none"
         }
-        add("SI04", "存在模拟器相关属性", "S", "P0", kv["SI_EMU_PROPS"] ?: "") {
+        add("SI04", "存在模拟器相关属性", "S", "P0", "emulator_props=" + (kv["SI_EMU_PROPS"] ?: "")) {
             (kv["SI_EMU_PROPS"] ?: "").startsWith("YES")
         }
         add("S02", "su 二进制对 App 可见", "S", "P0",
-            "xbin=" + (kv["F_SU_SYSTEM_XBIN"] ?: "")) {
+            "xbin=" + (kv["F_SU_SYSTEM_XBIN"] ?: "") + " bin=" + (kv["F_SU_SYSTEM_BIN"] ?: "")) {
             listOf("F_SU_SYSTEM_XBIN", "F_SU_SYSTEM_BIN", "F_SU_SBIN", "F_SU_SUPERUSER")
                 .any { kv[it] == "YES" }
         }
@@ -273,7 +289,9 @@ object Scorer {
         add("S01", "NikGapps 刷机痕迹", "S", "P2", "files=" + (kv["F_PERMS_NIKGAPPS"] ?: "")) {
             n(kv["F_PERMS_NIKGAPPS"]) > 0
         }
-        add("R01", "Widevine 声称支持但实为不可用", "A", "P3", kv["R_WV_LEVEL"] ?: "") { false }
+        add("R01", "Widevine 声称支持但实为不可用", "A", "P3",
+            "isCryptoSchemeSupported=" + (kv["R_WIDEVINE"] ?: "") +
+                    " / new MediaDrm=" + (kv["R_WV_LEVEL"] ?: "").take(70)) { false }
 
         // 无相机权限时该条不具备判定条件，不应记为 MISS（否则与命令行口径不一致）
         val fixed = items.map {
