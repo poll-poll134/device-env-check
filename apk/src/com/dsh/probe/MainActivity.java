@@ -134,6 +134,11 @@ public class MainActivity extends Activity {
         restoreLaunchFlags(b);
         consumeLaunchFlags();
         boolean auto = getIntent() != null && getIntent().getBooleanExtra("auto", false);
+        if (sSuppressNextAuto) {
+            sSuppressNextAuto = false;
+            auto = false;
+            Log.w(TAG, "SIM_RECREATE 新实例抑制自动检测（隔离旧实例副作用）");
+        }
         if (auto) {
             beginProbe();
         } else {
@@ -1229,6 +1234,10 @@ public class MainActivity extends Activity {
     private boolean exportMode = false;
     private boolean simTimeout = false;
     private boolean simFail = false;
+    /** #80 设备复现：3s 后 recreate()，确定性验证销毁后旧回调不得写入/导出 */
+    private boolean simRecreate = false;
+    /** #80 设备复现：重建后的实例不自动检测，隔离旧实例副作用 */
+    private static volatile boolean sSuppressNextAuto = false;
 
     // 只承载本实例的完成/超时回调，销毁时可整体清理，不影响新 Activity。
     private final android.os.Handler uiHandler =
@@ -1279,6 +1288,15 @@ public class MainActivity extends Activity {
             }
             renderTerminal(gen, ProbeLifecycle.Outcome.TIMEOUT);
         }, PROBE_DEADLINE_MS);
+        if (simRecreate) {
+            simRecreate = false;
+            Log.w(TAG, "SIM_RECREATE 注入：3s 后 recreate()");
+            uiHandler.postDelayed(() -> {
+                Log.w(TAG, "SIM_RECREATE 执行 recreate()");
+                sSuppressNextAuto = true;
+                recreate();
+            }, 3000L);
+        }
     }
 
     private java.util.Map<String, String> parseOut() {
@@ -1352,6 +1370,7 @@ public class MainActivity extends Activity {
         if (b.getBoolean("pending_export", false)) exportMode = true;
         if (b.getBoolean("pending_sim_timeout", false)) simTimeout = true;
         if (b.getBoolean("pending_sim_fail", false)) simFail = true;
+        if (b.getBoolean("pending_sim_recreate", false)) simRecreate = true;
     }
 
     @Override
@@ -1360,6 +1379,7 @@ public class MainActivity extends Activity {
         b.putBoolean("pending_export", exportMode);
         b.putBoolean("pending_sim_timeout", simTimeout);
         b.putBoolean("pending_sim_fail", simFail);
+        b.putBoolean("pending_sim_recreate", simRecreate);
     }
 
     /** 读取并从 Intent 移除一次性开关（export / sim_timeout / sim_fail） */
@@ -1377,6 +1397,10 @@ public class MainActivity extends Activity {
         if (it.getBooleanExtra("sim_fail", false)) {
             simFail = true;
             it.removeExtra("sim_fail");
+        }
+        if (it.getBooleanExtra("sim_recreate", false)) {
+            simRecreate = true;
+            it.removeExtra("sim_recreate");
         }
     }
 

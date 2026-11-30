@@ -45,6 +45,11 @@ SYNTH = {
 }
 IMEI_KEYS = {"G_persist_radio_vsim_dbg_imei", "G_persist_radio_vsim_imei"}
 
+# 位置/网络定位坐标属于个人数据，且不参与任何判据 → 证据副本一律替换为占位符。
+# 注意 mask.mask_line 对 "22.57,113.93" 之类的短小数坐标可能保留原值，必须显式处理（#80 复核）。
+COORD_KEYS = {"L_GPS_LAST", "L_NET_LAST", "L_GPS_ACCURACY"}
+COORD_PLACEHOLDER = "<REDACTED_COORD>"
+
 
 def sanitized_lines(run):
     """生成证据副本行：判定相关字段用合成值保持可复算，其余掩码。
@@ -60,7 +65,9 @@ def sanitized_lines(run):
         if "=" in line:
             k, v = line.split("=", 1)
             k = k.strip()
-            if k in SYNTH:
+            if k in COORD_KEYS:
+                line = f"{k}={COORD_PLACEHOLDER}"
+            elif k in SYNTH:
                 if k in IMEI_KEYS:
                     if re.fullmatch(r"\d{14,16}", v.strip()):
                         line = f"{k}={SYNTH[k]}"
@@ -70,6 +77,9 @@ def sanitized_lines(run):
                     line = f"{k}={SYNTH[k]}"
             else:
                 line = mask.mask_line(line)
+            # 兜底：掩码后仍残留 "lat,lng" 形态坐标时整体替换
+            if re.search(r"-?\d{1,3}\.\d{3,},\s*-?\d{1,3}\.\d{3,}", line):
+                line = f"{k}={COORD_PLACEHOLDER}"
         out_lines.append(line)
     # 相机结果在独立文件里，必须并入才能复算 CAM01
     cam = os.path.join(run, "camera.txt")

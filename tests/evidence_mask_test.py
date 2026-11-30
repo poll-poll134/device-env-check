@@ -32,6 +32,7 @@ open(os.path.join(run, "probe-zero.txt"), "w", encoding="utf-8").write(
     "S_ANDROID_ID=deadbeefcafebabe\n"
     "FP_OAID=[persist.oaid]: [5a6b1234567890abcdef1234]\n"   # 非判定字段 → 掩码
     "G_ro_product_model=Redmi K30\n"
+    "L_GPS_LAST=22.575465,113.938770 hAcc=1.0\n"
 )
 open(os.path.join(run, "camera.txt"), "w", encoding="utf-8").write(
     "CAM_FRAMES=frames=2 identical=false bytes=399768/399768 lum_std=0.00\n")
@@ -68,6 +69,10 @@ try:
           not any("5a6b1234567890abcdef1234" in l for l in lines),
           [l for l in lines if "OAID" in l])
     check("原始 IMEI 未出现在证据副本中", REAL_LIKE_IMEI not in text)
+    check("GPS 坐标被替换为占位符",
+          any(l.startswith("L_GPS_LAST=<REDACTED_COORD>") for l in lines),
+          [l for l in lines if l.startswith("L_GPS_LAST")])
+    check("证据副本不含真实坐标", "22.575465" not in text)
     check("相机结果已并入且仅一次",
           text.count("CAM_FRAMES=") == 1 and "identical=false" in text)
 finally:
