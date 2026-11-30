@@ -1230,6 +1230,10 @@ public class MainActivity extends Activity {
     private boolean simTimeout = false;
     private boolean simFail = false;
 
+    /** 进行中的 worker 与 watchpage 句柄，销毁时取消（#80） */
+    private volatile Thread probeWorker;
+    private volatile Runnable watchdogRunnable;
+
     private android.os.Handler ui() {
         return new android.os.Handler(android.os.Looper.getMainLooper());
     }
@@ -1263,15 +1267,18 @@ public class MainActivity extends Activity {
             }
         }, "probe-run");
         worker.setDaemon(true);
+        probeWorker = worker;
         worker.start();
         // 无论 worker 是否卡死，都必须在时限内把界面收敛到明确终态（#77）
-        ui().postDelayed(() -> {
+        final Runnable watchdog = () -> {
             if (lifecycle.isCurrent(gen)) {
                 kv("WATCHDOG", "run() exceeded " + (PROBE_DEADLINE_MS / 1000) + "s, partial output");
                 android.util.Log.w(TAG, "PROBE_TIMEOUT gen=" + gen + " workerAlive=" + worker.isAlive());
             }
             renderTerminal(gen, ProbeLifecycle.Outcome.TIMEOUT);
-        }, PROBE_DEADLINE_MS);
+        };
+        watchdogRunnable = watchdog;
+        ui().postDelayed(watchdog, PROBE_DEADLINE_MS);
     }
 
     private java.util.Map<String, String> parseOut() {
@@ -1435,6 +1442,30 @@ public class MainActivity extends Activity {
         lifecycle.reset();
         showingProgress = false;
         setContentView(Ui.idle(this, this::beginProbe));
+    }
+
+    /**
+     * Activity 销毁（#80）：让本实例的 generation 失效，取消待执行回调并中断 worker。
+     *
+     * 关键点：中断只是辅助手段，真正的保证是 `lifecycle.destroy()` —— 晚到的
+     * 成功/异常/超时回调会被状态机拒绝，因此不会再 persist()、导出或更新界面。
+     */
+    @Override
+    protected void onDestroy() {
+        lifecycle.destroy();
+        Thread w = probeWorker;
+        if (w != null) {
+            w.interrupt();
+            probeWorker = null;
+        }
+        Runnable wd = watchdogRunnable;
+        if (wd != null) {
+            ui().removeCallbacks(wd);
+            watchdogRunnable = null;
+        }
+        showingProgress = false;
+        super.onDestroy();
+        android.util.Log.i(TAG, "ACTIVITY_DESTROYED callbacks invalidated");
     }
 
     /** 兜底自愈：#77 —— 处于终态却仍停留在 loading 时，恢复为终态界面 */

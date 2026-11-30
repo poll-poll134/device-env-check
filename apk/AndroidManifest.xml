@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    android:versionCode="1602"
-    android:versionName="1.6.2"
+    android:versionCode="1603"
+    android:versionName="1.6.3"
     package="com.dsh.probe">
 
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />

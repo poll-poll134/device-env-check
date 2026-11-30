@@ -22,12 +22,14 @@ class ProbeLifecycle {
 
     private var state: State = State.IDLE
     private var gen: Int = 0
+    private var destroyed = false
 
     /** 开始一次新检测，返回本次的 generation token */
     @Synchronized
     fun begin(): Int {
         gen++
         state = State.RUNNING
+        destroyed = false
         return gen
     }
 
@@ -64,6 +66,24 @@ class ProbeLifecycle {
     fun reset() {
         state = State.IDLE
     }
+
+    /**
+     * Activity 销毁（#80）：使本实例所有进行中的 generation 失效。
+     *
+     * 只中断 worker 不足以保证安全（线程可能在不可中断的 IO/系统调用里），
+     * 所以必须让晚到的成功/异常/超时回调在状态机层被拒绝：
+     * generation 递增后，旧回调的 `finish(gen, ...)` 一律返回 false，
+     * 从而不会触发 persist() / 导出 / UI 更新。
+     */
+    @Synchronized
+    fun destroy() {
+        gen++
+        state = State.IDLE
+        destroyed = true
+    }
+
+    @Synchronized
+    fun isDestroyed(): Boolean = destroyed
 
     /** 本次 run 是否仍然有效（用于丢弃过期回调） */
     @Synchronized

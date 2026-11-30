@@ -78,3 +78,17 @@ v1.6.0 重构导出报告时漏掉整改建议。v1.6.2 恢复：
 
 两者都只在 adb 显式传入时生效，正常点击检测不会触发；日志分别记录
 `SIM_TIMEOUT` 与 `PROBE_FATAL`，便于证据追溯。
+
+## 6. Activity 销毁（#80）
+
+销毁并不等于安全：Android 只保证 `onDestroy` 被调用，不保证后台线程立刻停止
+（线程可能卡在不可中断的 IO / binder 调用里）。因此：
+
+- `onDestroy()` 调用 `lifecycle.destroy()`：**generation 递增、状态回到 IDLE、标记 destroyed**
+  → 旧实例晚到的成功/异常/超时回调 `finish(gen, …)` 一律返回 false，
+  不会执行 `persist()`、导出或 UI 更新
+- `interrupt()` worker 与 `removeCallbacks()` watchdog 只是辅助，不能作为唯一保证
+- 重建后的新 Activity 是新实例、新状态机，正常检测不受旧实例影响
+
+回归：`ProbeLifecycleTest` 的「Activity 销毁后旧回调失效」用例覆盖
+成功/异常/超时三类回调被拒、重建后互不影响、同一实例销毁后可重新 begin。

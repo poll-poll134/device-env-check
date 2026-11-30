@@ -78,6 +78,45 @@ fun main() {
     check("两实例终态互不干扰",
         instA.state() == ProbeLifecycle.State.SUCCESS && instB.state() == ProbeLifecycle.State.TIMEOUT)
 
+
+    // 8) Activity 销毁语义（#80）：晚到的成功/异常/超时回调都必须被拒绝
+    println()
+    println("==> Activity 销毁后旧回调失效（#80）")
+    val dying = ProbeLifecycle()
+    val dyingGen = dying.begin()
+    check("销毁前 RUNNING", dying.isRunning())
+    dying.destroy()
+    check("destroy → 不再是 RUNNING", !dying.isRunning(), dying.state().toString())
+    check("destroy 标记", dying.isDestroyed())
+    check("销毁后旧 SUCCESS 回调被拒绝（不会 persist/导出）",
+        !dying.finish(dyingGen, ProbeLifecycle.Outcome.SUCCESS))
+    check("销毁后旧 FAILURE 回调被拒绝", !dying.finish(dyingGen, ProbeLifecycle.Outcome.FAILURE))
+    check("销毁后旧 TIMEOUT（watchdog）被拒绝", !dying.timeout(dyingGen))
+    check("销毁后状态保持 IDLE（无终态渲染）", dying.state() == ProbeLifecycle.State.IDLE)
+    check("销毁后 generation 已失效", !dying.isCurrent(dyingGen))
+
+    // 9) 重建场景：旧实例销毁，新实例正常工作，互不影响
+    val oldInst = ProbeLifecycle()
+    val oldGen = oldInst.begin()
+    oldInst.destroy()
+    val newInst = ProbeLifecycle()
+    val newGen = newInst.begin()
+    check("重建后新实例可运行", newInst.isRunning())
+    check("新实例收敛成功", newInst.finish(newGen, ProbeLifecycle.Outcome.SUCCESS))
+    check("旧实例回调仍被拒绝", !oldInst.finish(oldGen, ProbeLifecycle.Outcome.SUCCESS))
+    check("旧实例未进入终态", oldInst.state() == ProbeLifecycle.State.IDLE)
+    check("新实例结果未被污染", newInst.state() == ProbeLifecycle.State.SUCCESS)
+
+    // 10) 同一实例销毁后仍可（重新）开始新检测（onNewIntent 复用）
+    val reused = ProbeLifecycle()
+    val g1 = reused.begin()
+    reused.destroy()
+    val g2 = reused.begin()
+    check("销毁后可重新 begin", reused.isRunning())
+    check("新 generation 更大", g2 > g1)
+    check("旧 generation 回调仍被拒绝", !reused.finish(g1, ProbeLifecycle.Outcome.SUCCESS))
+    check("新 generation 正常收敛", reused.finish(g2, ProbeLifecycle.Outcome.SUCCESS))
+
     println()
     println("==> 导出台账（Codex P2：失败重试必须重新导出）")
     val ef = ExportFlow()
