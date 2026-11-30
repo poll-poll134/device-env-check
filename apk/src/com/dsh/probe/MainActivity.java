@@ -133,6 +133,8 @@ public class MainActivity extends Activity {
         sInst = this;
         restoreLaunchFlags(b);
         consumeLaunchFlags();
+        Log.i(TAG, "ACTIVITY_CREATED inst=" + System.identityHashCode(this)
+                + " export=" + exportMode + " sim_timeout=" + simTimeout + " sim_fail=" + simFail);
         boolean auto = getIntent() != null && getIntent().getBooleanExtra("auto", false);
         if (auto) {
             beginProbe();
@@ -1229,6 +1231,8 @@ public class MainActivity extends Activity {
     private boolean exportMode = false;
     private boolean simTimeout = false;
     private boolean simFail = false;
+    /** #80 验证：启动后 replica 一次 destroy→create，用于复现"旧实例回调"场景 */
+    private boolean simRecreate = false;
 
     /** 进行中的 worker 与 watchpage 句柄，销毁时取消（#80） */
     private volatile Thread probeWorker;
@@ -1279,6 +1283,14 @@ public class MainActivity extends Activity {
         };
         watchdogRunnable = watchdog;
         ui().postDelayed(watchdog, PROBE_DEADLINE_MS);
+        if (simRecreate) {
+            simRecreate = false;
+            Log.w(TAG, "SIM_RECREATE 注入：3s 后 recreate() 销毁本实例");
+            ui().postDelayed(() -> {
+                Log.w(TAG, "SIM_RECREATE 执行 recreate()");
+                recreate();
+            }, 3000L);
+        }
     }
 
     private java.util.Map<String, String> parseOut() {
@@ -1350,6 +1362,7 @@ public class MainActivity extends Activity {
         if (b.getBoolean("pending_export", false)) exportMode = true;
         if (b.getBoolean("pending_sim_timeout", false)) simTimeout = true;
         if (b.getBoolean("pending_sim_fail", false)) simFail = true;
+        if (b.getBoolean("pending_sim_recreate", false)) simRecreate = true;
     }
 
     @Override
@@ -1358,6 +1371,7 @@ public class MainActivity extends Activity {
         b.putBoolean("pending_export", exportMode);
         b.putBoolean("pending_sim_timeout", simTimeout);
         b.putBoolean("pending_sim_fail", simFail);
+        b.putBoolean("pending_sim_recreate", simRecreate);
     }
 
     /** 读取并从 Intent 移除一次性开关（export / sim_timeout / sim_fail） */
@@ -1375,6 +1389,10 @@ public class MainActivity extends Activity {
         if (it.getBooleanExtra("sim_fail", false)) {
             simFail = true;
             it.removeExtra("sim_fail");
+        }
+        if (it.getBooleanExtra("sim_recreate", false)) {
+            simRecreate = true;
+            it.removeExtra("sim_recreate");
         }
     }
 
@@ -1465,7 +1483,7 @@ public class MainActivity extends Activity {
         }
         showingProgress = false;
         super.onDestroy();
-        android.util.Log.i(TAG, "ACTIVITY_DESTROYED callbacks invalidated");
+        android.util.Log.i(TAG, "ACTIVITY_DESTROYED callbacks invalidated inst=" + System.identityHashCode(this));
     }
 
     /** 兜底自愈：#77 —— 处于终态却仍停留在 loading 时，恢复为终态界面 */
