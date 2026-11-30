@@ -122,7 +122,8 @@ object Scorer {
             (kv["B_DISPLAY"] ?: "").contains("test-keys") && (kv["B_TAGS"] ?: "").contains("release-keys")
         }
         add("I03", "安全补丁晚于构建日期", "I", "P1",
-            "patch=" + (kv["G_ro_build_version_security_patch"] ?: "")) {
+            "patch=" + (kv["G_ro_build_version_security_patch"] ?: "") +
+                    " build=" + (kv["G_ro_build_date"] ?: "")) {
             val p = kv["G_ro_build_version_security_patch"] ?: ""
             val b = kv["G_ro_build_date"] ?: ""
             p.length >= 4 && b.length >= 4 && p.substring(0, 4) > b.substring(b.length - 4)
@@ -165,7 +166,8 @@ object Scorer {
         val socExpect = SOC_CPU_EXPECT.entries.firstOrNull { socName.contains(it.key) }?.value
         add(
             "H01", "CPU 拓扑与宣称 SoC 不符", "H", "P0",
-            "cores=" + (kv["F_CPU_CORES"] ?: "") + " soc=" + socName.trim(),
+            (kv["F_CPU_PARTS"] ?: "") + " cores=" + (kv["F_CPU_CORES"] ?: "") +
+                    " soc=" + (socName.trim().ifEmpty { "?" }),
             infoWhen = { socExpect == null || parts.isEmpty() }
         ) {
             val matched = socExpect!!.any { topo ->
@@ -180,19 +182,22 @@ object Scorer {
             listOf("内置屏幕", "内置", "屏幕").any { (kv["D_NAME"] ?: "").contains(it) }
         }
         add("H03", "所有相机分辨率都低于 2MP", "H", "P2",
-            "count=" + (kv["CAM_COUNT"] ?: "")) {
+            "count=" + (kv["CAM_COUNT"] ?: "") + " " + (kv["CAM_IDS"] ?: "").take(80)) {
             val px = Regex("px=(\\d+)x").findAll(camIds).map { it.groupValues[1].toInt() }.toList()
             px.isNotEmpty() && px.all { it < 1920 }
         }
-        add("H04", "传感器列表存在重复项", "H", "P2") {
+        add("H04", "传感器列表存在重复项", "H", "P2",
+            "count=" + (kv["SEN_COUNT"] ?: "") + " " + (kv["SEN_LIST"] ?: "").take(80)) {
             val names = senList.split("|").map { it.trim().split("  ")[0].trim() }.filter { it.isNotEmpty() }
             names.size != names.toSet().size
         }
         add("H05", "无马达但宣称有指纹/NFC", "H", "P2",
-            "hasVibrator=" + (kv["V_HAS_VIBRATOR"] ?: "")) {
+            "hasVibrator=" + (kv["V_HAS_VIBRATOR"] ?: "") +
+                    " fingerprint=" + ((kv["P_FEATURES"] ?: "").contains("fingerprint=true"))) {
             (kv["V_HAS_VIBRATOR"] ?: "") == "false" && (kv["P_FEATURES"] ?: "").contains("fingerprint=true")
         }
-        add("H06", "厂商私有 feature 泄漏（rockchip=true）", "H", "P2") {
+        add("H06", "厂商私有 feature 泄漏（rockchip=true）", "H", "P2",
+            (kv["P_FEATURES"] ?: "").split(" ").firstOrNull { it.contains("rockchip") } ?: "none") {
             (kv["P_FEATURES"] ?: "").split(" ").any { it.contains("rockchip") && it.endsWith("=true") }
         }
         add("H07", "GL 渲染器厂商与 SoC 厂商不一致", "H", "P2", kv["G_RENDERER"] ?: "") {
@@ -201,7 +206,9 @@ object Scorer {
             (r.contains("adreno") && !m.contains("qti") && !m.contains("sm")) ||
                     (r.contains("mali") && (m.contains("qti") || m.contains("sm")))
         }
-        add("H09", "传感器 vendor 全部相同", "H", "P2") {
+        add("H09", "传感器 vendor 全部相同", "H", "P2",
+            "vendors=" + senList.split("|").mapNotNull { it.substringAfterLast("@", "").trim().ifEmpty { null } }
+                .toSortedSet().take(4).joinToString(",")) {
             val v = senList.split("|").mapNotNull { it.substringAfterLast("@", "").trim().ifEmpty { null } }
             v.size >= 3 && v.toSet().size == 1
         }
@@ -223,14 +230,16 @@ object Scorer {
             "sim=" + (kv["RG_SIM_COUNTRY"] ?: "") + " tz=" + (kv["RG_TZ"] ?: "")) {
             !tzOk(kv["RG_SIM_COUNTRY"] ?: "", kv["RG_TZ"] ?: "")
         }
-        add("RG02", "语言区域与系统时区不符", "R", "P1") { false }
+        add("RG02", "语言区域与系统时区不符", "R", "P1",
+            "locale=" + (kv["RG_LOCALE_COUNTRY"] ?: "") + "/" + (kv["RG_LOCALE"] ?: "") +
+                    " tz=" + (kv["RG_TZ"] ?: "")) { false }
 
         // ---- 设备证明 ----
         add("ATT01", "KeyStore 证明缺失或非硬件级", "A", "P3", kv["ATT_RESULT"] ?: "") {
             val t = kv["ATT_RESULT"] ?: ""
             t.isNotEmpty() && (t.contains("ext=false") || t.contains("chain=0") || t.contains("chain=1 "))
         }
-        add("ATT02", "证明链签发者非可信硬件根", "A", "P3") { false }
+        add("ATT02", "证明链签发者非可信硬件根", "A", "P3", kv["ATT_RESULT"] ?: "") { false }
 
         // ---- 系统完整性 ----
         add("SI01", "构建为 test-keys", "S", "P1", kv["SI_TAGS"] ?: "") {

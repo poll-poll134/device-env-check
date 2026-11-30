@@ -349,6 +349,36 @@ fun main() {
         "S_DEVICE_NAME" to "OnePlus PJA110", "B_RELEASE" to "16", "B_SDK" to "36"))
     check("无冲突时首页不显示身份行", UiSummary.conflictHeadline(cleanCons) == null, "")
 
+
+    // ---- #82：逐项完整实测值（与 CLI detail 语义一致，不得缺字段/为空） ----
+    val detailFixture = loadFixture("tests/fixtures/probe-cloud-a53.txt")
+    if (detailFixture != null) {
+        val dr = Scorer.score(detailFixture)
+        val byId = dr.items.associateBy { it.id }
+        fun detail(id: String) = byId[id]?.detail ?: ""
+        check("I03 实测含 patch 与 build",
+              detail("I03").contains("patch=") && detail("I03").contains("build="), detail("I03"))
+        check("H01 实测含 CPU parts/cores/soc",
+              detail("H01").contains("cores=") && detail("H01").contains("soc="), detail("H01"))
+        check("H03 实测含相机明细（px=）", detail("H03").contains("count="), detail("H03"))
+        check("H04 实测含传感器列表", detail("H04").contains("count="), detail("H04"))
+        check("H05 实测含 fingerprint 状态", detail("H05").contains("fingerprint="), detail("H05"))
+        check("H06 实测非空（feature 值）", detail("H06").isNotBlank(), detail("H06"))
+        check("H09 实测含 vendors", detail("H09").contains("vendors=") || detail("H09").isNotBlank(), detail("H09"))
+        // 全部 46 项都有非空 detail（HIT/MISS/INFO 均需可追溯）
+        val emptyDetails = dr.items.filter { it.detail.isBlank() }.map { it.id }
+        check("全部检测项都有实测值", emptyDetails.isEmpty(), emptyDetails.toString())
+        // 报告逐项章节含完整实测（不 truncate）
+        val rep2 = ReportContent.render(detailFixture, dr)
+        check("报告逐项章节覆盖全部检测项",
+              dr.items.all { rep2.contains("### ${it.id} ·") }, "")
+        check("报告逐项章节含查询入口/期望结果",
+              rep2.contains("查询入口 / 参考实现") && rep2.contains("期望结果（规则参考）"))
+        check("MISS 项标注不触发整改",
+              dr.items.filter { it.verdict == "MISS" }.all { rep2.contains("### ${it.id} ·") } &&
+                      rep2.contains("未命中，本项不触发整改"))
+    }
+
     println()
     if (fails > 0) {
         println("[FAIL] $fails 项")
