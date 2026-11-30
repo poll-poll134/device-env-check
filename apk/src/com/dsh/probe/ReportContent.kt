@@ -7,6 +7,35 @@ import java.util.Locale
 /** 交付包内容生成（纯逻辑，无 Android 依赖，可在 JVM 上做泄露测试） */
 object ReportContent {
 
+    /** 表格中的观测值/参考代码必须保持为文本，不能改变列数或注入 HTML。 */
+    private fun tableText(value: String): String = value
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("|", "&#124;")
+        .replace("`", "&#96;")
+        .replace("\\", "&#92;")
+        .replace("*", "&#42;")
+        .replace("_", "&#95;")
+        .replace("[", "&#91;")
+        .replace("]", "&#93;")
+        .replace("!", "&#33;")
+        .replace("~", "&#126;")
+        .replace(":", "&#58;")
+        .replace("@", "&#64;")
+        .replace(".", "&#46;")
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\n", "<br>")
+
+    private fun codeCell(value: String): String = "<code>${tableText(value)}</code>"
+
+    private fun actionableFix(item: Scorer.Item): String {
+        val metadata = Suggestions.detailOf(item.id)
+        // META 的 OK 条目是原样本的“无需处理”，不能覆盖本次实际 HIT。
+        return if (metadata == null || metadata.priority == "OK") Suggestions.FALLBACK else metadata.fix
+    }
+
     /** 交付包内的三个文件内容；原始数据在此处统一脱敏 */
     fun buildFiles(kv: Map<String, String>, r: Scorer.Result): Map<String, String> {
         val masked = Sensitive.maskKv(kv)
@@ -30,8 +59,8 @@ object ReportContent {
         l()
         l("| 项 | 值 |")
         l("|---|---|")
-        l("| 检测对象 | $title |")
-        l("| 系统版本 | Android ${kv["B_RELEASE"] ?: ""} |")
+        l("| 检测对象 | ${tableText(title)} |")
+        l("| 系统版本 | Android ${tableText(kv["B_RELEASE"] ?: "")} |")
         l("| 检测时间 | ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())} |")
         l("| 采集方式 | 应用进程内读取，未使用 root |")
         l()
@@ -51,7 +80,7 @@ object ReportContent {
         l("|---|---|---|---|---|")
         Consistency.deviceProfile(kv).forEach { (sec, fields) ->
             fields.forEach { (name, f) ->
-                l("| $sec | $name | `${f.value ?: "-"}` | ${f.source} | ${f.status} |")
+                l("| ${tableText(sec)} | ${tableText(name)} | ${codeCell(f.value ?: "-")} | ${tableText(f.source)} | ${tableText(f.status)} |")
             }
         }
         l()
@@ -67,14 +96,14 @@ object ReportContent {
             l("|---|---|---|")
             cons.conflicts.forEach { f ->
                 val vals = f.sources.entries.filter { it.value.status == "OK" }
-                    .joinToString("；") { (k, v) -> "`$k`=`${Sensitive.maskValue(k, v.value ?: "")}`" }
-                l("| `${f.fact}` | $vals | 冲突 |")
+                    .joinToString("；") { (k, v) -> "${codeCell(k)}=${codeCell(Sensitive.maskValue(k, v.value ?: ""))}" }
+                l("| ${codeCell(f.fact)} | $vals | 冲突 |")
             }
             l()
         }
         if (cons.insufficients.isNotEmpty()) {
             l("证据不足的事实： " + cons.insufficients.joinToString("、") {
-                "`${it.fact}`（${it.reason ?: "unknown"}）"
+                "${codeCell(it.fact)}（${tableText(it.reason ?: "unknown")}）"
             })
             l()
         }
@@ -94,7 +123,7 @@ object ReportContent {
         if (q.gaps.isNotEmpty()) {
             l()
             l("证据缺口：")
-            q.gaps.forEach { l("- `${it.id}`：`${it.detail.take(60)}`") }
+            q.gaps.forEach { l("- ${codeCell(it.id)}：${codeCell(it.detail.take(60))}") }
         }
         l()
         l("> 数据质量段只描述证据可用性，不参与评分。")
@@ -108,7 +137,7 @@ object ReportContent {
             l("| 类别 | 项数 |")
             l("|---|---|")
             groups.entries.sortedByDescending { it.value.size }.forEach { (k, v) ->
-                l("| $k | ${v.size} |")
+                l("| ${tableText(k)} | ${v.size} |")
             }
             l()
             l("## 检出明细（按优先级）")
@@ -121,7 +150,7 @@ object ReportContent {
                 l("| ID | 检测项 | 实测 | 修复建议 |")
                 l("|---|---|---|---|")
                 sub.forEach {
-                    l("| ${it.id} | ${it.name} | `${it.detail.take(70)}` | ${Suggestions.fixOf(it.id)} |")
+                    l("| ${tableText(it.id)} | ${tableText(it.name)} | ${codeCell(it.detail.take(70))} | ${tableText(actionableFix(it))} |")
                 }
                 l()
             }
@@ -136,7 +165,7 @@ object ReportContent {
                 l()
                 l("| ID | 问题 | 建议 |")
                 l("|---|---|---|")
-                sub.forEach { l("| ${it.id} | ${it.name} | ${Suggestions.fixOf(it.id)} |") }
+                sub.forEach { l("| ${tableText(it.id)} | ${tableText(it.name)} | ${tableText(actionableFix(it))} |") }
                 l()
             }
         } else {
@@ -152,9 +181,41 @@ object ReportContent {
             l()
             l("| ID | 检测项 | 实测 |")
             l("|---|---|---|")
-            miss.forEach { l("| ${it.id} | ${it.name} | `${it.detail.take(60)}` |") }
+            miss.forEach { l("| ${tableText(it.id)} | ${tableText(it.name)} | ${codeCell(it.detail.take(60))} |") }
             l()
         }
+
+        l("## 逐项检测说明与查询入口")
+        l()
+        l("本节列出本次检测的全部项目，包括命中（HIT）、未命中（MISS）与信息项（INFO），可按 ID 查找。")
+        l("检测方法、查询入口和期望结果沿用原报告的规则参考；代码可能是 API、属性、文件路径、命令或伪代码，并非均可直接执行。")
+        l("参考中的机型示例和历史样本状态不构成所有设备的要求；本次判定与优先级以当前检测规则输出为准。")
+        l()
+        val verdictOrder = mapOf("HIT" to 0, "MISS" to 1, "INFO" to 2)
+        r.items.sortedWith(compareBy<Scorer.Item> { verdictOrder[it.verdict] ?: 3 }.thenBy { it.id })
+            .forEach { item ->
+                val metadata = Suggestions.detailOf(item.id)
+                l("### ${tableText(item.id)} · ${tableText(item.name)}")
+                l()
+                l("| 项 | 内容 |")
+                l("|---|---|")
+                l("| 判定 | ${tableText(item.verdict)} / ${tableText(item.pri)} |")
+                l("| 检测方法 | ${tableText(metadata?.method ?: "未登记此检测项的方法")} |")
+                l("| 查询入口 / 参考实现 | ${codeCell(metadata?.reference ?: "未登记此检测项的查询参考")} |")
+                l("| 期望结果（规则参考） | ${tableText(metadata?.expected ?: "未登记此检测项的期望结果")} |")
+                l("| 实测 | ${codeCell(item.detail)} |")
+                when (item.verdict) {
+                    "HIT" -> {
+                        l("| 修复建议 | ${tableText(actionableFix(item))} |")
+                        if (metadata?.priority == "OK") {
+                            l("| 原始建议（历史参考） | ${tableText(metadata.fix)}；仅描述原样本，本次已命中，应按上方建议复核。 |")
+                        }
+                    }
+                    "MISS" -> l("| 处置 | 未命中，本项不触发整改。 |")
+                    else -> l("| 处置 | 仅供信息或尚不具备判定条件，不据此要求整改。 |")
+                }
+                l()
+            }
 
         val fps = kv.filterKeys { it.startsWith("FP_") }.toSortedMap()
         if (fps.isNotEmpty()) {
@@ -164,7 +225,7 @@ object ReportContent {
             l("|---|---|")
             fps.forEach { (k, v) ->
                 // 报告正文也属于交付物，指纹值必须走同一套脱敏
-                l("| ${k.removePrefix("FP_")} | `${Sensitive.maskValue(k, v).take(80)}` |")
+                l("| ${tableText(k.removePrefix("FP_"))} | ${codeCell(Sensitive.maskValue(k, v).take(80))} |")
             }
             l()
         }
