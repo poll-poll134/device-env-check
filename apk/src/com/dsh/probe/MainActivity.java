@@ -1227,6 +1227,15 @@ public class MainActivity extends Activity {
         final Thread worker = new Thread(() -> {
             ProbeLifecycle.Outcome outcome = ProbeLifecycle.Outcome.SUCCESS;
             try {
+                // 诊断钩子（#77）：仅 adb 显式传入时生效，用于在真实设备上验证
+                // 超时/异常路径也能收敛到终态；正常使用绝不触发。
+                if (getIntent() != null && getIntent().getBooleanExtra("sim_timeout", false)) {
+                    Log.w(TAG, "SIM_TIMEOUT 注入：模拟数据源卡死");
+                    Thread.sleep(120000L);
+                }
+                if (getIntent() != null && getIntent().getBooleanExtra("sim_fail", false)) {
+                    throw new IllegalStateException("SIM_FAIL 注入：模拟采集异常");
+                }
                 run();
             } catch (Throwable t) {
                 outcome = ProbeLifecycle.Outcome.FAILURE;
