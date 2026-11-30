@@ -98,7 +98,7 @@ object Scorer {
         add("K05", "/proc/version 对 App 可读", "K", "P2", kv["F_PROC_VERSION"] ?: "") {
             !isErr(kv["F_PROC_VERSION"])
         }
-        add("K06", "/dev 目录可枚举", "K", "P2", "count=" + (kv["F_DEV_COUNT"] ?: "")) {
+        add("K06", "/dev 目录可枚举", "K", "P2", "count=" + (kv["F_DEV_COUNT"] ?: "") + " board_nodes=" + (kv["F_DEV_BOARD_NODES"] ?: "")) {
             !isErr(kv["F_DEV_COUNT"])
         }
         add("K07", "/proc/bus/input/devices 可读", "K", "P2", kv["F_INPUT_READ"] ?: "") {
@@ -244,7 +244,7 @@ object Scorer {
         add("ATT02", "证明链签发者非可信硬件根", "A", "P3", kv["ATT_RESULT"] ?: "") { false }
 
         // ---- 系统完整性 ----
-        add("SI01", "构建为 test-keys", "S", "P1", kv["SI_TAGS"] ?: "") {
+        add("SI01", "构建为 test-keys", "S", "P1", "tags=" + (kv["SI_TAGS"] ?: "")) {
             (kv["SI_TAGS"] ?: "").contains("test-keys")
         }
         add("SI02", "本机 Frida 端口开放", "S", "P0",
@@ -258,7 +258,7 @@ object Scorer {
             (kv["SI_EMU_PROPS"] ?: "").startsWith("YES")
         }
         add("S02", "su 二进制对 App 可见", "S", "P0",
-            "xbin=" + (kv["F_SU_SYSTEM_XBIN"] ?: "")) {
+            "xbin=" + (kv["F_SU_SYSTEM_XBIN"] ?: "") + " bin=" + (kv["F_SU_SYSTEM_BIN"] ?: "")) {
             listOf("F_SU_SYSTEM_XBIN", "F_SU_SYSTEM_BIN", "F_SU_SBIN", "F_SU_SUPERUSER")
                 .any { kv[it] == "YES" }
         }
