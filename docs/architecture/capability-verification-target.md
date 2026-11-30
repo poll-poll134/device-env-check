@@ -82,7 +82,8 @@ Camera 作为 Phase 2，先在**授权轮**（`--granted`）验证 callable/exer
 
 ## 6. 验收定义（试点）
 
-- 输入：现有 `kv`（不新增采集）
+- 输入：现有 kv（不新增采集）；真机样本当前 `accel_n=0`（v1.6.0 零权限时点），
+  故真机侧只能记 `UNKNOWN`，不得表述为已验证
 - 执行：≤3s，必在 `PROBE_DEADLINE_MS` 内返回
 - 输出：`CapabilityResult(capability="sensor.accel", layer="exercised", status=..., evidence={samples,std,intervalMs}, elapsedMs)`
 - 失败路径：无传感器 → `NOT_APPLICABLE`；注册失败 → `FAIL(reason=register_failed)`；样本不足 → `UNKNOWN`
