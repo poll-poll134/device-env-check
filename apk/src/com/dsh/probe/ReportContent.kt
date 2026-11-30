@@ -118,9 +118,25 @@ object ReportContent {
                 if (sub.isEmpty()) continue
                 l("### $pri")
                 l()
-                l("| ID | 检测项 | 实测 |")
+                l("| ID | 检测项 | 实测 | 修复建议 |")
+                l("|---|---|---|---|")
+                sub.forEach {
+                    l("| ${it.id} | ${it.name} | `${it.detail.take(70)}` | ${Suggestions.fixOf(it.id)} |")
+                }
+                l()
+            }
+            l("## 修复建议（按优先级）")
+            l()
+            l("> 建议针对命中的检测项给出整改方向，用于云机/容器镜像调优；不针对个人设备。")
+            l()
+            for (pri in listOf("P0", "P1", "P2", "P3")) {
+                val sub = hits.filter { it.pri == pri }
+                if (sub.isEmpty()) continue
+                l("### $pri")
+                l()
+                l("| ID | 问题 | 建议 |")
                 l("|---|---|---|")
-                sub.forEach { l("| ${it.id} | ${it.name} | `${it.detail.take(70)}` |") }
+                sub.forEach { l("| ${it.id} | ${it.name} | ${Suggestions.fixOf(it.id)} |") }
                 l()
             }
         } else {

@@ -1213,26 +1213,49 @@ public class MainActivity extends Activity {
 
     private static MainActivity current() { return sInst; }
 
-    private final java.util.concurrent.atomic.AtomicBoolean finished =
-            new java.util.concurrent.atomic.AtomicBoolean(false);
+    /** 看门狗时限：超过即强制收敛为 TIMEOUT 终态（#77） */
+    private static final long PROBE_DEADLINE_MS = 25000L;
+
+    private android.os.Handler ui() {
+        return new android.os.Handler(android.os.Looper.getMainLooper());
+    }
 
     private void beginProbe() {
+        final int gen = ProbeLifecycle.begin();
+        showingProgress = true;
         setContentView(Ui.progress(this));
         final Thread worker = new Thread(() -> {
+            ProbeLifecycle.Outcome outcome = ProbeLifecycle.Outcome.SUCCESS;
             try {
+                // 诊断钩子（#77）：仅 adb 显式传入时生效，用于在真实设备上验证
+                // 超时/异常路径也能收敛到终态；正常使用绝不触发。
+                if (getIntent() != null && getIntent().getBooleanExtra("sim_timeout", false)) {
+                    Log.w(TAG, "SIM_TIMEOUT 注入：模拟数据源卡死");
+                    Thread.sleep(120000L);
+                }
+                if (getIntent() != null && getIntent().getBooleanExtra("sim_fail", false)) {
+                    throw new IllegalStateException("SIM_FAIL 注入：模拟采集异常");
+                }
                 run();
             } catch (Throwable t) {
-                kv("FATAL", t.getClass().getSimpleName() + ":" + t.getMessage());
+                outcome = ProbeLifecycle.Outcome.FAILURE;
+                kv("FATAL", t.getClass().getSimpleName() + ":" + String.valueOf(t.getMessage()));
+                android.util.Log.e(TAG, "PROBE_FATAL " + t, t);
             } finally {
-                runOnUiThread(this::showResult);
+                final ProbeLifecycle.Outcome o = outcome;
+                runOnUiThread(() -> renderTerminal(gen, o));
             }
         }, "probe-run");
         worker.setDaemon(true);
         worker.start();
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            if (worker.isAlive()) kv("WATCHDOG", "run() exceeded 25s, partial output");
-            showResult();
-        }, 25000);
+        // 无论 worker 是否卡死，都必须在时限内把界面收敛到明确终态（#77）
+        ui().postDelayed(() -> {
+            if (ProbeLifecycle.isCurrent(gen)) {
+                kv("WATCHDOG", "run() exceeded " + (PROBE_DEADLINE_MS / 1000) + "s, partial output");
+                android.util.Log.w(TAG, "PROBE_TIMEOUT gen=" + gen + " workerAlive=" + worker.isAlive());
+            }
+            renderTerminal(gen, ProbeLifecycle.Outcome.TIMEOUT);
+        }, PROBE_DEADLINE_MS);
     }
 
     private java.util.Map<String, String> parseOut() {
@@ -1246,30 +1269,73 @@ public class MainActivity extends Activity {
         return m;
     }
 
-    private void showResult() {
-        if (!finished.compareAndSet(false, true)) return;
+    /**
+     * 唯一终态出口（#77）：成功 / 异常 / 超时都必须渲染出可理解界面，绝不留在 loading。
+     *
+     * 注意：早先 export 分支在写完交付包后直接 return，界面停在
+     * 「正在检测…」永不结束；且同一 Activity 被再次打开时仍显示 loading。
+     * 现在 export 也渲染终态页，并把 export 意图标记为只执行一次。
+     */
+    private void renderTerminal(final int gen, final ProbeLifecycle.Outcome outcome) {
+        if (!ProbeLifecycle.finish(gen, outcome)) return;   // 过期/重复回调直接丢弃
         persist();
         final java.util.Map<String, String> kv = parseOut();
+        lastKv = kv;
+        lastOutcome = outcome;
+        renderTerminalUi(kv, outcome);
+    }
+
+    /** 渲染终态界面（幂等，可被 onResume 自愈重复调用） */
+    private void renderTerminalUi(final java.util.Map<String, String> kv,
+                                  final ProbeLifecycle.Outcome outcome) {
+        showingProgress = false;
         final Scorer.Result r = Scorer.score(kv);
-        // 无人值守导出（自动化测试用）：--ez export true 时直接生成交付包并写日志，不渲染 UI。
-        // 用于在无焦点窗口（headless/云机）环境下验证 App 侧交付包生成链路。
-        if (getIntent() != null && getIntent().getBooleanExtra("export", false)) {
-            try {
-                java.io.File zip = Report.export(this, kv, r);
-                android.util.Log.i("DSHPROBE", "EXPORT_OK " + zip.getAbsolutePath());
-            } catch (Throwable t) {
-                android.util.Log.e("DSHPROBE", "EXPORT_ERR " + t, t);
-            }
+
+        if (consumeExportIntent()) {
+            renderExportStatus(kv, r);
+            return;
+        }
+        if (outcome == ProbeLifecycle.Outcome.TIMEOUT) {
+            setContentView(Ui.status(this, "检测超时",
+                    "部分数据源未在 " + (PROBE_DEADLINE_MS / 1000) + " 秒内返回，已保留已采集结果。",
+                    "重试", () -> restartProbe()));
+            return;
+        }
+        if (outcome == ProbeLifecycle.Outcome.FAILURE) {
+            setContentView(Ui.status(this, "检测失败",
+                    String.valueOf(kv.get("FATAL")),
+                    "重试", () -> restartProbe()));
             return;
         }
         setContentView(Ui.result(this, kv, r,
                 () -> export(kv, r),
-                () -> {
-                    synchronized (lock) { out.setLength(0); }
-                    finished.set(false);
-                    propCache = null;
-                    beginProbe();
-                }));
+                () -> restartProbe()));
+    }
+
+    /** export 意图只消费一次，避免再次打开 App 时仍进入无人值守模式 */
+    private boolean consumeExportIntent() {
+        if (getIntent() == null) return false;
+        if (!getIntent().getBooleanExtra("export", false)) return false;
+        getIntent().removeExtra("export");
+        return true;
+    }
+
+    /** 无人值守导出也必须有终态界面（以前直接 return → 永久 loading） */
+    private void renderExportStatus(java.util.Map<String, String> kv, Scorer.Result r) {
+        try {
+            java.io.File zip = Report.export(this, kv, r);
+            android.util.Log.i(TAG, "EXPORT_OK " + zip.getAbsolutePath());
+            setContentView(Ui.status(this, "导出完成", zip.getAbsolutePath(), "完成", null));
+        } catch (Throwable t) {
+            android.util.Log.e(TAG, "EXPORT_ERR " + t, t);
+            setContentView(Ui.status(this, "导出失败", t.toString(), "重试", () -> restartProbe()));
+        }
+    }
+
+    private void restartProbe() {
+        synchronized (lock) { out.setLength(0); }
+        propCache = null;
+        beginProbe();
     }
 
     private void export(java.util.Map<String, String> kv, Scorer.Result r) {
@@ -1289,12 +1355,44 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (finished.get()) {
+        if (ProbeLifecycle.isTerminal()) {
             setContentView(Ui.idle(this, this::beginProbe));
             return;
         }
         super.onBackPressed();
     }
+
+    /**
+     * 再次打开已存在的 Activity（launcher 复用任务栈）时自愈（#77）：
+     * 若上次遗留 loading，必须重新进入待机或重新开始，不能停留在转圈页。
+     */
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (ProbeLifecycle.isRunning()) return;
+        if (intent != null && intent.getBooleanExtra("auto", false)) {
+            restartProbe();
+            return;
+        }
+        ProbeLifecycle.reset();
+        showingProgress = false;
+        setContentView(Ui.idle(this, this::beginProbe));
+    }
+
+    /** 兜底自愈：#77 —— 处于终态却仍停留在 loading 时，恢复为终态界面 */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (showingProgress && ProbeLifecycle.isTerminal() && lastKv != null) {
+            android.util.Log.w(TAG, "SELF_HEAL stale loading -> " + lastOutcome);
+            renderTerminalUi(lastKv, lastOutcome);
+        }
+    }
+
+    private volatile boolean showingProgress = false;
+    private volatile java.util.Map<String, String> lastKv;
+    private volatile ProbeLifecycle.Outcome lastOutcome = ProbeLifecycle.Outcome.SUCCESS;
 
     private void persist() {
         String payload = "===BEGIN===\n" + out + "===END===\n";

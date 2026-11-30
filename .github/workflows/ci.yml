@@ -136,8 +136,20 @@ jobs:
           /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/report-content.jar \
             apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/Sensitive.kt \
             apk/src/com/dsh/probe/Scorer.kt apk/src/com/dsh/probe/Consistency.kt \
-            apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/ReportContent.kt apk/test/com/dsh/probe/ReportContentTest.kt
+            apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/Suggestions.kt \
+            apk/src/com/dsh/probe/ProbeLifecycle.kt \
+            apk/src/com/dsh/probe/ReportContent.kt apk/test/com/dsh/probe/ReportContentTest.kt
           java -jar /tmp/report-content.jar
+      - name: 检测生命周期与修复建议（纯 JVM，#77）
+        run: |
+          set -euo pipefail
+          /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/lifecycle.jar \
+            apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/ProbeLifecycle.kt \
+            apk/src/com/dsh/probe/Suggestions.kt apk/src/com/dsh/probe/Sensitive.kt \
+            apk/src/com/dsh/probe/Scorer.kt apk/src/com/dsh/probe/Consistency.kt \
+            apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/ReportContent.kt \
+            apk/test/com/dsh/probe/ProbeLifecycleTest.kt
+          java -jar /tmp/lifecycle.jar
 
   kotlin-parity:
     name: 双实现一致性 + 变异测试

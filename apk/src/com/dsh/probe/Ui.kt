@@ -90,6 +90,35 @@ object Ui {
         return r
     }
 
+
+    /**
+     * 明确终态页（#77）：异常 / 超时 / 导出完成都必须有可理解界面，不允许停在 loading。
+     * onAction 为 null 时只显示标题与说明。
+     */
+    @JvmStatic
+    fun status(ctx: Context, title: String, detail: String, action: String, onAction: Runnable?): View {
+        val r = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor(BG))
+            setPadding(64, 0, 64, 0)
+        }
+        r.addView(tv(ctx, title, 22f, FG).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        })
+        r.addView(tv(ctx, detail, 13f, DIM).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, 16, 0, 0)
+        })
+        if (onAction != null) {
+            r.addView(pill(ctx, action, "#21262D", FG) { onAction.run() }.apply {
+                setPadding(0, 32, 0, 0)
+            })
+        }
+        return r
+    }
+
     @JvmStatic
     fun result(
         ctx: Context,
