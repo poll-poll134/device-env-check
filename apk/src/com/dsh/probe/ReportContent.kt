@@ -153,6 +153,12 @@ object ReportContent {
 
         // ---- 数据质量 ----
         val q = Consistency.quality(r)
+        if (!r.assessable) {
+            l("> **证据不足 · 本报告不给出相对指数**：可用于判定的证据覆盖 "
+                    + "${r.evidenceChecks}/${r.evidenceTotal}。请先排除采集受限（权限、容器、系统限制）。")
+            l()
+        }
+
         l("## 数据质量")
         l()
         l("| 项 | 值 |")

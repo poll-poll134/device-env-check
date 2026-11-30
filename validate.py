@@ -9,7 +9,7 @@
                         --probe probe-zero.txt [--camera camera.txt] \
                         [--discriminate 判别力报告.md]
 
-校验项（共 27 条）:
+校验项（共 28 条）:
     V1   逐项表行数 == 检测项总数
     V2   汇总行可解析（解析失败即报错）
     V2b  命中 + 未命中 == 计分
@@ -284,6 +284,24 @@ def main():
     _digits = re.findall(r"\d{14,16}", _txt)
     ok(not _digits, "V20", "tests[] 无明文长数字标识" +
        ("" if not _digits else f"（命中 {_digits[:3]}）"))
+
+    # V22：证据覆盖度字段存在且与「是否给出分数」自洽（#44）
+    _cov = js.get("coverage")
+    if not isinstance(_cov, dict) or "assessable" not in js:
+        ok(False, "V22", "score JSON 缺少 coverage/assessable（需用当前 score.py 重新生成）")
+    else:
+        _ratio = _cov.get("ratio")
+        _assess = js.get("assessable")
+        _self_consistent = (
+            isinstance(_ratio, (int, float))
+            and isinstance(_assess, bool)
+            and ((_assess and _ratio >= _cov.get("min_assessable_ratio", 0.6))
+                 or ((not _assess) and _ratio < _cov.get("min_assessable_ratio", 0.6)))
+        )
+        # 证据不足时报告必须明确说明，不得只给分数
+        _warn_ok = _assess or ("证据不足" in md)
+        ok(_self_consistent and _warn_ok, "V22",
+           f"证据覆盖度与计分自洽（assessable={_assess}, ratio={_ratio}）")
 
     # V21：报告身份一致性小节与 JSON 一致
     _ic = js.get("identity_consistency")

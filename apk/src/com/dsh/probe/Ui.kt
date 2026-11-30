@@ -139,7 +139,8 @@ object Ui {
 
         val sc = if (r.score >= 85) GREEN else if (r.score >= 60) ORANGE else RED
         root.addView(TextView(ctx).apply {
-            text = r.score.toString()
+            // #44：证据不足时不给分数，避免「几乎空采集 = 100 分」误导
+            text = if (r.assessable) r.score.toString() else "—"
             textSize = 62f
             setTextColor(Color.parseColor(sc))
             typeface = Typeface.DEFAULT_BOLD
@@ -150,6 +151,7 @@ object Ui {
 
         val verdict = when {
             kv.isEmpty() -> "未采集到数据"
+            !r.assessable -> "证据不足 · 无法判定"
             r.hit == 0 -> "未发现异常"
             r.score >= 85 -> "发现 ${r.hit} 项轻微异常"
             r.score >= 60 -> "发现 ${r.hit} 项异常"
@@ -159,7 +161,12 @@ object Ui {
             gravity = Gravity.CENTER
             setPadding(0, 10, 0, 2)
         })
-        root.addView(tv(ctx, "共检查 ${r.scored} 项", 12f, "#6E7681").apply {
+        val sub = if (r.assessable) {
+            "共检查 ${r.scored} 项"
+        } else {
+            "证据覆盖 ${r.evidenceChecks}/${r.evidenceTotal}，不足以给出分数"
+        }
+        root.addView(tv(ctx, sub, 12f, "#6E7681").apply {
             gravity = Gravity.CENTER
             setPadding(0, 2, 0, 4)
         })
