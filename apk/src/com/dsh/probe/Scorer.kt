@@ -74,7 +74,8 @@ object Scorer {
             } catch (t: Throwable) {
                 "INFO"
             }
-            items.add(Item(id, name, cat, pri, v, d))
+            // 实测值去掉首尾空白：渲染到报告里不应出现不可见尾随空格（#89 交付质量）
+            items.add(Item(id, name, cat, pri, v, d.trim()))
         }
 
         val parts = kv["F_CPU_PARTS"] ?: ""

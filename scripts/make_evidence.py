@@ -78,7 +78,9 @@ def sanitized_lines(run):
             else:
                 line = mask.mask_line(line)
             # 兜底：掩码后仍残留 "lat,lng" 形态坐标时整体替换
-            if re.search(r"-?\d{1,3}\.\d{3,},\s*-?\d{1,3}\.\d{3,}", line):
+            # 只匹配真实经纬度形态：整数部分非 0（如 22.575465,113.938770），
+            # 避免把传感器标准差之类 "0.000226,0.000845" 误判为坐标（#88 盘点发现）。
+            if re.search(r"-?[1-9]\d{0,2}\.\d{4,},\s*-?[1-9]\d{0,2}\.\d{4,}", line):
                 line = f"{k}={COORD_PLACEHOLDER}"
         out_lines.append(line)
     # 相机结果在独立文件里，必须并入才能复算 CAM01

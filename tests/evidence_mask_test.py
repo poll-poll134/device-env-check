@@ -33,6 +33,7 @@ open(os.path.join(run, "probe-zero.txt"), "w", encoding="utf-8").write(
     "FP_OAID=[persist.oaid]: [5a6b1234567890abcdef1234]\n"   # 非判定字段 → 掩码
     "G_ro_product_model=Redmi K30\n"
     "L_GPS_LAST=22.575465,113.938770 hAcc=1.0\n"
+    "M_SENSOR_NOISE=regA=true regG=true accel_n=4 accel_std=0.000226,0.000845,0.003653\n"
 )
 open(os.path.join(run, "camera.txt"), "w", encoding="utf-8").write(
     "CAM_FRAMES=frames=2 identical=false bytes=399768/399768 lum_std=0.00\n")
@@ -73,6 +74,8 @@ try:
           any(l.startswith("L_GPS_LAST=<REDACTED_COORD>") for l in lines),
           [l for l in lines if l.startswith("L_GPS_LAST")])
     check("证据副本不含真实坐标", "22.575465" not in text)
+    check("传感器标准差未被误当坐标脱敏",
+          "accel_std=0.000226" in text, [l for l in lines if "M_SENSOR_NOISE" in l])
     check("相机结果已并入且仅一次",
           text.count("CAM_FRAMES=") == 1 and "identical=false" in text)
 finally:

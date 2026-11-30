@@ -7,28 +7,69 @@ import java.util.Locale
 /** 交付包内容生成（纯逻辑，无 Android 依赖，可在 JVM 上做泄露测试） */
 object ReportContent {
 
-    /** 表格中的观测值/参考代码必须保持为文本，不能改变列数或注入 HTML。 */
-    private fun tableText(value: String): String = value
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("|", "&#124;")
-        .replace("`", "&#96;")
-        .replace("\\", "&#92;")
-        .replace("*", "&#42;")
-        .replace("_", "&#95;")
-        .replace("[", "&#91;")
-        .replace("]", "&#93;")
-        .replace("!", "&#33;")
-        .replace("~", "&#126;")
-        .replace(":", "&#58;")
-        .replace("@", "&#64;")
-        .replace(".", "&#46;")
-        .replace("\r\n", "\n")
-        .replace("\r", "\n")
-        .replace("\n", "<br>")
+    /**
+     * 表格/正文文本转义（#89）。
+     *
+     * 约束：
+     * 1. 安全：用户数据不得形成 HTML/链接/强调 → `<`/`>`/`&` 用**实体**，协议/强调字符用反斜杠
+     * 2. 可读：**不使用 `&#NN;` 数值实体**——纯文本阅读时会像 `#42`、`#46` 之类的内部编号
+     * 3. 保列：表格内 `|` 必须转义为 `\|`，换行转 `<br>`
+     *
+     * 因此只对需要的字符做最小转义，`.`/`:`/`@`/`-` 等普通字符原样保留。
+     */
+    private fun mdText(value: String): String {
+        val sb = StringBuilder(value.length + 16)
+        for (c in value) {
+            when (c) {
+                '&' -> sb.append("&amp;")
+                '<' -> sb.append("&lt;")
+                '>' -> sb.append("&gt;")
+                '\\' -> sb.append("\\\\")
+                '|' -> sb.append("\\|")
+                '*', '_', '[', ']', '`', '~', '#' -> sb.append('\\').append(c)
+                '\r' -> {}
+                '\n' -> sb.append("<br>")
+                else -> sb.append(c)
+            }
+        }
+        // 裸链接/邮箱会被自动激活，需在文本层面转义（CommonMark 支持这些反斜杠转义）
+        var out = sb.toString()
+            .replace("http://", "http\\:\\/\\/")
+            .replace("https://", "https\\:\\/\\/")
+            .replace("www.", "www\\.")
+        out = Regex("([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\\.[A-Za-z]{2,})").replace(out) { m ->
+            m.groupValues[1].replace(".", "\\.") + "\\@" + m.groupValues[2].replace(".", "\\.")
+        }
+        return out
+    }
 
-    private fun codeCell(value: String): String = "<code>${tableText(value)}</code>"
+    /**
+     * 设备派生值（指纹、来源值等）既要代码样式，又要完整 Markdown 转义（Codex P2）。
+     * 与 codeCell（仅用于可信 META 参考实现）区分，避免设备值里的 `*`/`[`/` 破坏结构。
+     */
+    private fun valueCell(value: String): String = "<code>${mdText(value)}</code>"
+
+    /**
+     * 代码/参考实现用 `<code>` 包裹（交付报告为 Markdown，App 自带渲染）。
+     *
+     * - 只做安全转义（`&`/`<`/`>`/`|`），**不使用 `&#NN;` 数值实体**，
+     *   避免纯文本阅读时出现 `#42` 之类伪内部编号（#89）
+     * - 换行压成空格，保证表格列数稳定
+     */
+    private fun codeCell(value: String): String {
+        val oneLine = StringBuilder()
+        for (c in value) {
+            when (c) {
+                '&' -> oneLine.append("&amp;")
+                '<' -> oneLine.append("&lt;")
+                '>' -> oneLine.append("&gt;")
+                '|' -> oneLine.append("\\|")
+                '\r', '\n' -> oneLine.append(' ')
+                else -> oneLine.append(c)
+            }
+        }
+        return "<code>${oneLine}</code>"
+    }
 
     private fun actionableFix(item: Scorer.Item): String {
         val metadata = Suggestions.detailOf(item.id)
@@ -59,8 +100,8 @@ object ReportContent {
         l()
         l("| 项 | 值 |")
         l("|---|---|")
-        l("| 检测对象 | ${tableText(title)} |")
-        l("| 系统版本 | Android ${tableText(kv["B_RELEASE"] ?: "")} |")
+        l("| 检测对象 | ${mdText(title)} |")
+        l("| 系统版本 | Android ${mdText(kv["B_RELEASE"] ?: "")} |")
         l("| 检测时间 | ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())} |")
         l("| 采集方式 | 应用进程内读取，未使用 root |")
         l()
@@ -80,7 +121,7 @@ object ReportContent {
         l("|---|---|---|---|---|")
         Consistency.deviceProfile(kv).forEach { (sec, fields) ->
             fields.forEach { (name, f) ->
-                l("| ${tableText(sec)} | ${tableText(name)} | ${codeCell(f.value ?: "-")} | ${tableText(f.source)} | ${tableText(f.status)} |")
+                l("| ${mdText(sec)} | ${mdText(name)} | ${valueCell(f.value ?: "-")} | ${mdText(f.source)} | ${mdText(f.status)} |")
             }
         }
         l()
@@ -96,14 +137,14 @@ object ReportContent {
             l("|---|---|---|")
             cons.conflicts.forEach { f ->
                 val vals = f.sources.entries.filter { it.value.status == "OK" }
-                    .joinToString("；") { (k, v) -> "${codeCell(k)}=${codeCell(Sensitive.maskValue(k, v.value ?: ""))}" }
+                    .joinToString("；") { (k, v) -> "${codeCell(k)}=${valueCell(Sensitive.maskValue(k, v.value ?: ""))}" }
                 l("| ${codeCell(f.fact)} | $vals | 冲突 |")
             }
             l()
         }
         if (cons.insufficients.isNotEmpty()) {
             l("证据不足的事实： " + cons.insufficients.joinToString("、") {
-                "${codeCell(it.fact)}（${tableText(it.reason ?: "unknown")}）"
+                "${codeCell(it.fact)}（${mdText(it.reason ?: "unknown")}）"
             })
             l()
         }
@@ -123,7 +164,7 @@ object ReportContent {
         if (q.gaps.isNotEmpty()) {
             l()
             l("证据缺口：")
-            q.gaps.forEach { l("- ${codeCell(it.id)}：${codeCell(it.detail.take(60))}") }
+            q.gaps.forEach { l("- ${codeCell(it.id)}：${mdText(it.detail.take(60))}") }
         }
         l()
         l("> 数据质量段只描述证据可用性，不参与评分。")
@@ -137,7 +178,7 @@ object ReportContent {
             l("| 类别 | 项数 |")
             l("|---|---|")
             groups.entries.sortedByDescending { it.value.size }.forEach { (k, v) ->
-                l("| ${tableText(k)} | ${v.size} |")
+                l("| ${mdText(k)} | ${v.size} |")
             }
             l()
             l("## 检出明细（按优先级）")
@@ -150,7 +191,7 @@ object ReportContent {
                 l("| ID | 检测项 | 实测 | 修复建议 |")
                 l("|---|---|---|---|")
                 sub.forEach {
-                    l("| ${tableText(it.id)} | ${tableText(it.name)} | ${codeCell(it.detail.take(70))} | ${tableText(actionableFix(it))} |")
+                    l("| ${mdText(it.id)} | ${mdText(it.name)} | ${mdText(it.detail.take(70))} | ${mdText(actionableFix(it))} |")
                 }
                 l()
             }
@@ -165,7 +206,7 @@ object ReportContent {
                 l()
                 l("| ID | 问题 | 建议 |")
                 l("|---|---|---|")
-                sub.forEach { l("| ${tableText(it.id)} | ${tableText(it.name)} | ${tableText(actionableFix(it))} |") }
+                sub.forEach { l("| ${mdText(it.id)} | ${mdText(it.name)} | ${mdText(actionableFix(it))} |") }
                 l()
             }
         } else {
@@ -181,7 +222,7 @@ object ReportContent {
             l()
             l("| ID | 检测项 | 实测 |")
             l("|---|---|---|")
-            miss.forEach { l("| ${tableText(it.id)} | ${tableText(it.name)} | ${codeCell(it.detail.take(60))} |") }
+            miss.forEach { l("| ${mdText(it.id)} | ${mdText(it.name)} | ${mdText(it.detail.take(60))} |") }
             l()
         }
 
@@ -195,20 +236,20 @@ object ReportContent {
         r.items.sortedWith(compareBy<Scorer.Item> { verdictOrder[it.verdict] ?: 3 }.thenBy { it.id })
             .forEach { item ->
                 val metadata = Suggestions.detailOf(item.id)
-                l("### ${tableText(item.id)} · ${tableText(item.name)}")
+                l("### ${mdText(item.id)} · ${mdText(item.name)}")
                 l()
                 l("| 项 | 内容 |")
                 l("|---|---|")
-                l("| 判定 | ${tableText(item.verdict)} / ${tableText(item.pri)} |")
-                l("| 检测方法 | ${tableText(metadata?.method ?: "未登记此检测项的方法")} |")
+                l("| 判定 | ${mdText(item.verdict)} / ${mdText(item.pri)} |")
+                l("| 检测方法 | ${mdText(metadata?.method ?: "未登记此检测项的方法")} |")
                 l("| 查询入口 / 参考实现 | ${codeCell(metadata?.reference ?: "未登记此检测项的查询参考")} |")
-                l("| 期望结果（规则参考） | ${tableText(metadata?.expected ?: "未登记此检测项的期望结果")} |")
-                l("| 实测 | ${codeCell(item.detail)} |")
+                l("| 期望结果（规则参考） | ${mdText(metadata?.expected ?: "未登记此检测项的期望结果")} |")
+                l("| 实测 | ${mdText(item.detail)} |")
                 when (item.verdict) {
                     "HIT" -> {
-                        l("| 修复建议 | ${tableText(actionableFix(item))} |")
+                        l("| 修复建议 | ${mdText(actionableFix(item))} |")
                         if (metadata?.priority == "OK") {
-                            l("| 原始建议（历史参考） | ${tableText(metadata.fix)}；仅描述原样本，本次已命中，应按上方建议复核。 |")
+                            l("| 原始建议（历史参考） | ${mdText(metadata.fix)}；仅描述原样本，本次已命中，应按上方建议复核。 |")
                         }
                     }
                     "MISS" -> l("| 处置 | 未命中，本项不触发整改。 |")
@@ -225,7 +266,7 @@ object ReportContent {
             l("|---|---|")
             fps.forEach { (k, v) ->
                 // 报告正文也属于交付物，指纹值必须走同一套脱敏
-                l("| ${tableText(k.removePrefix("FP_"))} | ${codeCell(Sensitive.maskValue(k, v).take(80))} |")
+                l("| ${mdText(k.removePrefix("FP_"))} | ${valueCell(Sensitive.maskValue(k, v).take(80))} |")
             }
             l()
         }
