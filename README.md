@@ -8,12 +8,12 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.6.1** | [GitHub Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.1) · `device-env-check-v1.6.1.apk` | 首页只呈现已确认结论（未知/证据不足不再上首页，完整证据保留在导出报告） |
+| **v1.6.1** | [GitHub Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.1) · device-env-check-v1.6.1.apk | 首页只呈现已确认结论（未知/证据不足不再上首页，完整证据保留在导出报告） |
 
 - APK SHA-256：`9ddf3c239a754acfa0e8be3bb1158bccacfec67457dc5e75db178937a041f4e6`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0/v1.6.0 相同证书，可直接覆盖升级）
 - 历史版本：[v1.6.0](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.0) · [v1.5.0](https://github.com/poll-poll134/device-env-check/releases/tag/v1.5.0)
-- 各版本变更：[docs/releases/](docs/releases/)
+- 各版本变更：[docs/releases/v1.6.1.md](docs/releases/v1.6.1.md)
 
 ## 产品长期方向
 
