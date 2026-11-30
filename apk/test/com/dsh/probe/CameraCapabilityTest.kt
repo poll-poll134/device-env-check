@@ -1,0 +1,71 @@
+import com.dsh.probe.CameraCapability
+import com.dsh.probe.CapabilityResult
+
+/** 相机能力分层回归（#88 Phase 2） */
+private var fails = 0
+
+private fun check(name: String, cond: Boolean, detail: String = "") {
+    if (cond) println("  PASS  $name") else { println("  FAIL  $name  $detail"); fails++ }
+}
+
+private fun by(rs: List<CapabilityResult>, layer: String) = rs.firstOrNull { it.layer == layer }
+
+fun main() {
+    println("==> 相机能力分层（#88 Phase 2）")
+
+    // 1) 真实真机样本（授权轮）：两帧不同 → PASS
+    val real = mapOf(
+        "CAM_COUNT" to "2",
+        "CAM_IDS" to "0:face=1,flash=true,px=4096x3072,fl=5.59 1:face=0,flash=false,px=4608x3456,fl=3.23",
+        "CAM_FRAMES" to "frames=2 identical=false bytes=512899/513981 lum_std=0.50"
+    )
+    val r1 = CameraCapability.evaluate(real, 3200)
+    check("declared=PASS", by(r1, "declared")?.status == "PASS")
+    check("discoverable=PASS", by(r1, "discoverable")?.status == "PASS")
+    check("callable=PASS", by(r1, "callable")?.status == "PASS")
+    check("exercised=PASS", by(r1, "exercised")?.status == "PASS")
+    check("evidence 含帧数与字节", by(r1, "exercised")?.evidence?.contains("bytes=512899/513981") == true)
+    check("elapsedMs 透传", by(r1, "exercised")?.elapsedMs == 3200L)
+
+    // 2) 零权限轮：SecurityException → NOT_RUN(permission_denied)，不是 FAIL
+    val denied = mapOf("CAM_COUNT" to "2", "CAM_IDS" to "0:face=1", "CAM_FRAMES" to
+        "ERR:SecurityException:validateClientPermissionsLocked:1605: Caller cannot open camera")
+    val r2 = CameraCapability.evaluate(denied)
+    check("零权限 callable=NOT_RUN", by(r2, "callable")?.status == "NOT_RUN")
+    check("零权限 reason=permission_denied", by(r2, "callable")?.reason == "permission_denied")
+    check("零权限 exercised=NOT_RUN", by(r2, "exercised")?.status == "NOT_RUN")
+    check("零权限不算 FAIL",
+        r2.none { it.status == "FAIL" }, r2.toString())
+    check("零权限仍可声明能力 declared=PASS", by(r2, "declared")?.status == "PASS")
+
+    // 3) 云机假相机：两帧相同 → 仍 PASS（能力可用），差异由判据层解释
+    val fake = mapOf("CAM_COUNT" to "2", "CAM_IDS" to "0:face=1 px=1280x720",
+        "CAM_FRAMES" to "frames=2 identical=true bytes=399768/399768 lum_std=0.00")
+    val r3 = CameraCapability.evaluate(fake)
+    check("假相机 exercised=PASS（能力可用）", by(r3, "exercised")?.status == "PASS")
+    check("假相机证据保留 identical=true",
+        by(r3, "exercised")?.evidence?.contains("identical=true") == true)
+
+    // 4) 无相机 → NOT_APPLICABLE
+    val none = mapOf("CAM_COUNT" to "0", "CAM_IDS" to "no-camera", "CAM_FRAMES" to "no-camera")
+    val r4 = CameraCapability.evaluate(none)
+    check("无相机 declared=FAIL(no_camera)", by(r4, "declared")?.status == "FAIL")
+    check("无相机 exercised=NOT_APPLICABLE", by(r4, "exercised")?.status == "NOT_APPLICABLE")
+    check("无相机不冒充足证据不足", by(r4, "exercised")?.status != "UNKNOWN")
+
+    // 5) 打开失败 → FAIL(open_failed)，exercised=UNKNOWN
+    val timeout = mapOf("CAM_COUNT" to "1", "CAM_IDS" to "0", "CAM_FRAMES" to "open-timeout")
+    val r5 = CameraCapability.evaluate(timeout)
+    check("打开超时 callable=FAIL", by(r5, "callable")?.status == "FAIL")
+    check("打开超时 exercised=UNKNOWN", by(r5, "exercised")?.status == "UNKNOWN")
+
+    // 6) 未采集 → UNKNOWN(not_collected)
+    val missing = mapOf("CAM_COUNT" to "2", "CAM_IDS" to "0:face=1")
+    val r6 = CameraCapability.evaluate(missing)
+    check("未采集 exercised=UNKNOWN", by(r6, "exercised")?.status == "UNKNOWN")
+    check("未采集 reason=not_collected", by(r6, "exercised")?.reason == "not_collected")
+
+    println()
+    if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
+    println("[PASS] 相机能力分层测试通过")
+}

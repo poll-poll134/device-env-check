@@ -178,7 +178,7 @@ object Ui {
         })
         // 首页只呈现已确认结论：身份冲突存在时才显示；未知/证据不足属于产品覆盖缺陷，
         // 不在首页展示（完整清单见导出报告的「数据质量」段）。
-        UiSummary.capabilityHeadline(SensorCapability.evaluate(kv))?.let { line ->
+        UiSummary.capabilityHeadline(SensorCapability.evaluate(kv) + CameraCapability.evaluate(kv))?.let { line ->
             root.addView(tv(ctx, line, 12f, ORANGE).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, 8, 0, 0)
