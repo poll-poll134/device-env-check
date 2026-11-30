@@ -7,7 +7,7 @@ camera,sustained,—,NOT_RUN,NOT_RUN,暂不做
 sensor.accel,declared,FP/sensor 列表,PASS,PASS,复用
 sensor.accel,callable,M_SENSOR_NOISE regA,UNKNOWN(未复测/v1.6.0 证据为 accel_n=0),PASS(合成传感器),Phase 1
 sensor.accel,exercised,M_SENSOR_NOISE std/样本,UNKNOWN(未复测/v1.6.0 证据为 accel_n=0),PASS(合成传感器),Phase 1
-sensor.accel,sustained,—,NOT_RUN,NOT_RUN,暂不做
+sensor.accel,sustained,M_SENSOR_NOISE accel_hz/gyro_hz,UNKNOWN(真机未采速率),UNKNOWN(实测2.0Hz<25Hz),已实现(v1.7.5)，阈值待真机校准
 sensor.gyro,callable,M_SENSOR_NOISE regG,UNKNOWN(未复测/v1.6.0 证据为 accel_n=0),PASS(合成传感器),Phase 1
 sensor.gyro,exercised,M_SENSOR_NOISE std/样本,UNKNOWN(未复测/v1.6.0 证据为 accel_n=0),PASS(合成传感器),Phase 1
 audio,declared,FP_AUDIO,PASS,PASS,暂不做

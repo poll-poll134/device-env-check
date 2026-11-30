@@ -104,6 +104,14 @@ declared / discoverable / callable / exercised。
 回归：`apk/test/com/dsh/probe/CameraCapabilityTest.kt`（20 项）；
 设备证据：`docs/evidence/2026-11-30-v174-{3878,3718}-{zero,granted}.md`。
 
+## 4.3 sustained 层实现（v1.7.5 起，Sensor）
+
+- 采集侧新增 `accel_hz` / `gyro_hz`：由回调时间戳计算实测采样率（请求 20ms ≈ 50Hz）
+- 判定：≥25Hz `PASS`；有数据但偏低 `UNKNOWN(rate_below_requested)`；
+  0Hz `FAIL(no_callback_rate)`；无速率数据 `UNKNOWN(rate_not_collected)`
+- 云机合成传感器实测 2.0Hz → `UNKNOWN`（不武断判不可用）
+- 门槛 25Hz 为首版经验值，需真机数据校准（真机当前无速率样本）
+
 ## 5. Phase 1 试点建议（结论）
 
 **推荐先做 Sensor**，理由（与 Camera 对比见下表）：
