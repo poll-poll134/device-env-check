@@ -9,14 +9,222 @@ import java.io.File
  * 只能靠"打一次包人眼看"才发现。这里把关键契约锁在 JVM 测试里。
  */
 private var fails = 0
+private var checks = 0
 
 private fun check(name: String, cond: Boolean, detail: String = "") {
+    checks++
     if (cond) {
         println("  PASS  $name")
     } else {
         println("  FAIL  $name  $detail")
         fails++
     }
+}
+
+private const val DETAILS_HEADING = "## 逐项检测说明与查询入口"
+
+private fun section(report: String, heading: String): String {
+    val start = report.indexOf("$heading\n")
+    if (start < 0) return ""
+    val body = start + heading.length + 1
+    val end = report.indexOf("\n## ", body).let { if (it < 0) report.length else it }
+    return report.substring(body, end)
+}
+
+private fun itemBlocks(report: String): List<Pair<String, String>> {
+    val body = section(report, DETAILS_HEADING)
+    val headings = Regex("(?m)^### ([A-Z0-9]+) · [^\\n]*$").findAll(body).toList()
+    return headings.mapIndexed { index, heading ->
+        val end = headings.getOrNull(index + 1)?.range?.first ?: body.length
+        heading.groupValues[1] to body.substring(heading.range.first, end)
+    }
+}
+
+private fun rowValue(block: String, label: String): String = block.lineSequence()
+    .firstOrNull { it.startsWith("| $label |") }
+    ?.split('|')?.getOrNull(2)?.trim() ?: ""
+
+/** Decode the rendered cell for semantic comparison, rather than duplicating the renderer's escaping. */
+private fun readable(value: String): String {
+    val content = value.removePrefix("<code>").removeSuffix("</code>").replace("<br>", "\n")
+    return Regex("&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);").replace(content) {
+        val entity = it.groupValues[1]
+        when {
+            entity.startsWith("#x") -> entity.drop(2).toInt(16).toChar().toString()
+            entity.startsWith("#") -> entity.drop(1).toInt().toChar().toString()
+            else -> mapOf("amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'")[entity]!!
+        }
+    }
+}
+
+private fun rowText(block: String, label: String): String = readable(rowValue(block, label))
+
+private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) {
+    val before = result.copy(items = result.items.toList())
+    val files = ReportContent.buildFiles(kv, result)
+    val report = files.getValue("01-report.md")
+    val orderedBlocks = itemBlocks(report)
+    val blocks = orderedBlocks.toMap()
+    val ids = result.items.map { it.id }.toSet()
+    check("真实样本包含全部 46 个检测 ID", ids.size == 46 && result.items.size == 46, ids.size.toString())
+    check("元数据 ID 集与真实 Scorer 完全一致", Suggestions.ids() == ids,
+          "missing=${ids - Suggestions.ids()} extra=${Suggestions.ids() - ids}")
+    val incomplete = ids.filter { id ->
+        val d = Suggestions.detailOf(id)
+        d == null || listOf(d.method, d.reference, d.expected, d.fix, d.priority).any { it.isBlank() }
+    }
+    check("46 项五个元数据字段全部非空", incomplete.isEmpty(), incomplete.toString())
+    check("真实 buildFiles 保留三个文件布局",
+          files.keys.toList() == listOf("01-report.md", "02-raw-data.txt", "03-summary.txt"))
+    check("真实报告保留画像、一致性、数据质量三段",
+          listOf("## 设备画像（观察事实）", "## 身份多来源一致性（不计分）", "## 数据质量")
+              .all { report.contains(it) })
+    check("真实报告保留命中与未命中摘要及修复章节",
+          report.contains("## 检出明细（按优先级）") && report.contains("## 修复建议（按优先级）")
+              && report.contains("## 未检出项（"))
+    val expectedOrder = result.items.sortedWith(compareBy<Scorer.Item> {
+        listOf("HIT", "MISS", "INFO").indexOf(it.verdict)
+    }.thenBy { it.id }).map { it.id }
+    check("逐项章节覆盖全部 ID 且按判定后 ID 排序",
+          orderedBlocks.map { it.first } == expectedOrder, orderedBlocks.map { it.first }.toString())
+    check("渲染不改变实际判定、分数或原始结果", result == before)
+    check("摘要保留实际评分结果",
+          files.getValue("03-summary.txt").contains("score=${result.score}\nhit=${result.hit}\nscored=${result.scored}\n"))
+
+    for (verdict in listOf("HIT", "MISS", "INFO")) {
+        val items = result.items.filter { it.verdict == verdict }
+        check("真实样本包含 $verdict 项", items.isNotEmpty())
+        val missing = items.filter { item ->
+            val d = Suggestions.detailOf(item.id)
+            val block = blocks[item.id] ?: ""
+            d == null || rowText(block, "检测方法") != d.method ||
+                rowText(block, "查询入口 / 参考实现") != d.reference ||
+                rowText(block, "期望结果（规则参考）") != d.expected
+        }.map { it.id }
+        check("$verdict 每项输出准确的检测方法、查询入口和规则期望", missing.isEmpty(), missing.toString())
+        val badVerdicts = items.filter { item ->
+            val verdictText = rowText(blocks[item.id] ?: "", "判定")
+            !verdictText.contains(item.verdict) || !verdictText.contains(item.pri)
+        }.map { it.id }
+        check("$verdict 判定与优先级取自实际 Scorer", badVerdicts.isEmpty(), badVerdicts.toString())
+        val truncated = items.filter { rowText(blocks[it.id] ?: "", "实测") != it.detail }.map { it.id }
+        check("$verdict 实测完整保留已脱敏 detail", truncated.isEmpty(), truncated.toString())
+        val unsafeReference = items.filter {
+            val reference = rowValue(blocks[it.id] ?: "", "查询入口 / 参考实现")
+            !reference.startsWith("<code>") || !reference.endsWith("</code>")
+        }.map { it.id }
+        check("$verdict 查询入口作为代码参考呈现", unsafeReference.isEmpty(), unsafeReference.toString())
+        if (verdict == "HIT") {
+            check("只有命中项输出修复建议行",
+                  items.all { rowText(blocks[it.id] ?: "", "修复建议").isNotBlank() })
+        } else {
+            check("$verdict 输出处置说明且没有修复行动行", items.all {
+                val block = blocks[it.id] ?: ""
+                rowText(block, "处置").isNotBlank() && rowValue(block, "修复建议").isEmpty()
+            })
+        }
+    }
+    check("I04 查询入口准确对应 OTA 属性",
+          rowText(blocks["I04"] ?: "", "查询入口 / 参考实现") == "Runtime.exec(\"getprop ro.product.ota.host\")")
+    check("N02 查询入口准确对应 Settings.Secure",
+          rowText(blocks["N02"] ?: "", "查询入口 / 参考实现") == "Settings.Secure.getString(cr, \"bluetooth_name\")")
+    check("INFO 的 I08/K03 不输出历史整改动作", listOf("I08", "K03").all {
+        val fix = Suggestions.detailOf(it)?.fix ?: return@all false
+        val block = blocks[it] ?: ""
+        block.isNotBlank() && !readable(block).contains(fix)
+    })
+    val detailRows = section(report, DETAILS_HEADING).lineSequence().filter { it.startsWith('|') }.toList()
+    check("逐项表始终为两列", detailRows.isNotEmpty() && detailRows.all { it.count { c -> c == '|' } == 3 })
+
+    // Historical META.OK must never override an actual HIT or suppress its remediation.
+    val historicalIds = setOf("K04", "H07", "S02", "S03")
+    val historicalItems = result.items.filter { it.id in historicalIds }.map { it.copy(verdict = "HIT") }
+    val historicalResult = result.copy(items = historicalItems, hit = historicalItems.size,
+                                       scored = historicalItems.size, collected = historicalItems.size, score = 0)
+    val historicalReport = ReportContent.buildFiles(kv, historicalResult).getValue("01-report.md")
+    val historicalBlocks = itemBlocks(historicalReport).toMap()
+    check("历史 OK 用例覆盖 K04/H07/S02/S03", historicalItems.map { it.id }.toSet() == historicalIds)
+    for (item in historicalItems) {
+        val block = historicalBlocks[item.id] ?: ""
+        val meta = Suggestions.detailOf(item.id)
+        check("${item.id} 命中保留运行时优先级而非 META.OK",
+              meta?.priority == "OK" && rowText(block, "判定").contains("HIT") &&
+                  rowText(block, "判定").contains(item.pri) && !rowText(block, "判定").contains("OK"))
+        check("${item.id} 当前修复建议不采用历史无需处理",
+              rowText(block, "修复建议") == Suggestions.FALLBACK)
+        check("${item.id} 原始建议仅作为明确的历史参考",
+              meta != null && rowText(block, "原始建议（历史参考）").contains(meta.fix))
+        val summarySections = listOf("## 检出明细（按优先级）", "## 修复建议（按优先级）")
+        check("${item.id} 两处命中摘要也使用当前修复建议", summarySections.all { heading ->
+            val row = section(historicalReport, heading).lineSequence().firstOrNull { it.startsWith("| ${item.id} |") }
+            val lastCell = row?.split('|')?.dropLast(1)?.lastOrNull()?.trim() ?: ""
+            readable(lastCell) == Suggestions.FALLBACK
+        })
+    }
+
+    // Mutate the same real result, keeping the production renderer and all three verdicts involved.
+    val markdownPayload = "**bold** _em_ [click](https://example.invalid) ![img](https://example.invalid/tracker) ~~strike~~ " +
+        "https://example.invalid www.example.invalid example@example.invalid"
+    val specialName = "名称 <script>name()</script> | `tick` \\ &amp; $markdownPayload\n名称第二行"
+    val specialDetail = "起点 | `tick` \\ <img src=x onerror=alert(1)> & literal &#124; $markdownPayload\n" +
+        "第二行 </code><script>detail()</script> " + "完整证据".repeat(30) + " 终点"
+    val specialIds = listOf("HIT", "MISS", "INFO").map { verdict ->
+        result.items.first { it.verdict == verdict }.id
+    }.toSet()
+    val specialItems = result.items.map {
+        if (it.id in specialIds) it.copy(name = specialName, detail = specialDetail) else it
+    }
+    val specialReport = ReportContent.buildFiles(kv, result.copy(items = specialItems)).getValue("01-report.md")
+    val specialBlocks = itemBlocks(specialReport).toMap()
+    check("特殊字符用例仍保留全部检测块", specialBlocks.keys == ids)
+    check("三类实测中的特殊字符、长文本与换行可完整还原",
+          specialIds.all { rowText(specialBlocks[it] ?: "", "实测") == specialDetail })
+    check("三类检测名称中的特殊字符和换行可完整还原", specialIds.all {
+        readable((specialBlocks[it] ?: "").lineSequence().firstOrNull()?.substringAfter(" · ") ?: "") == specialName
+    })
+    check("名称和实测不能注入原始 HTML",
+          !specialReport.contains("<script>") && !specialReport.contains("<img ") &&
+              !specialReport.contains("</code><script>"))
+    val unexpectedTags = Regex("</?[A-Za-z][^>]*>").findAll(specialReport).map { it.value }
+        .filter { it !in setOf("<code>", "</code>", "<br>") }.toList()
+    check("完整报告不含额外 HTML 标签", unexpectedTags.isEmpty(), unexpectedTags.toString())
+    var tableWidth: Int? = null
+    val brokenRows = mutableListOf<Int>()
+    specialReport.lines().forEachIndexed { index, line ->
+        if (line.startsWith('|')) {
+            val width = line.count { it == '|' }
+            if (tableWidth == null) tableWidth = width
+            if (width != tableWidth || !line.endsWith('|')) brokenRows.add(index + 1)
+        } else tableWidth = null
+    }
+    check("新旧所有表格均无额外分隔列", brokenRows.isEmpty(), "lines=$brokenRows")
+    check("危险字符转义后仍保留可见文字与换行",
+          specialReport.contains("&lt;script&gt;") && specialReport.contains("&#124;") &&
+              specialReport.contains("&#96;") && specialReport.contains("&#92;") &&
+              specialReport.contains("&amp;amp;") && specialReport.contains("<br>"))
+    check("实测和名称中的 Markdown 不能形成强调、链接或远程图片",
+          !specialReport.contains("**bold**") && !specialReport.contains("_em_") &&
+              !specialReport.contains("[click](") && !specialReport.contains("![img](") &&
+              !specialReport.contains("~~strike~~"))
+    check("实测和名称中的裸链接与邮箱不会被自动激活",
+          !specialReport.contains("https://example.invalid") && !specialReport.contains("www.example.invalid") &&
+              !specialReport.contains("example@example.invalid"))
+
+    val i02 = result.items.first { it.id == "I02" }.copy(verdict = "HIT")
+    val i02Report = ReportContent.buildFiles(kv, result.copy(items = listOf(i02))).getValue("01-report.md")
+    check("建议中的 build.id 占位符显示为文字",
+          readable(i02Report).contains("<build.id>") && !i02Report.contains("<build.id>"))
+
+    val unknown = Scorer.Item("ZZ99", "尚无元数据的检测项", "K", "P1", "HIT", "保留未知项证据")
+    val unknownFiles = runCatching { ReportContent.buildFiles(kv, result.copy(items = listOf(unknown))) }
+    check("未知 ID 不导致交付包生成崩溃", unknownFiles.isSuccess)
+    val unknownBlock = itemBlocks(unknownFiles.getOrNull()?.get("01-report.md") ?: "").toMap()[unknown.id] ?: ""
+    check("未知 ID 明确标注未登记元数据", listOf("检测方法", "查询入口 / 参考实现", "期望结果（规则参考）").all {
+        rowText(unknownBlock, it).contains("未登记")
+    })
+    check("未知 ID 保留判定、完整证据与兜底建议",
+          rowText(unknownBlock, "判定").contains("HIT") && rowText(unknownBlock, "判定").contains("P1") &&
+              rowText(unknownBlock, "实测") == unknown.detail && rowText(unknownBlock, "修复建议") == Suggestions.FALLBACK)
 }
 
 fun main() {
@@ -61,6 +269,7 @@ fun main() {
     }
 
     val redmi = loadFixture("tests/fixtures/probe-cloud-redmi.txt")
+    check("逐项报告回归所需脱敏样本存在", redmi != null)
     if (redmi != null) {
         val c = Consistency.identity(redmi)
         check("Redmi 身份冲突 = android_release + display_resolution",
@@ -72,8 +281,9 @@ fun main() {
         check("报告含 B1/B2 三段",
               rep.contains("设备画像（观察事实）") && rep.contains("身份多来源一致性（不计分）")
                       && rep.contains("数据质量"), rep.take(200))
-        check("报告列出 Redmi 冲突", rep.contains("android_release") && rep.contains("冲突"), "")
-        check("报告画像含 probe_version", rep.contains("probe_version"), "")
+        check("报告列出 Redmi 冲突", readable(rep).contains("android_release") && rep.contains("冲突"), "")
+        check("报告画像含 probe_version", readable(rep).contains("probe_version"), "")
+        verifyReportDetails(redmi, rr)
     } else {
         println("  SKIP  仓库内缺少 Redmi 样本（仅运行合成用例）")
     }
@@ -81,6 +291,28 @@ fun main() {
     if (pja != null) {
         val c = Consistency.identity(pja)
         check("真机样本身份零冲突", c.conflict == 0, c.conflicts.toString())
+    }
+
+    // Reuse tracked synthetic canaries; never add another device identifier to test code.
+    val canary = loadFixture("tests/canary/probe-canary.txt")
+    check("交付包隐私回归所需合成 canary 存在", canary != null)
+    if (canary != null) {
+        val sensitiveValues = canary.filter { (key, value) -> Sensitive.isSensitive(key) && value.isNotBlank() }
+            .mapValues { (key, value) ->
+                if (key == "FP_OAID") Regex("\\]: \\[([^\\]]+)\\]$").find(value)?.groupValues?.get(1) ?: value
+                else value
+            }
+        check("隐私回归涵盖既有敏感字段 canary", sensitiveValues.size >= 10, sensitiveValues.keys.toString())
+        val canaryResult = Scorer.score(canary)
+        val canaryFiles = ReportContent.buildFiles(canary, canaryResult)
+        canaryFiles.forEach { (name, content) ->
+            val leakedKeys = sensitiveValues.filterValues { readable(content).contains(it) }.keys
+            check("$name 不泄露任何既有 canary 明文", leakedKeys.isEmpty(), leakedKeys.toString())
+        }
+        val imei = canary.getValue("G_persist_radio_vsim_dbg_imei")
+        val masked = Sensitive.maskValue("G_persist_radio_vsim_dbg_imei", imei)
+        val block = itemBlocks(canaryFiles.getValue("01-report.md")).toMap()["I07"] ?: ""
+        check("新增 I07 详情使用已脱敏值", masked != imei && rowText(block, "实测") == masked)
     }
 
     // 合成用例：品牌冲突 / 平台别名 / release_sdk / 掩码不可用
@@ -122,5 +354,5 @@ fun main() {
         println("[FAIL] $fails 项")
         kotlin.system.exitProcess(1)
     }
-    println("[PASS] App 交付包内容测试通过")
+    println("[PASS] App 交付包内容测试通过（$checks 项断言）")
 }

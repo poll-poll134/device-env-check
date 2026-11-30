@@ -201,7 +201,7 @@ fun main() {
         val hits = r.items.filter { it.verdict == "HIT" }
         check("确有命中项（前提）", hits.isNotEmpty(), hits.size.toString())
         val withFix = hits.count { Suggestions.has(it.id) }
-        check("命中项均有具体建议", withFix > 0, "$withFix/${hits.size}")
+        check("命中项均有具体建议", withFix == hits.size, "$withFix/${hits.size}")
         check("建议不含占位空串", hits.all { Suggestions.fixOf(it.id).isNotBlank() })
         // 抽样核对与 Python 侧同源
         check("I04 建议与 CLI 一致",
