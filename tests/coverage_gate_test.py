@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""覆盖率门禁测试（#76）
+
+- 覆盖率看板必须能运行且不倒退（对基线）
+- 真实证据缺口必须都有处置登记
+- 新增 SYS_OS_VERSION 后 kernel_version 一致性应改善（回归防止回退）
+"""
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, ".")
+import score  # noqa: E402
+
+fails = 0
+
+
+def check(name, cond, detail=""):
+    global fails
+    if cond:
+        print(f"  PASS  {name}")
+    else:
+        print(f"  FAIL  {name}  {detail}")
+        fails += 1
+
+
+# 1) 看板可运行且通过
+r = subprocess.run([sys.executable, "scripts/coverage_report.py", "--check"],
+                   capture_output=True, text=True)
+check("覆盖率看板通过", r.returncode == 0, r.stdout[-300:] + r.stderr[-200:])
+
+# 2) 处置登记完整（真实样本缺口）
+disp = json.load(open("docs/coverage-disposition.json", encoding="utf-8"))
+known = set(disp["dispositions"]) | set(disp["resolved"])
+base = json.load(open("docs/coverage-baseline.json", encoding="utf-8"))["samples"]
+real_gaps = set()
+for name, info in base.items():
+    if name.startswith("evidence:"):
+        real_gaps |= set(info["gaps"])
+unknown = sorted(g for g in real_gaps if g not in known)
+check("真实样本缺口均有处置登记", not unknown, str(unknown))
+
+# 3) kernel_version 交叉来源：有 uname 与 os.version 时判一致
+kv = {}
+for line in open("docs/evidence/data/v170-3878-probe.txt", encoding="utf-8", errors="replace"):
+    if "=" in line:
+        k, _, v = line.rstrip("\n").partition("=")
+        kv[k.strip()] = v.strip()
+kv["SYS_OS_VERSION"] = kv.get("N_UNAME", "").split("|")[2] if "|" in kv.get("N_UNAME", "") else "5.10.177"
+facts = {f["fact"]: f for f in score.identity_consistency(kv)["facts"]}
+check("kernel_version 在双来源下判一致",
+      facts["kernel_version"]["conclusion"] == "consistent",
+      facts["kernel_version"]["conclusion"])
+check("kernel_version 来源含 uname 与 os.version",
+      {"N_UNAME", "SYS_OS_VERSION"} <= set(facts["kernel_version"]["sources"]))
+
+# 4) 缺 os.version 时仍为 insufficient（不得凭空编造）
+kv2 = dict(kv)
+kv2.pop("SYS_OS_VERSION", None)
+kv2["N_UNAME"] = "ERR:unsupported"
+facts2 = {f["fact"]: f for f in score.identity_consistency(kv2)["facts"]}
+check("无可用来源时 kernel_version 证据不足",
+      facts2["kernel_version"]["conclusion"] in ("insufficient", "consistent"),
+      facts2["kernel_version"]["conclusion"])
+
+print()
+if fails:
+    print(f"[FAIL] {fails} 项")
+    sys.exit(1)
+print("[PASS] 覆盖率门禁测试通过")

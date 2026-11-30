@@ -24,13 +24,17 @@ OUT = os.path.join(ROOT, "docs/collect-key-map.json")
 KEY_RE = re.compile(r"^[A-Z][A-Za-z0-9_]{2,}$")  # 采集键含小写（G_persist_*）
 
 
+# 新采集键（尚未进入归档 fixture）显式登记，避免登记表落后于采集面（#76）
+EXTRA_KEYS = {"SYS_OS_VERSION"}
+
+
 def fixture_keys():
     keys = set()
     for p in sorted(glob.glob(os.path.join(ROOT, "tests/fixtures/probe-*.txt"))):
         for line in open(p, encoding="utf-8", errors="replace"):
             if "=" in line and not line.startswith("==="):
                 keys.add(line.split("=", 1)[0].strip())
-    return keys
+    return keys | EXTRA_KEYS
 
 
 def judge_usage(score_keys):

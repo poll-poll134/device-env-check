@@ -1,0 +1,175 @@
+{
+ "version": 1,
+ "samples": {
+  "fixture:probe-boundary.txt": {
+   "ratio": 0.8889,
+   "assessable": true,
+   "gaps": [
+    "K06",
+    "K04",
+    "K05",
+    "K07",
+    "K08"
+   ]
+  },
+  "fixture:probe-cloud-a53.txt": {
+   "ratio": 0.8889,
+   "assessable": true,
+   "gaps": [
+    "K06",
+    "K04",
+    "K05",
+    "K07",
+    "K08"
+   ]
+  },
+  "fixture:probe-cloud-redmi.txt": {
+   "ratio": 0.8889,
+   "assessable": true,
+   "gaps": [
+    "K06",
+    "K04",
+    "K05",
+    "K07",
+    "K08"
+   ]
+  },
+  "fixture:probe-err.txt": {
+   "ratio": 0.8222,
+   "assessable": true,
+   "gaps": [
+    "I03",
+    "K06",
+    "CAM01",
+    "H09",
+    "K04",
+    "K05",
+    "K07",
+    "K08"
+   ]
+  },
+  "fixture:probe-minimal.txt": {
+   "ratio": 0.0222,
+   "assessable": false,
+   "gaps": [
+    "H01",
+    "N02",
+    "S02",
+    "I11",
+    "RG01",
+    "RG02",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H07",
+    "I01",
+    "I02",
+    "I03",
+    "I08",
+    "K01",
+    "K02",
+    "K03",
+    "K06",
+    "R01",
+    "S04",
+    "SI02",
+    "ATT01",
+    "ATT02",
+    "B01",
+    "CAM01",
+    "H06",
+    "H09",
+    "I04",
+    "I05",
+    "I07",
+    "I10",
+    "K04",
+    "K05",
+    "K07",
+    "K08",
+    "K09",
+    "N01",
+    "N03",
+    "S01",
+    "S03",
+    "SI01",
+    "SI03",
+    "SI04"
+   ]
+  },
+  "fixture:probe-missing.txt": {
+   "ratio": 0.7778,
+   "assessable": true,
+   "gaps": [
+    "K03",
+    "K06",
+    "CAM01",
+    "H09",
+    "I05",
+    "I07",
+    "K04",
+    "K05",
+    "K07",
+    "K08"
+   ]
+  },
+  "fixture:probe-real-pja110.txt": {
+   "ratio": 0.9111,
+   "assessable": true,
+   "gaps": [
+    "K06",
+    "K04",
+    "K05",
+    "K07"
+   ]
+  },
+  "fixture:probe-unknown-soc.txt": {
+   "ratio": 0.8889,
+   "assessable": true,
+   "gaps": [
+    "K06",
+    "K04",
+    "K05",
+    "K07",
+    "K08"
+   ]
+  },
+  "evidence:v170-3878-probe.txt": {
+   "ratio": 0.8667,
+   "assessable": true,
+   "gaps": [
+    "K06",
+    "CAM01",
+    "K04",
+    "K05",
+    "K07",
+    "K08"
+   ]
+  },
+  "evidence:v171-3718-probe.txt": {
+   "ratio": 0.8667,
+   "assessable": true,
+   "gaps": [
+    "K06",
+    "CAM01",
+    "K04",
+    "K05",
+    "K07",
+    "K08"
+   ]
+  },
+  "evidence:v171-3878-probe.txt": {
+   "ratio": 0.8667,
+   "assessable": true,
+   "gaps": [
+    "K06",
+    "CAM01",
+    "K04",
+    "K05",
+    "K07",
+    "K08"
+   ]
+  }
+ }
+}
