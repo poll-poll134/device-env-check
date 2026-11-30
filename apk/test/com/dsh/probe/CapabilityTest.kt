@@ -72,6 +72,25 @@ fun main() {
     check("无列表但注册失败 reason=sensor_absent",
         byKey(r7, "sensor.accel", "declared")?.reason == "sensor_absent")
 
+    // 8) sustained 层（#88）：实测采样率
+    val fast = mapOf("SEN_LIST" to "Accelerometer", "M_SENSOR_NOISE" to
+        "regA=true regG=true accel_n=95 accel_std=0.01,0.01,0.01 accel_hz=48.0 gyro_n=90 gyro_std=0.01,0.01,0.01 gyro_hz=46.5")
+    val r8 = SensorCapability.evaluate(fast)
+    check("采样率达标 → sustained=PASS", byKey(r8, "sensor.accel", "sustained")?.status == "PASS")
+    val slow = mapOf("SEN_LIST" to "Accelerometer", "M_SENSOR_NOISE" to
+        "regA=true regG=true accel_n=4 accel_std=0.1,0.1,0.1 accel_hz=2.0 gyro_n=5 gyro_std=0.1,0.1,0.1 gyro_hz=2.5")
+    val r9 = SensorCapability.evaluate(slow)
+    check("采样率偏低 → sustained=UNKNOWN（不下结论）",
+        byKey(r9, "sensor.accel", "sustained")?.status == "UNKNOWN")
+    check("采样率偏低 reason=rate_below_requested",
+        byKey(r9, "sensor.accel", "sustained")?.reason == "rate_below_requested")
+    val noRate = mapOf("SEN_LIST" to "Accelerometer", "M_SENSOR_NOISE" to
+        "regA=true regG=true accel_n=10 accel_std=0.1,0.1,0.1 gyro_n=10 gyro_std=0.1,0.1,0.1")
+    val r10 = SensorCapability.evaluate(noRate)
+    check("旧数据无采样率 → UNKNOWN(rate_not_collected)",
+        byKey(r10, "sensor.accel", "sustained")?.status == "UNKNOWN" &&
+            byKey(r10, "sensor.accel", "sustained")?.reason == "rate_not_collected")
+
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
     println("[PASS] 传感器能力分层测试通过")

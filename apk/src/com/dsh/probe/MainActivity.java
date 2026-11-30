@@ -1185,11 +1185,17 @@ public class MainActivity extends Activity {
             if (accS == null && gyrS == null) return "no-sensor";
             final java.util.List<float[]> aD = java.util.Collections.synchronizedList(new java.util.ArrayList<float[]>());
             final java.util.List<float[]> gD = java.util.Collections.synchronizedList(new java.util.ArrayList<float[]>());
+            // 采样时刻（长整型 list）：用于计算实测 Hz，支撑 sustained 层证据（#88）
+            final java.util.List<Long> aT = java.util.Collections.synchronizedList(new java.util.ArrayList<Long>());
+            final java.util.List<Long> gT = java.util.Collections.synchronizedList(new java.util.ArrayList<Long>());
             android.hardware.SensorEventListener l = new android.hardware.SensorEventListener() {
                 public void onSensorChanged(android.hardware.SensorEvent e) {
                     float[] v = new float[]{e.values[0], e.values[1], e.values[2]};
-                    if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) { if (aD.size() < 800) aD.add(v); }
-                    else { if (gD.size() < 800) gD.add(v); }
+                    if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
+                        if (aD.size() < 800) { aD.add(v); aT.add(e.timestamp); }
+                    } else {
+                        if (gD.size() < 800) { gD.add(v); gT.add(e.timestamp); }
+                    }
                 }
                 public void onAccuracyChanged(Sensor s, int a) {}
             };
@@ -1202,9 +1208,22 @@ public class MainActivity extends Activity {
             sm.unregisterListener(l);
             ht.quitSafely();
             return "regA=" + ra + " regG=" + rg + " accel_n=" + aD.size() + " accel_std=" + std3(aD)
-                    + " gyro_n=" + gD.size() + " gyro_std=" + std3(gD);
+                    + " accel_hz=" + hz(aT) + " gyro_n=" + gD.size() + " gyro_std=" + std3(gD)
+                    + " gyro_hz=" + hz(gT);
         } catch (Throwable t) {
             return "ERR:" + t.getClass().getSimpleName();
+        }
+    }
+
+    /** 由回调时间戳计算实测采样率（Hz，保留 1 位小数）；样本不足返回 n/a。 */
+    private static String hz(java.util.List<Long> ts) {
+        synchronized (ts) {
+            if (ts.size() < 3) return "n/a";
+            long first = ts.get(0), last = ts.get(ts.size() - 1);
+            if (last <= first) return "n/a";
+            double sec = (last - first) / 1e9;
+            if (sec <= 0) return "n/a";
+            return String.format(java.util.Locale.US, "%.1f", (ts.size() - 1) / sec);
         }
     }
 

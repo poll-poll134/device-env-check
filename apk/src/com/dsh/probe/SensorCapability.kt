@@ -14,6 +14,9 @@ package com.dsh.probe
  */
 object SensorCapability {
 
+    /** sustained 层门槛：实测采样率达到请求速率（≈50Hz）的一半即视为持续可用 */
+    const val SUSTAINED_MIN_HZ = 25.0
+
     private fun field(raw: String, key: String): String? =
         raw.split(" ").firstOrNull { it.startsWith("$key=") }?.substringAfter("=")
 
@@ -103,6 +106,26 @@ object SensorCapability {
                 reason = when (status) {
                     CapabilityResult.FAIL -> "no_samples"
                     CapabilityResult.UNKNOWN -> "samples_insufficient"
+                    else -> ""
+                },
+                elapsedMs = elapsedMs
+            )
+
+            // sustained：实测采样率是否达到请求速率的一半（请求 20ms ≈ 50Hz）
+            val hzKey = if (cap == "sensor.accel") "accel_hz" else "gyro_hz"
+            val hz = field(raw, hzKey)?.toDoubleOrNull()
+            val sustained = when {
+                hz == null -> CapabilityResult.UNKNOWN
+                hz >= SUSTAINED_MIN_HZ -> CapabilityResult.PASS
+                hz <= 0.0 -> CapabilityResult.FAIL
+                else -> CapabilityResult.UNKNOWN   // 有数据但速率偏低：不下结论为不可用
+            }
+            results += CapabilityResult(
+                cap, CapabilityResult.SUSTAINED, sustained,
+                evidence = "$hzKey=" + (field(raw, hzKey) ?: "n/a") + "（请求 ≈50Hz）",
+                reason = when (sustained) {
+                    CapabilityResult.UNKNOWN -> if (hz == null) "rate_not_collected" else "rate_below_requested"
+                    CapabilityResult.FAIL -> "no_callback_rate"
                     else -> ""
                 },
                 elapsedMs = elapsedMs
