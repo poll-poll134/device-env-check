@@ -1,8 +1,8 @@
 {
  "apk": "apk/out/app-release.apk",
- "apk_sha256": "b6bc33b5e5305f41ad4eaac21b538a3da9ae50b2acc2bf625581b34a5beef75b",
+ "apk_sha256": "499a8eaac2a93a8a347a7afb17c2b2876ccca3cda8f4970f74e605a4e949f4d6",
  "apk_size": 733709,
- "git_commit": "236597d32bddf5b5d82ca79817ddb9f9a4a72f09",
+ "git_commit": "9ab68a478fe947a95aee082c6cb57129e3f2a18f",
  "probe_version": "1.6.2",
  "ruleset_fingerprint": "39e2274d07380345",
  "ruleset_version": "1.1.0"

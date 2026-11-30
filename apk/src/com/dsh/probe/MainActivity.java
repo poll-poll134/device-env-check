@@ -131,6 +131,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         sInst = this;
+        restoreLaunchFlags(b);
+        consumeLaunchFlags();
         boolean auto = getIntent() != null && getIntent().getBooleanExtra("auto", false);
         if (auto) {
             beginProbe();
@@ -1216,24 +1218,38 @@ public class MainActivity extends Activity {
     /** 看门狗时限：超过即强制收敛为 TIMEOUT 终态（#77） */
     private static final long PROBE_DEADLINE_MS = 25000L;
 
+    /** 生命周期与导出流程都是**按实例**状态（Codex P2：进程级单例会让多实例互相作废） */
+    private final ProbeLifecycle lifecycle = new ProbeLifecycle();
+    private final ExportFlow exportFlow = new ExportFlow();
+
+    /**
+     * 启动意图中的一次性开关：读取后立刻从 Intent 移除（consume-once）。
+     * 否则「重试」会反复读到 sim_fail / export，导致永远失败或重复导出（#77 回归）。
+     */
+    private boolean exportMode = false;
+    private boolean simTimeout = false;
+    private boolean simFail = false;
+
     private android.os.Handler ui() {
         return new android.os.Handler(android.os.Looper.getMainLooper());
     }
 
     private void beginProbe() {
-        final int gen = ProbeLifecycle.begin();
+        final int gen = lifecycle.begin();
         showingProgress = true;
         setContentView(Ui.progress(this));
         final Thread worker = new Thread(() -> {
             ProbeLifecycle.Outcome outcome = ProbeLifecycle.Outcome.SUCCESS;
             try {
-                // 诊断钩子（#77）：仅 adb 显式传入时生效，用于在真实设备上验证
-                // 超时/异常路径也能收敛到终态；正常使用绝不触发。
-                if (getIntent() != null && getIntent().getBooleanExtra("sim_timeout", false)) {
+                // 诊断钩子（#77）：consume-once 标志，仅本次启动的第一次检测生效，
+                // 重试不会再次注入；正常使用绝不触发。
+                if (simTimeout) {
+                    simTimeout = false;
                     Log.w(TAG, "SIM_TIMEOUT 注入：模拟数据源卡死");
                     Thread.sleep(120000L);
                 }
-                if (getIntent() != null && getIntent().getBooleanExtra("sim_fail", false)) {
+                if (simFail) {
+                    simFail = false;
                     throw new IllegalStateException("SIM_FAIL 注入：模拟采集异常");
                 }
                 run();
@@ -1250,7 +1266,7 @@ public class MainActivity extends Activity {
         worker.start();
         // 无论 worker 是否卡死，都必须在时限内把界面收敛到明确终态（#77）
         ui().postDelayed(() -> {
-            if (ProbeLifecycle.isCurrent(gen)) {
+            if (lifecycle.isCurrent(gen)) {
                 kv("WATCHDOG", "run() exceeded " + (PROBE_DEADLINE_MS / 1000) + "s, partial output");
                 android.util.Log.w(TAG, "PROBE_TIMEOUT gen=" + gen + " workerAlive=" + worker.isAlive());
             }
@@ -1277,7 +1293,7 @@ public class MainActivity extends Activity {
      * 现在 export 也渲染终态页，并把 export 意图标记为只执行一次。
      */
     private void renderTerminal(final int gen, final ProbeLifecycle.Outcome outcome) {
-        if (!ProbeLifecycle.finish(gen, outcome)) return;   // 过期/重复回调直接丢弃
+        if (!lifecycle.finish(gen, outcome)) return;   // 过期/重复回调直接丢弃
         persist();
         final java.util.Map<String, String> kv = parseOut();
         lastKv = kv;
@@ -1312,23 +1328,63 @@ public class MainActivity extends Activity {
                 () -> restartProbe()));
     }
 
-    /** export 意图只消费一次，避免再次打开 App 时仍进入无人值守模式 */
     private boolean consumeExportIntent() {
-        if (getIntent() == null) return false;
-        if (!getIntent().getBooleanExtra("export", false)) return false;
-        getIntent().removeExtra("export");
+        if (!exportMode) return false;
+        exportMode = false;
         return true;
     }
 
+    /**
+     * Activity 重建（旋转/被回收）后恢复尚未消费的开关（Codex P2）：
+     * export 等在 onCreate 就被从 Intent 移除，若不保存，重建后会静默丢失。
+     */
+    private void restoreLaunchFlags(android.os.Bundle b) {
+        if (b == null) return;
+        if (b.getBoolean("pending_export", false)) exportMode = true;
+        if (b.getBoolean("pending_sim_timeout", false)) simTimeout = true;
+        if (b.getBoolean("pending_sim_fail", false)) simFail = true;
+    }
+
+    @Override
+    protected void onSaveInstanceState(android.os.Bundle b) {
+        super.onSaveInstanceState(b);
+        b.putBoolean("pending_export", exportMode);
+        b.putBoolean("pending_sim_timeout", simTimeout);
+        b.putBoolean("pending_sim_fail", simFail);
+    }
+
+    /** 读取并从 Intent 移除一次性开关（export / sim_timeout / sim_fail） */
+    private void consumeLaunchFlags() {
+        android.content.Intent it = getIntent();
+        if (it == null) return;
+        if (it.getBooleanExtra("export", false)) {
+            exportMode = true;
+            it.removeExtra("export");
+        }
+        if (it.getBooleanExtra("sim_timeout", false)) {
+            simTimeout = true;
+            it.removeExtra("sim_timeout");
+        }
+        if (it.getBooleanExtra("sim_fail", false)) {
+            simFail = true;
+            it.removeExtra("sim_fail");
+        }
+    }
+
     /** 无人值守导出也必须有终态界面（以前直接 return → 永久 loading） */
-    private void renderExportStatus(java.util.Map<String, String> kv, Scorer.Result r) {
+    private void renderExportStatus(final java.util.Map<String, String> kv, final Scorer.Result r) {
+        exportFlow.begin();
         try {
             java.io.File zip = Report.export(this, kv, r);
+            exportFlow.succeeded();
             android.util.Log.i(TAG, "EXPORT_OK " + zip.getAbsolutePath());
             setContentView(Ui.status(this, "导出完成", zip.getAbsolutePath(), "完成", null));
         } catch (Throwable t) {
+            // 失败时保持 pending：重试直接重新导出，而不是重新检测（Codex P2）
+            exportFlow.failed();
             android.util.Log.e(TAG, "EXPORT_ERR " + t, t);
-            setContentView(Ui.status(this, "导出失败", t.toString(), "重试", () -> restartProbe()));
+            setContentView(Ui.status(this, "导出失败", t.toString(), "重试导出",
+                    () -> renderExportStatus(kv, r)));
         }
     }
 
@@ -1355,7 +1411,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (ProbeLifecycle.isTerminal()) {
+        if (lifecycle.isTerminal()) {
             setContentView(Ui.idle(this, this::beginProbe));
             return;
         }
@@ -1370,12 +1426,13 @@ public class MainActivity extends Activity {
     protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (ProbeLifecycle.isRunning()) return;
+        consumeLaunchFlags();
+        if (lifecycle.isRunning()) return;
         if (intent != null && intent.getBooleanExtra("auto", false)) {
             restartProbe();
             return;
         }
-        ProbeLifecycle.reset();
+        lifecycle.reset();
         showingProgress = false;
         setContentView(Ui.idle(this, this::beginProbe));
     }
@@ -1384,7 +1441,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (showingProgress && ProbeLifecycle.isTerminal() && lastKv != null) {
+        if (showingProgress && lifecycle.isTerminal() && lastKv != null) {
             android.util.Log.w(TAG, "SELF_HEAL stale loading -> " + lastOutcome);
             renderTerminalUi(lastKv, lastOutcome);
         }
