@@ -117,7 +117,7 @@ if command -v "$KOTLINC" >/dev/null 2>&1; then
   if "$KOTLINC" -include-runtime -d "$TMP/report-content.jar" \
       apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/JudgeKeys.kt apk/src/com/dsh/probe/Sensitive.kt \
       apk/src/com/dsh/probe/Scorer.kt apk/src/com/dsh/probe/Consistency.kt \
-      apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/Suggestions.kt apk/src/com/dsh/probe/ProbeLifecycle.kt apk/src/com/dsh/probe/ExportFlow.kt \
+      apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/SensorCapability.kt apk/src/com/dsh/probe/Suggestions.kt apk/src/com/dsh/probe/ProbeLifecycle.kt apk/src/com/dsh/probe/ExportFlow.kt \
       apk/src/com/dsh/probe/ReportContent.kt apk/test/com/dsh/probe/ReportContentTest.kt \
       >"$TMP/kotlinc-report.log" 2>&1; then
     step "App 交付包内容" java -jar "$TMP/report-content.jar"
@@ -135,12 +135,25 @@ if command -v "$KOTLINC" >/dev/null 2>&1; then
       apk/src/com/dsh/probe/ProbeLifecycle.kt apk/src/com/dsh/probe/ExportFlow.kt \
       apk/src/com/dsh/probe/Suggestions.kt apk/src/com/dsh/probe/Sensitive.kt \
       apk/src/com/dsh/probe/Scorer.kt apk/src/com/dsh/probe/Consistency.kt \
-      apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/ReportContent.kt \
+      apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/SensorCapability.kt apk/src/com/dsh/probe/ReportContent.kt \
       apk/test/com/dsh/probe/ProbeLifecycleTest.kt \
       >"$TMP/kotlinc-lifecycle.log" 2>&1; then
     step "检测生命周期" java -jar "$TMP/lifecycle.jar"
   else
     echo "  FAIL  ProbeLifecycle 编译"; tail -5 "$TMP/kotlinc-lifecycle.log" | sed 's/^/        /'; fails=$((fails + 1))
+  fi
+else
+  echo "  SKIP  未安装 kotlinc"; skips=$((skips + 1))
+fi
+
+echo "==> 能力验证分层（纯 JVM，#88）"
+if command -v "$KOTLINC" >/dev/null 2>&1; then
+  if "$KOTLINC" -include-runtime -d "$TMP/capability.jar" \
+      apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/SensorCapability.kt \
+      apk/test/com/dsh/probe/CapabilityTest.kt >"$TMP/kotlinc-capability.log" 2>&1; then
+    step "能力分层" java -jar "$TMP/capability.jar"
+  else
+    echo "  FAIL  CapabilityTest 编译"; tail -5 "$TMP/kotlinc-capability.log" | sed 's/^/        /'; fails=$((fails + 1))
   fi
 else
   echo "  SKIP  未安装 kotlinc"; skips=$((skips + 1))

@@ -18,4 +18,15 @@ object UiSummary {
         val facts = cons.conflicts.joinToString("、") { it.fact }
         return "发现 ${cons.conflict} 项身份冲突：$facts"
     }
+
+    /**
+     * 能力验证摘要（#88）：只在有失败/异常时提示；正常不占用首页空间。
+     * UNKNOWN / NOT_APPLICABLE 不提示（未观测不等于失败）。
+     */
+    fun capabilityHeadline(caps: List<CapabilityResult>): String? {
+        val bad = caps.filter { it.status == CapabilityResult.FAIL }
+        if (bad.isEmpty()) return null
+        val names = bad.map { "${it.capability}/${it.layer}" }.distinct()
+        return "能力异常 ${bad.size} 项：" + names.joinToString("、")
+    }
 }
