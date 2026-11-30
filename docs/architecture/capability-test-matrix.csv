@@ -1,0 +1,21 @@
+capability,layer,current_source,status_real_device,status_cloud,next_step
+camera,declared,CAM_COUNT/CAM_IDS,PASS,PASS,复用
+camera,discoverable,CAM_IDS,PASS,PASS,复用
+camera,callable,CAM_FRAMES,NOT_RUN(零权限)/PASS(授权),FAIL/UNKNOWN,Phase 2
+camera,exercised,CAM_FRAMES 两帧比较,UNKNOWN,UNKNOWN,Phase 2
+camera,sustained,—,NOT_RUN,NOT_RUN,暂不做
+sensor.accel,declared,FP/sensor 列表,PASS,PASS,复用
+sensor.accel,callable,M_SENSOR_NOISE regA,PASS,PASS,Phase 1
+sensor.accel,exercised,M_SENSOR_NOISE std/样本,PASS,PASS,Phase 1
+sensor.accel,sustained,—,NOT_RUN,NOT_RUN,暂不做
+sensor.gyro,callable,M_SENSOR_NOISE regG,PASS,PASS,Phase 1
+sensor.gyro,exercised,M_SENSOR_NOISE std/样本,PASS,PASS,Phase 1
+audio,declared,FP_AUDIO,PASS,PASS,暂不做
+audio,exercised,—,NOT_RUN,NOT_RUN,暂不做
+codec,declared,FP_CODECS,PASS,PASS,暂不做
+codec,callable,—,NOT_RUN,NOT_RUN,暂不做
+gpu,declared,G_RENDERER/FP_GPU,PASS,PASS,暂不做
+display,declared,D_MODES/D_SIZE,PASS,PASS,暂不做
+display,exercised,D_MODE 当前模式,PASS,PASS,暂不做
+network,declared,N_* 接口,PASS,PASS,暂不做
+lifecycle,declared,T_ELAPSED_MS/T_UPTIME_MS,PASS,PASS,暂不做
