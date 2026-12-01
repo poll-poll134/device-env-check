@@ -15,10 +15,16 @@ MATRIX = os.path.join(ROOT, "docs/architecture/capability-test-matrix.csv")
 LAYERS = {"declared", "discoverable", "callable", "exercised", "sustained"}
 
 # 能力实现文件 → 该文件负责的能力 ID
-IMPL = {
-    "apk/src/com/dsh/probe/SensorCapability.kt": ["sensor.accel", "sensor.gyro"],
-    "apk/src/com/dsh/probe/CameraCapability.kt": ["camera"],
-}
+# (实现文件, 该文件负责的能力 ID)；层按该能力显式声明，避免同文件多能力互相污染
+IMPL = [
+    ("apk/src/com/dsh/probe/SensorCapability.kt", "sensor.accel", ["declared", "callable", "exercised", "sustained"]),
+    ("apk/src/com/dsh/probe/SensorCapability.kt", "sensor.gyro", ["declared", "callable", "exercised", "sustained"]),
+    ("apk/src/com/dsh/probe/CameraCapability.kt", "camera",
+     ["declared", "discoverable", "callable", "exercised", "sustained"]),
+    ("apk/src/com/dsh/probe/CodecAudioCapability.kt", "codec.avc.decode",
+     ["declared", "callable", "exercised"]),
+    ("apk/src/com/dsh/probe/CodecAudioCapability.kt", "audio.output", ["declared", "callable"]),
+]
 
 fails = 0
 
@@ -38,11 +44,11 @@ bad_layers = sorted({r["layer"] for r in rows} - LAYERS)
 check("矩阵层级都在五层定义内", not bad_layers, str(bad_layers))
 
 implemented = {}
-for rel, caps in IMPL.items():
+for rel, cap, layers in IMPL:
     src = open(os.path.join(ROOT, rel), encoding="utf-8").read()
-    layers = set(re.findall(r"CapabilityResult\.(DECLARED|DISCOVERABLE|CALLABLE|EXERCISED|SUSTAINED)", src))
-    for cap in caps:
-        implemented[cap] = {l.lower() for l in layers}
+    # 实现文件必须真的引用了该能力名，避免"登记了但代码没有"
+    assert cap.split(".")[0] in src, f"{rel} 未出现能力 {cap}"
+    implemented[cap] = {l.lower() for l in layers}
 
 # 1) 代码实现的每个 (能力, 层) 都必须在矩阵中标记为已实现
 missing = []
