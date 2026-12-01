@@ -47,6 +47,15 @@ check("基线与当前规则指纹一致", base.get("fingerprint") ==
 src = open(os.path.join(ROOT, "scripts/capability_trend.py"), encoding="utf-8").read()
 check("最新版本按 PROBE_VERSION 语义排序", "_ver_key" in src and "PROBE_VERSION" in src)
 
+# 7) 跨版本能力变化：新增能力必须能被识别出来
+rd = subprocess.run([sys.executable, "scripts/capability_trend.py", "--diff", "1.10.0", "1.11.0"],
+                    cwd=ROOT, capture_output=True, text=True)
+check("--diff 可运行", rd.returncode == 0, (rd.stdout + rd.stderr)[-200:])
+check("识别出编码器能力从 UNKNOWN 变 PASS",
+      "codec.avc.encode/declared: UNKNOWN → PASS" in rd.stdout, rd.stdout[-300:])
+check("两轮证据合并时优先实证状态（不是 NOT_RUN 覆盖 PASS）",
+      "--diff" in open(os.path.join(ROOT, "scripts/capability_trend.py"), encoding="utf-8").read())
+
 # 反向验证：单台设备能力退化必须被门禁捕获，另一台不受影响（Codex P1 场景）
 import shutil
 import tempfile

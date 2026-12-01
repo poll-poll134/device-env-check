@@ -108,16 +108,58 @@ def summarize(rows):
     return latest
 
 
+def diff_versions(rows, old, new):
+    """同一设备在两个探针版本之间的能力变化（新增/丢失/状态变化）。"""
+    by_ver = {}
+    for r in rows:
+        cur = by_ver.setdefault(r["device"], {}).get(r["version"])
+        # 同版本多份（如 zero/granted 两轮）合并：优先保留非 NOT_RUN 的更"实证"状态
+        if cur is None:
+            by_ver[r["device"]][r["version"]] = dict(r["caps"])
+        else:
+            for k, v in r["caps"].items():
+                if cur.get(k) in (None, score.CAP_UNKNOWN, score.CAP_NOT_RUN) and v not in (
+                        score.CAP_UNKNOWN, score.CAP_NOT_RUN):
+                    cur[k] = v
+                cur.setdefault(k, v)
+    changed = False
+    for dev in sorted(by_ver):
+        a, b = by_ver[dev].get(old), by_ver[dev].get(new)
+        if a is None or b is None:
+            continue
+        added = sorted(set(b) - set(a))
+        removed = sorted(set(a) - set(b))
+        status = sorted(k for k in set(a) & set(b) if a[k] != b[k])
+        if not (added or removed or status):
+            continue
+        changed = True
+        print(f"\n## {dev}：{old} → {new}")
+        for k in added:
+            print(f"  + {k[0]}/{k[1]}: {b[k]}")
+        for k in removed:
+            print(f"  - {k[0]}/{k[1]}: 旧 {a[k]}")
+        for k in status:
+            print(f"  ~ {k[0]}/{k[1]}: {a[k]} → {b[k]}")
+    if not changed:
+        print(f"没有设备同时具备 {old} 与 {new} 的证据，或能力无变化")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--write-baseline", action="store_true")
+    ap.add_argument("--diff", nargs=2, metavar=("OLD", "NEW"),
+                    help="比较两个探针版本的能力变化，如 --diff 1.9.0 1.11.0")
     a = ap.parse_args()
 
     rows = sample_rows()
     if not rows:
         print("[FAIL] 没有可用的能力证据")
         return 1
+
+    if a.diff:
+        return diff_versions(rows, a.diff[0], a.diff[1])
 
     # 只比较同规则版本的样本（其它版本单独统计，不混算）
     current_fp = score.ruleset_fingerprint()
