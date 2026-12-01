@@ -6,6 +6,7 @@
 - 最新版本判定必须按 PROBE_VERSION 语义排序（v1.10 > v1.9，字典序会出错）
 - 能力结论不得比基线倒退（防能力覆盖回退）
 """
+import glob
 import json
 import os
 import re
@@ -77,7 +78,22 @@ try:
             shutil.copytree(src, dst)
         else:
             shutil.copy2(src, dst)
-    probe = os.path.join(tmp, "docs/evidence/data/v1110-3718-probe.txt")
+    # 必须改"当前最新版本"的样本，否则不影响 latest、门禁不会失败
+    latest = {}
+    for f in glob.glob(os.path.join(tmp, "docs/evidence/data/*-probe.txt")):
+        kv = {}
+        for line in open(f, encoding="utf-8", errors="replace"):
+            if "=" in line:
+                k, _, v = line.rstrip("\n").partition("=")
+                kv[k.strip()] = v.strip()
+        ver = kv.get("PROBE_VERSION") or "0"
+        key = tuple(int(x) for x in re.findall(r"\d+", ver)[:3]) or (0,)
+        model = kv.get("B_MODEL") or "?"
+        if model not in latest or key > latest[model][0]:
+            latest[model] = (key, f)
+    probes = sorted({f for _k, f in latest.values() if "3718" in os.path.basename(f)})
+    assert probes, "找不到 3718 设备的最新证据"
+    probe = probes[0]
     text = open(probe, encoding="utf-8").read()
     for k in ("CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC",
               "CODEC_AVC_ENC", "CODEC_HEVC_ENC"):
