@@ -36,8 +36,22 @@ def ver_key(v):
     return tuple(int(x) for x in re.findall(r"\d+", v)[:3]) or (0,)
 
 
-versions = [f[:-3] for f in os.listdir(REL_DIR) if re.match(r"^v\d+\.\d+\.\d+\.md$", f)]
-check("存在发布记录", bool(versions), str(versions[:3]))
+all_versions = [f[:-3] for f in os.listdir(REL_DIR)
+                if re.match(r"^v\d+\.\d+\.\d+\.md$", f)]
+check("存在发布记录", bool(all_versions), str(all_versions[:3]))
+
+
+def published(v):
+    """发布记录里显式标注「已发布」才算正式版本（待发布不得被当成最新发布）。"""
+    text = open(os.path.join(REL_DIR, v + ".md"), encoding="utf-8").read()
+    return "状态：已发布" in text
+
+
+versions = [v for v in all_versions if published(v)]
+check("存在已发布版本记录", bool(versions), str(all_versions[:3]))
+pending = sorted(set(all_versions) - set(versions), key=ver_key)
+if pending:
+    print(f"  INFO  未发布版本（不参与最新版本判定）：{', '.join(pending)}")
 latest = max(versions, key=ver_key)
 
 text = open(README, encoding="utf-8").read()
