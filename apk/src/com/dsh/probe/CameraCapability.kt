@@ -18,6 +18,8 @@ object CameraCapability {
 
     fun evaluate(kv: Map<String, String>, elapsedMs: Long = -1L): List<CapabilityResult> {
         val out = ArrayList<CapabilityResult>()
+        // sustained 与两帧探针相互独立：CAM_FRAMES 的早退分支也必须带出连拍结论（Codex P2）
+        val sustainedRow = sustainedResult(kv, elapsedMs)
         val countRaw = (kv["CAM_COUNT"] ?: "").trim()
         val ids = (kv["CAM_IDS"] ?: "").trim()
         val frames = (kv["CAM_FRAMES"] ?: "").trim()
@@ -52,8 +54,7 @@ object CameraCapability {
                     CapabilityResult.NOT_RUN, reason = "permission_denied")
                 out += CapabilityResult("camera", CapabilityResult.EXERCISED,
                     CapabilityResult.NOT_RUN, reason = "permission_denied")
-                out += CapabilityResult("camera", CapabilityResult.SUSTAINED,
-                    CapabilityResult.NOT_RUN, reason = "permission_denied")
+                out += sustainedRow
                 return out
             }
             frames.isEmpty() -> {
@@ -61,6 +62,7 @@ object CameraCapability {
                     CapabilityResult.UNKNOWN, reason = "not_collected")
                 out += CapabilityResult("camera", CapabilityResult.EXERCISED,
                     CapabilityResult.UNKNOWN, reason = "not_collected")
+                out += sustainedRow
                 return out
             }
             frames.contains("open-timeout") || frames.contains("session-failed") -> {
@@ -68,6 +70,7 @@ object CameraCapability {
                     CapabilityResult.FAIL, evidence = frames.take(80), reason = "open_failed")
                 out += CapabilityResult("camera", CapabilityResult.EXERCISED,
                     CapabilityResult.UNKNOWN, reason = "open_failed")
+                out += sustainedRow
                 return out
             }
             frames == "no-camera" -> {
@@ -75,6 +78,7 @@ object CameraCapability {
                     CapabilityResult.NOT_APPLICABLE, reason = "no_camera")
                 out += CapabilityResult("camera", CapabilityResult.EXERCISED,
                     CapabilityResult.NOT_APPLICABLE, reason = "no_camera")
+                out += sustainedRow
                 return out
             }
             frames.startsWith("ERR:") -> {
@@ -82,6 +86,7 @@ object CameraCapability {
                     CapabilityResult.FAIL, evidence = frames.take(80), reason = "call_error")
                 out += CapabilityResult("camera", CapabilityResult.EXERCISED,
                     CapabilityResult.UNKNOWN, reason = "call_error")
+                out += sustainedRow
                 return out
             }
         }
@@ -108,14 +113,20 @@ object CameraCapability {
             },
             elapsedMs = elapsedMs)
 
-        // sustained：3 秒窗口内多帧连拍（#88），只看"能否持续出帧"，不重复判假帧
+        out += sustainedResult(kv, elapsedMs)
+        return out
+    }
+
+    /** 独立评估 sustained 层：不依赖 CAM_FRAMES 的分支走向（Codex P2）。 */
+    private fun sustainedResult(kv: Map<String, String>, elapsedMs: Long): CapabilityResult {
         val burst = (kv["CAM_BURST"] ?: "").trim()
         val bn = field(burst, "n")?.toIntOrNull()
         val spanMs = field(burst, "span_ms")?.toLongOrNull()
-        val sustained = when {
+        val status = when {
             burst.isEmpty() -> CapabilityResult.UNKNOWN
             burst.startsWith("ERR:SecurityException") -> CapabilityResult.NOT_RUN
             burst == "no-camera" -> CapabilityResult.NOT_APPLICABLE
+            burst == "no-frame" -> CapabilityResult.FAIL
             burst.startsWith("ERR:") || burst.contains("timeout") || burst.contains("failed") ->
                 CapabilityResult.FAIL
             bn == null -> CapabilityResult.UNKNOWN
@@ -123,17 +134,16 @@ object CameraCapability {
             bn >= 4 && (spanMs ?: 0) >= 1000 -> CapabilityResult.PASS
             else -> CapabilityResult.UNKNOWN
         }
-        out += CapabilityResult("camera", CapabilityResult.SUSTAINED, sustained,
-            evidence = "CAM_BURST=" + burst.take(100),
-            reason = when {
-                burst.isEmpty() -> "not_collected"
-                sustained == CapabilityResult.NOT_RUN -> "permission_denied"
-                sustained == CapabilityResult.FAIL -> "burst_failed"
-                sustained == CapabilityResult.UNKNOWN -> "burst_insufficient"
-                else -> ""
-            },
-            elapsedMs = elapsedMs)
-        return out
+        val reason = when {
+            burst.isEmpty() -> "not_collected"
+            status == CapabilityResult.NOT_RUN -> "permission_denied"
+            status == CapabilityResult.NOT_APPLICABLE -> "no_camera"
+            status == CapabilityResult.FAIL -> "burst_failed"
+            status == CapabilityResult.UNKNOWN -> "burst_insufficient"
+            else -> ""
+        }
+        return CapabilityResult("camera", CapabilityResult.SUSTAINED, status,
+            evidence = "CAM_BURST=" + burst.take(100), reason = reason, elapsedMs = elapsedMs)
     }
 
     private fun countRaisedNoCamera(ids: String): Boolean =

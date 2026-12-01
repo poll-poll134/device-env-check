@@ -1266,7 +1266,8 @@ public class MainActivity extends Activity {
                 got = new java.util.ArrayList<>(frames);
                 ts = new java.util.ArrayList<>(stamps);
             }
-            if (n == 0) return "no-frame";
+            // 返回可解析的 n=0，能力层据此判 FAIL(burst_failed)（Codex P2）
+            if (n == 0) return "n=0 span_ms=0 avg_gap_ms=0 identical_pairs=0/0 bytes=- lum_std=n/a-n/a";
             if (n >= 2) span = (ts.get(n - 1) - ts.get(0)) / 1_000_000L;
             int identicalPairs = 0;
             for (int i = 1; i < n; i++) {
