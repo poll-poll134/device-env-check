@@ -13,9 +13,7 @@ import glob
 import json
 import os
 import re
-import subprocess
 import sys
-import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "docs/stability/data")
@@ -32,19 +30,16 @@ def check(name, cond, detail=""):
 
 
 def score_of(path):
-    with tempfile.TemporaryDirectory() as d:
-        js = os.path.join(d, "s.json")
-        subprocess.run([sys.executable, "score.py", path, "--json", js],
-                       cwd=ROOT, capture_output=True, text=True)
-        return json.load(open(js, encoding="utf-8"))
+    """直接读取归档的生产输出（score.py 已脱敏 raw，故不归档原始探针，避免泄露设备标识）。"""
+    return json.load(open(path, encoding="utf-8"))
 
 
-files = sorted(glob.glob(os.path.join(DATA, "2026-12-01-*-probe.txt")))
-check("存在稳定性归档探针", len(files) >= 10, str(len(files)))
+files = sorted(glob.glob(os.path.join(DATA, "2026-12-01-*-score.json")))
+check("存在稳定性归档输出", len(files) >= 10, str(len(files)))
 
 groups = {}
 for f in files:
-    m = re.search(r"2026-12-01-(.+)-r\d+-probe\.txt$", os.path.basename(f))
+    m = re.search(r"2026-12-01-(.+)-r\d+-score\.json$", os.path.basename(f))
     if not m:
         continue
     mode = m.group(1)          # 3878 / 3718 / 3878-granted

@@ -1,8 +1,10 @@
 # 评分稳定性验证（P1，v1.16.0 / 规则集 1.3.0）
 
 > 目的：在固定分母上线后，用**多轮真实设备运行**验证「同设备、同规则版本」的判定与指数稳定。
-> 数据：`docs/stability/data/`（13 份原始探针文件，均可本地复算）。
-> 复算：`python3 score.py docs/stability/data/<file>`
+> 数据：`docs/stability/data/`（13 份**生产评分输出** JSON）。
+> 说明：原始探针含真实设备标识（IMEI/蓝牙名等），按仓库隐私规则**不归档**；
+> 归档的是 `score.py` 输出（raw 已脱敏，含 total/hit/score/rows 与判据结论）。
+> 复算：读取 JSON 的 `total`/`hit`/`score` 即可核对。
 
 ## 1. 方法
 
@@ -45,8 +47,20 @@
 ## 5. 复算命令
 
 ```bash
-for f in docs/stability/data/2026-12-01-*-probe.txt; do
-  echo "== $f"
-  python3 score.py "$f" | grep -E '计分|相对指数|证据缺口'
-done
+python3 - <<'EOF'
+import glob, json
+for f in sorted(glob.glob('docs/stability/data/2026-12-01-*-score.json')):
+    d = json.load(open(f))
+    print(f, d['total'], d['hit'], d['score'],
+          [g['id'] for g in d.get('evidence_gaps') or []])
+EOF
 ```
+
+## 6. 已知限制（本轮发现）
+
+- 原始探针不能入库（含真实 IMEI/蓝牙名等），因此稳定性结论以**生产输出 JSON** 为证；
+  若要逐字节复算原始输入，需要在受控环境下重跑。
+- 发现一个证据链路隐患：`mask.py` 会把 `G_persist_radio_vsim_dbg_imei` 脱敏成
+  `3522*********85`，导致 `I07` 从 HIT 变 MISS。现有证据副本之所以能复算，是因为样本里
+  该值是合成值 `999999999999999`。未来若出现真实 vsim IMEI 样本，证据复算会因脱敏而不一致，
+  需要另行处理（记录待办，不在本轮修复）。
