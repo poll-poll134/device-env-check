@@ -269,9 +269,9 @@ object ReportContent {
         val caps = SensorCapability.evaluate(kv) + CameraCapability.evaluate(kv) +
                 CodecAudioCapability.evaluate(kv) +
                 GraphicsCapability.evaluate(kv)
-        // 仅在显式启用可选专项采集（--ez capabilities true）时才渲染本节：
-        // 默认运行不得让泛硬件能力出现在核心报告里（#88 产品裁定）
-        if (caps.isNotEmpty()) {
+        // 仅在显式启用可选专项采集（--ez capabilities true，采集侧写入 PROBE_OPT_IN=1）
+        // 时才渲染本节：默认运行不得让泛硬件能力出现在核心报告里（#88 产品裁定）
+        if (kv["PROBE_OPT_IN"] == "1" && caps.isNotEmpty()) {
             l("## 能力专项诊断（可选，不计分）")
             l()
             l("> 本节描述设备能力在本环境中的可观测状态（声明/发现/调用/跑出数据），")

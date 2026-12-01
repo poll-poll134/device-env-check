@@ -650,6 +650,7 @@ public class MainActivity extends Activity {
         // 仅在显式 --ez capabilities true 时执行，避免默认启动泛硬件探测。
         final boolean optIn = getIntent() != null && getIntent().getBooleanExtra("capabilities", false);
         if (optIn) {
+            kv("PROBE_OPT_IN", "1");   // 可选专项诊断标记：报告据此决定是否渲染专项分节
             // 多帧连拍（#88 camera sustained）：独立键，不改变 CAM_FRAMES 语义与 CAM01 判据
             safe("CAM_BURST", MainActivity::cameraBurst);
             // 能力验证采集（#88）：codec / audio 的声明与可调用性（无需运行时权限）

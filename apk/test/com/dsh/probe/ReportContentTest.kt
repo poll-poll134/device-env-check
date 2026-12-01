@@ -119,6 +119,16 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("03-summary 不含能力计数",
           !summary.contains("capability_"), summary.trim())
 
+    // #88 产品裁定：默认运行（无 PROBE_OPT_IN）不得出现能力专项分节
+    val defaultReport = ReportContent.render(kv, result)
+    check("默认报告不含能力专项分节", !defaultReport.contains("能力专项诊断"))
+    val optKv = kv + mapOf("PROBE_OPT_IN" to "1")
+    val optReport = ReportContent.render(optKv, result)
+    check("opt-in 报告含能力专项分节", optReport.contains("能力专项诊断（可选，不计分）"))
+    // 03-summary 两种模式都只含环境结论
+    check("opt-in 摘要仍不含能力计数",
+          !ReportContent.buildFiles(optKv, result).getValue("03-summary.txt").contains("capability_"))
+
     for (verdict in listOf("HIT", "MISS", "INFO")) {
         val items = result.items.filter { it.verdict == verdict }
         check("真实样本包含 $verdict 项", items.isNotEmpty())
