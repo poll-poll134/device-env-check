@@ -7,6 +7,10 @@
     "ATT02"
    ]
   },
+  "AUDIO_PLAY": {
+   "role": "diagnostic",
+   "used_by": []
+  },
   "BT_ADDRESS_API": {
    "role": "diagnostic",
    "used_by": []
