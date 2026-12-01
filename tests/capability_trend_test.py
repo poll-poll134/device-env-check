@@ -78,22 +78,22 @@ try:
             shutil.copytree(src, dst)
         else:
             shutil.copy2(src, dst)
-    # 必须改"当前最新版本"的样本，否则不影响 latest、门禁不会失败
+    # 必须改"当前最新版本"的样本，否则不影响 latest、门禁不会失败。
+    # 两台云机 B_MODEL 相同，需按证据文件名里的设备标签分组（与工具同规则）。
     latest = {}
     for f in glob.glob(os.path.join(tmp, "docs/evidence/data/*-probe.txt")):
-        kv = {}
+        name = os.path.basename(f)
+        m = re.search(r"-(\d{4})(?:-[a-z]+)?-probe\.txt$", name)
+        tag = m.group(1) if m else name
+        ver = "0"
         for line in open(f, encoding="utf-8", errors="replace"):
-            if "=" in line:
-                k, _, v = line.rstrip("\n").partition("=")
-                kv[k.strip()] = v.strip()
-        ver = kv.get("PROBE_VERSION") or "0"
+            if line.startswith("PROBE_VERSION="):
+                ver = line.strip().split("=", 1)[1]
+                break
         key = tuple(int(x) for x in re.findall(r"\d+", ver)[:3]) or (0,)
-        model = kv.get("B_MODEL") or "?"
-        if model not in latest or key > latest[model][0]:
-            latest[model] = (key, f)
-    probes = sorted({f for _k, f in latest.values() if "3718" in os.path.basename(f)})
-    assert probes, "找不到 3718 设备的最新证据"
-    probe = probes[0]
+        if tag not in latest or key > latest[tag][0]:
+            latest[tag] = (key, f)
+    probe = latest["3718"][1]
     text = open(probe, encoding="utf-8").read()
     for k in ("CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC",
               "CODEC_AVC_ENC", "CODEC_HEVC_ENC"):
