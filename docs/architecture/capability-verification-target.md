@@ -112,6 +112,15 @@ declared / discoverable / callable / exercised。
 - 云机合成传感器实测 2.0Hz → `UNKNOWN`（不武断判不可用）
 - 门槛 25Hz 为首版经验值，需真机数据校准（真机当前无速率样本）
 
+## 4.4 camera sustained 实现（v1.8.0 起）
+
+- 采集 `CAM_BURST`（3 秒窗口最多 6 帧，独立键，不改 `CAM_FRAMES`/`CAM01`）
+- 判定：n ≥ 4 且 span ≥ 1000ms → `PASS`；不足 `UNKNOWN(burst_insufficient)`；
+  零帧/打开失败 `FAIL(burst_failed)`；零权限 `NOT_RUN`；无相机 `NOT_APPLICABLE`
+- 云机实测（授权轮）：`n=6 span≈2000ms identical_pairs=3/5` → `sustained=PASS`，
+  同时 `CAM01` 仍判假帧 —— **同一次采集里"能出帧"与"帧可信"分开结论**
+- 关键实现约束（Codex P2）：sustained 必须独立评估，不能被 `CAM_FRAMES` 的早退分支丢弃
+
 ## 5. Phase 1 试点建议（结论）
 
 **推荐先做 Sensor**，理由（与 Camera 对比见下表）：
