@@ -83,9 +83,30 @@ object ReportContent {
         return linkedMapOf(
             "01-report.md" to render(kv, r),
             "02-raw-data.txt" to masked.entries.joinToString("\n") { "${it.key}=${it.value}" },
-            "03-summary.txt" to
-                "model=${kv["B_MODEL"]}\nscore=${r.score}\nhit=${r.hit}\nscored=${r.scored}\n"
+            "03-summary.txt" to summaryText(kv, r)
         )
+    }
+
+    /**
+     * 交付包 `03-summary.txt`：机器可读的极简摘要。
+     *
+     * 前 4 行是历史格式（model/score/hit/scored），**不得变更顺序或键名**；
+     * 其后追加能力分层计数（#88），只新增键，不改变既有语义。
+     */
+    fun summaryText(kv: Map<String, String>, r: Scorer.Result): String {
+        val caps = SensorCapability.evaluate(kv) + CameraCapability.evaluate(kv) +
+                CodecAudioCapability.evaluate(kv) + GraphicsCapability.evaluate(kv)
+        val by = caps.groupingBy { it.status }.eachCount()
+        val sb = StringBuilder()
+        sb.append("model=").append(kv["B_MODEL"] ?: "unknown").append('\n')
+        sb.append("score=").append(r.score).append('\n')
+        sb.append("hit=").append(r.hit).append('\n')
+        sb.append("scored=").append(r.scored).append('\n')
+        for (status in listOf("PASS", "FAIL", "UNKNOWN", "NOT_RUN", "NOT_APPLICABLE")) {
+            sb.append("capability_").append(status.lowercase()).append('=')
+            sb.append(by[status] ?: 0).append('\n')
+        }
+        return sb.toString()
     }
 
     fun render(kv: Map<String, String>, r: Scorer.Result): String {
