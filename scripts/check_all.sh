@@ -70,6 +70,7 @@ step "README 发布一致性" python3 tests/readme_release_test.py
 step "评分分母稳定性（P0）" python3 tests/denominator_stability_test.py
 step "CI/check_all 清单对账" python3 tests/check_parity_test.py
 step "漏报面审计" python3 tests/signal_gap_test.py
+step "评分稳定性证据" python3 tests/stability_evidence_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh
