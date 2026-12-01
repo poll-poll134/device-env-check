@@ -163,7 +163,7 @@ jobs:
       - name: 能力验证分层（纯 JVM，#88）
         run: |
           set -euo pipefail
-          for T in capability-sensor capability-camera capability-codec; do
+          for T in capability-sensor capability-camera capability-codec capability-graphics; do
             echo "== $T"
             mapfile -t SRC < <(python3 scripts/kotlin_sources.py "$T")
             /tmp/kotlinc/bin/kotlinc -include-runtime -d "/tmp/$T.jar" "${SRC[@]}"

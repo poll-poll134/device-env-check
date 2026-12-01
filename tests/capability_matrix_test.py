@@ -33,6 +33,8 @@ IMPL = [
      ["declared", "callable", "exercised"]),
     ("apk/src/com/dsh/probe/CodecAudioCapability.kt", "audio.output",
      ["declared", "callable", "exercised"]),
+    ("apk/src/com/dsh/probe/GraphicsCapability.kt", "graphics.egl",
+     ["declared", "callable", "exercised"]),
 ]
 
 fails = 0

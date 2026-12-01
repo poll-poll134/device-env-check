@@ -654,6 +654,8 @@ public class MainActivity extends Activity {
         safe("AUDIO_OUT_CAPS", MainActivity::audioOutCaps);
         // 音频真实回放（#88）：写入静音样本并检查播放头是否推进 —— 无权限、无声音
         safe("AUDIO_PLAY", MainActivity::audioPlay);
+        // GPU 真实渲染（#88 graphics）：EGL 初始化 → 创建上下文 → pbuffer → glClear → 读像素
+        safe("GPU_EGL", MainActivity::gpuEgl);
 
         // ---------------- 16. 机制自省（本轮新增） ----------------
         safe("M_STATUS_SECCOMP", () -> {
@@ -1417,6 +1419,101 @@ public class MainActivity extends Activity {
             return fmts[0];
         } catch (Throwable t) {
             return 0;
+        }
+    }
+
+    /**
+     * GPU 图形能力实测（#88 graphics）。
+     *
+     * 声明的 GLES 版本是否真的能用：EGL 初始化 → 创建上下文 → 建 pbuffer surface →
+     * glClear 指定颜色 → glReadPixels 校验颜色是否真的写进去了。
+     * 无运行时权限；失败按层返回，便于区分"无 GLES""EGL 失败""上下文失败""渲染失败"。
+     */
+    private static String gpuEgl() {
+        android.opengl.EGLDisplay dpy = android.opengl.EGL14.EGL_NO_DISPLAY;
+        android.opengl.EGLContext ctx = android.opengl.EGL14.EGL_NO_CONTEXT;
+        android.opengl.EGLSurface surf = android.opengl.EGL14.EGL_NO_SURFACE;
+        try {
+            String gl = glVersionString();
+
+            dpy = android.opengl.EGL14.eglGetDisplay(android.opengl.EGL14.EGL_DEFAULT_DISPLAY);
+            if (dpy == android.opengl.EGL14.EGL_NO_DISPLAY) return "gl=" + gl + " egl_init=NO_DISPLAY";
+            int[] ver = new int[2];
+            boolean init = android.opengl.EGL14.eglInitialize(dpy, ver, 0, ver, 1);
+            if (!init) {
+                return "gl=" + gl + " egl_init=FAIL(0x"
+                        + Integer.toHexString(android.opengl.EGL14.eglGetError()) + ")";
+            }
+            int[] cfgAttr = {
+                    android.opengl.EGL14.EGL_RENDERABLE_TYPE, android.opengl.EGL14.EGL_OPENGL_ES2_BIT,
+                    android.opengl.EGL14.EGL_SURFACE_TYPE, android.opengl.EGL14.EGL_PBUFFER_BIT,
+                    android.opengl.EGL14.EGL_RED_SIZE, 8,
+                    android.opengl.EGL14.EGL_GREEN_SIZE, 8,
+                    android.opengl.EGL14.EGL_BLUE_SIZE, 8,
+                    android.opengl.EGL14.EGL_ALPHA_SIZE, 8,
+                    android.opengl.EGL14.EGL_NONE};
+            android.opengl.EGLConfig[] cfgs = new android.opengl.EGLConfig[1];
+            int[] n = new int[1];
+            if (!android.opengl.EGL14.eglChooseConfig(dpy, cfgAttr, 0, cfgs, 0, 1, n, 0) || n[0] < 1) {
+                return "gl=" + gl + " egl_init=OK config=FAIL";
+            }
+            int[] ctxAttr = {android.opengl.EGL14.EGL_CONTEXT_CLIENT_VERSION, 2,
+                    android.opengl.EGL14.EGL_NONE};
+            ctx = android.opengl.EGL14.eglCreateContext(dpy, cfgs[0],
+                    android.opengl.EGL14.EGL_NO_CONTEXT, ctxAttr, 0);
+            if (ctx == null || ctx == android.opengl.EGL14.EGL_NO_CONTEXT) {
+                return "gl=" + gl + " egl_init=OK config=OK ctx=FAIL";
+            }
+            int[] surfAttr = {android.opengl.EGL14.EGL_WIDTH, 16, android.opengl.EGL14.EGL_HEIGHT, 16,
+                    android.opengl.EGL14.EGL_NONE};
+            surf = android.opengl.EGL14.eglCreatePbufferSurface(dpy, cfgs[0], surfAttr, 0);
+            if (surf == null || surf == android.opengl.EGL14.EGL_NO_SURFACE) {
+                return "gl=" + gl + " egl_init=OK ctx=OK surface=FAIL";
+            }
+            if (!android.opengl.EGL14.eglMakeCurrent(dpy, surf, surf, ctx)) {
+                return "gl=" + gl + " egl_init=OK ctx=OK surface=OK makecurrent=FAIL";
+            }
+            android.opengl.GLES20.glViewport(0, 0, 16, 16);
+            android.opengl.GLES20.glClearColor(0f, 1f, 0f, 1f);
+            android.opengl.GLES20.glClear(android.opengl.GLES20.GL_COLOR_BUFFER_BIT);
+            java.nio.ByteBuffer px = java.nio.ByteBuffer.allocateDirect(4);
+            android.opengl.GLES20.glReadPixels(0, 0, 1, 1, android.opengl.GLES20.GL_RGBA,
+                    android.opengl.GLES20.GL_UNSIGNED_BYTE, px);
+            byte[] p = new byte[4];
+            px.get(p);
+            int err = android.opengl.GLES20.glGetError();
+            String hex = String.format(java.util.Locale.US, "%02x%02x%02x%02x",
+                    p[0] & 0xff, p[1] & 0xff, p[2] & 0xff, p[3] & 0xff);
+            boolean green = (p[1] & 0xff) > 200 && (p[0] & 0xff) < 60 && (p[2] & 0xff) < 60;
+            return "gl=" + gl + " egl_init=OK config=OK ctx=OK surface=OK clear="
+                    + (green ? "OK" : "MISMATCH") + " px=" + hex
+                    + (err != 0 ? " glerr=" + err : "");
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName() + ":" + t.getMessage();
+        } finally {
+            try {
+                if (dpy != android.opengl.EGL14.EGL_NO_DISPLAY) {
+                    android.opengl.EGL14.eglMakeCurrent(dpy, android.opengl.EGL14.EGL_NO_SURFACE,
+                            android.opengl.EGL14.EGL_NO_SURFACE, android.opengl.EGL14.EGL_NO_CONTEXT);
+                    if (surf != android.opengl.EGL14.EGL_NO_SURFACE) android.opengl.EGL14.eglDestroySurface(dpy, surf);
+                    if (ctx != android.opengl.EGL14.EGL_NO_CONTEXT) android.opengl.EGL14.eglDestroyContext(dpy, ctx);
+                    android.opengl.EGL14.eglTerminate(dpy);
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 通过 ActivityManager 读取设备声明的 GLES 版本（无权限）。 */
+    private static String glVersionString() {
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager)
+                    current().getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return "?";
+            android.content.pm.ConfigurationInfo ci = am.getDeviceConfigurationInfo();
+            if (ci == null) return "?";
+            return ci.getGlEsVersion();
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName();
         }
     }
 
