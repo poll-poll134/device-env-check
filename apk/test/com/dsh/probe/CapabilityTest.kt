@@ -3,9 +3,12 @@ import com.dsh.probe.SensorCapability
 
 /** 能力验证（#88 Phase 1）回归：传感器三层状态语义 */
 private var fails = 0
+private var checksRun = 0
 
 private fun check(name: String, cond: Boolean, detail: String = "") {
-    if (cond) println("  PASS  $name") else { println("  FAIL  $name  $detail"); fails++ }
+    
+    checksRun++
+if (cond) println("  PASS  $name") else { println("  FAIL  $name  $detail"); fails++ }
 }
 
 private fun byKey(rs: List<CapabilityResult>, cap: String, layer: String) =
@@ -106,5 +109,5 @@ fun main() {
 
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
-    println("[PASS] 传感器能力分层测试通过")
+    println("[PASS] 传感器能力分层测试通过（$checksRun 项断言）")
 }

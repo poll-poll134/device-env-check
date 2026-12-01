@@ -3,9 +3,12 @@ import com.dsh.probe.CodecAudioCapability
 
 /** codec/audio 能力分层回归（#88 Phase 3） */
 private var fails = 0
+private var checksRun = 0
 
 private fun check(name: String, cond: Boolean, detail: String = "") {
-    if (cond) println("  PASS  $name") else { println("  FAIL  $name  $detail"); fails++ }
+    
+    checksRun++
+if (cond) println("  PASS  $name") else { println("  FAIL  $name  $detail"); fails++ }
 }
 
 private fun by(rs: List<CapabilityResult>, cap: String, layer: String) =
@@ -127,5 +130,5 @@ fun main() {
 
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
-    println("[PASS] codec / audio 能力分层测试通过")
+    println("[PASS] codec / audio 能力分层测试通过（$checksRun 项断言）")
 }
