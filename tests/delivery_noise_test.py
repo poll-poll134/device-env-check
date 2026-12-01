@@ -87,7 +87,7 @@ def main():
            "apk/src/com/dsh/probe/Suggestions.kt", "apk/src/com/dsh/probe/UiSummary.kt",
            "apk/src/com/dsh/probe/CapabilityResult.kt",
            "apk/src/com/dsh/probe/SensorCapability.kt",
-           "apk/src/com/dsh/probe/CameraCapability.kt",
+           "apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt",
            "apk/src/com/dsh/probe/ReportContent.kt", "tests/delivery/NoiseMain.kt"]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:

@@ -265,7 +265,8 @@ object ReportContent {
             }
 
         // 能力验证（#88 Phase 1）：与环境判据分离，不计分
-        val caps = SensorCapability.evaluate(kv) + CameraCapability.evaluate(kv)
+        val caps = SensorCapability.evaluate(kv) + CameraCapability.evaluate(kv) +
+                CodecAudioCapability.evaluate(kv)
         if (caps.isNotEmpty()) {
             l("## 能力验证（不计分）")
             l()

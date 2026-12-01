@@ -645,6 +645,9 @@ public class MainActivity extends Activity {
         safe("CAM_FRAMES", MainActivity::cameraFrames);
         // 多帧连拍（#88 camera sustained）：独立键，不改变 CAM_FRAMES 语义与 CAM01 判据
         safe("CAM_BURST", MainActivity::cameraBurst);
+        // 能力验证采集（#88）：codec / audio 的声明与可调用性（无需运行时权限）
+        safe("CODEC_AVC_DEC", MainActivity::codecAvcDec);
+        safe("AUDIO_OUT_CAPS", MainActivity::audioOutCaps);
 
         // ---------------- 16. 机制自省（本轮新增） ----------------
         safe("M_STATUS_SECCOMP", () -> {
@@ -1320,6 +1323,102 @@ public class MainActivity extends Activity {
             return var <= 0 ? 0 : Math.sqrt(var);
         } catch (Throwable t) {
             return -1;
+        }
+    }
+
+    /**
+     * AVC 解码器能力（#88 codec）：枚举 → 创建 → 配置 三步分离。
+     *
+     * 无运行时权限；云机常见"能枚举但创建/配置失败"，允许分层暴露真实能力。
+     */
+    private static String codecAvcDec() {
+        try {
+            final String mime = "video/avc";
+            int count = 0, hw = 0, sw = 0;
+            android.media.MediaCodecList list =
+                    new android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS);
+            for (android.media.MediaCodecInfo ci : list.getCodecInfos()) {
+                if (ci.isEncoder()) continue;
+                boolean supports = false;
+                for (String t : ci.getSupportedTypes()) {
+                    if (t.equalsIgnoreCase(mime)) { supports = true; break; }
+                }
+                if (!supports) continue;
+                count++;
+                if (ci.isHardwareAccelerated()) hw++; else sw++;
+            }
+            android.media.MediaCodec c = null;
+            String create = "NO";
+            try {
+                c = android.media.MediaCodec.createDecoderByType(mime);
+                create = (c == null) ? "NO" : "OK";
+            } catch (Throwable t) {
+                create = "ERR:" + t.getClass().getSimpleName();
+            }
+            String configure = "NO";
+            if (c != null) {
+                try {
+                    android.media.MediaFormat f = android.media.MediaFormat.createVideoFormat(mime, 640, 480);
+                    c.configure(f, null, null, 0);
+                    configure = "OK";
+                } catch (Throwable t) {
+                    configure = "ERR:" + t.getClass().getSimpleName();
+                } finally {
+                    try { c.release(); } catch (Throwable ignored) {}
+                }
+            }
+            return "count=" + count + " hw=" + hw + " sw=" + sw
+                    + " create=" + create + " configure=" + configure;
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName();
+        }
+    }
+
+    /**
+     * 音频输出能力（#88 audio）：枚举输出设备 → 创建 AudioTrack。
+     *
+     * 播放不需要运行时权限；录音才需要 RECORD_AUDIO，本项刻意只用输出侧。
+     */
+    private static String audioOutCaps() {
+        try {
+            android.media.AudioManager am =
+                    (android.media.AudioManager) current().getSystemService(Context.AUDIO_SERVICE);
+            int outs = 0, speaker = 0;
+            if (am != null) {
+                for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                    outs++;
+                    if (d.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) speaker++;
+                }
+            }
+            String create = "NO";
+            android.media.AudioTrack track = null;
+            try {
+                int minBuf = android.media.AudioTrack.getMinBufferSize(
+                        44100, android.media.AudioFormat.CHANNEL_OUT_MONO,
+                        android.media.AudioFormat.ENCODING_PCM_16BIT);
+                int buf = Math.max(minBuf, 2048);
+                track = new android.media.AudioTrack.Builder()
+                        .setAudioAttributes(new android.media.AudioAttributes.Builder()
+                                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .build())
+                        .setAudioFormat(new android.media.AudioFormat.Builder()
+                                .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                                .setSampleRate(44100)
+                                .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO)
+                                .build())
+                        .setBufferSizeInBytes(buf)
+                        .setTransferMode(android.media.AudioTrack.MODE_STREAM)
+                        .build();
+                create = (track.getState() == android.media.AudioTrack.STATE_INITIALIZED) ? "OK" : "NO";
+            } catch (Throwable t) {
+                create = "ERR:" + t.getClass().getSimpleName();
+            } finally {
+                try { if (track != null) track.release(); } catch (Throwable ignored) {}
+            }
+            return "outs=" + outs + " speaker=" + speaker + " create=" + create;
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName();
         }
     }
 
