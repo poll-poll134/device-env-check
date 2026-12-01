@@ -65,6 +65,48 @@ fun main() {
     check("未采集 exercised=UNKNOWN", by(r6, "exercised")?.status == "UNKNOWN")
     check("未采集 reason=not_collected", by(r6, "exercised")?.reason == "not_collected")
 
+    // 7) sustained（多帧连拍，#88）
+    val burstOk = mapOf("CAM_COUNT" to "2", "CAM_IDS" to "0:face=1",
+        "CAM_FRAMES" to "frames=2 bytes=100/120 identical=false lum_std=1.0",
+        "CAM_BURST" to "n=5 span_ms=2000 avg_gap_ms=500 identical_pairs=4/4 bytes=100-120 lum_std=0.5-1.2")
+    val r7 = CameraCapability.evaluate(burstOk)
+    check("持续出帧 → sustained=PASS", by(r7, "sustained")?.status == "PASS")
+    val burstShort = mapOf("CAM_COUNT" to "1", "CAM_IDS" to "0", "CAM_FRAMES" to "frames=2 bytes=1/2",
+        "CAM_BURST" to "n=2 span_ms=400 avg_gap_ms=400 identical_pairs=0/1 bytes=1-2 lum_std=1.0-1.0")
+    val r8 = CameraCapability.evaluate(burstShort)
+    check("帧数不足 → sustained=UNKNOWN", by(r8, "sustained")?.status == "UNKNOWN")
+    check("帧数不足 reason=burst_insufficient", by(r8, "sustained")?.reason == "burst_insufficient")
+    val burstDenied = mapOf("CAM_COUNT" to "1", "CAM_IDS" to "0",
+        "CAM_FRAMES" to "ERR:SecurityException:x", "CAM_BURST" to "ERR:SecurityException:y")
+    val r9 = CameraCapability.evaluate(burstDenied)
+    check("无权限 → sustained=NOT_RUN", by(r9, "sustained")?.status == "NOT_RUN")
+    check("无权限 sustained reason=permission_denied", by(r9, "sustained")?.reason == "permission_denied")
+    val burstMissing = mapOf("CAM_COUNT" to "1", "CAM_IDS" to "0", "CAM_FRAMES" to "frames=2 bytes=1/2")
+    val r10 = CameraCapability.evaluate(burstMissing)
+    check("没有连拍数据 → sustained=UNKNOWN(not_collected)",
+        by(r10, "sustained")?.status == "UNKNOWN" && by(r10, "sustained")?.reason == "not_collected")
+    val burstFail = mapOf("CAM_COUNT" to "1", "CAM_IDS" to "0", "CAM_FRAMES" to "frames=2 bytes=1/2",
+        "CAM_BURST" to "open-timeout")
+    val r11 = CameraCapability.evaluate(burstFail)
+    check("连拍打开失败 → sustained=FAIL", by(r11, "sustained")?.status == "FAIL")
+
+    // 8) sustained 独立于 CAM_FRAMES（Codex P2）
+    val framesEmpty = mapOf("CAM_COUNT" to "1", "CAM_IDS" to "0",
+        "CAM_BURST" to "n=5 span_ms=2000 avg_gap_ms=500 identical_pairs=4/4 bytes=1-2 lum_std=1.0-1.0")
+    val r12 = CameraCapability.evaluate(framesEmpty)
+    check("CAM_FRAMES 缺失时仍输出 sustained",
+        by(r12, "sustained")?.status == "PASS", r12.map { "${it.layer}=${it.status}" }.toString())
+    val noCam = mapOf("CAM_COUNT" to "0", "CAM_IDS" to "no-camera",
+        "CAM_FRAMES" to "no-camera", "CAM_BURST" to "no-camera")
+    val r13 = CameraCapability.evaluate(noCam)
+    check("无相机时 sustained=NOT_APPLICABLE",
+        by(r13, "sustained")?.status == "NOT_APPLICABLE", by(r13, "sustained").toString())
+    val zeroFrames = mapOf("CAM_COUNT" to "1", "CAM_IDS" to "0", "CAM_FRAMES" to "frames=2 bytes=1/2",
+        "CAM_BURST" to "n=0 span_ms=0 avg_gap_ms=0 identical_pairs=0/0 bytes=- lum_std=n/a-n/a")
+    val r14 = CameraCapability.evaluate(zeroFrames)
+    check("连拍 0 帧 → sustained=FAIL", by(r14, "sustained")?.status == "FAIL")
+    check("连拍 0 帧 reason=burst_failed", by(r14, "sustained")?.reason == "burst_failed")
+
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
     println("[PASS] 相机能力分层测试通过")

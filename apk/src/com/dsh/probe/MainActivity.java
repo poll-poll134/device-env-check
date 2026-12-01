@@ -643,6 +643,8 @@ public class MainActivity extends Activity {
 
         // ---------------- 15z. 相机连拍取帧 ----------------
         safe("CAM_FRAMES", MainActivity::cameraFrames);
+        // 多帧连拍（#88 camera sustained）：独立键，不改变 CAM_FRAMES 语义与 CAM01 判据
+        safe("CAM_BURST", MainActivity::cameraBurst);
 
         // ---------------- 16. 机制自省（本轮新增） ----------------
         safe("M_STATUS_SECCOMP", () -> {
@@ -1173,6 +1175,151 @@ public class MainActivity extends Activity {
             try { if (reader != null) reader.close(); } catch (Throwable ignored) {}
             try { if (dev != null) dev.close(); } catch (Throwable ignored) {}
             try { if (ht != null) ht.quitSafely(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /**
+     * 多帧连拍统计（#88 camera sustained）。
+     *
+     * 与 CAM_FRAMES（两帧判真伪，供 CAM01）分离：这里只测"能否在时间窗内持续出帧"，
+     * 输出 n / span_ms / avg_gap_ms / identical_pairs / bytes / lum_std 范围。
+     * 需要 CAMERA 权限；无权限时返回 ERR:SecurityException（能力层记 NOT_RUN）。
+     */
+    private static String cameraBurst() {
+        android.os.HandlerThread ht = null;
+        CameraDevice dev = null;
+        ImageReader reader = null;
+        try {
+            CameraManager cm = (CameraManager) current().getSystemService(Context.CAMERA_SERVICE);
+            String[] ids = cm.getCameraIdList();
+            if (ids == null || ids.length == 0) return "no-camera";
+            String id = ids[0];
+            CameraCharacteristics ch = cm.getCameraCharacteristics(id);
+            android.hardware.camera2.params.StreamConfigurationMap map =
+                    ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            android.util.Size[] sizes = map == null ? null : map.getOutputSizes(android.graphics.ImageFormat.JPEG);
+            android.util.Size sz = new android.util.Size(640, 480);
+            if (sizes != null) {
+                for (android.util.Size c : sizes) {
+                    if (c.getWidth() >= 640 && c.getWidth() * c.getHeight() < sz.getWidth() * sz.getHeight()) sz = c;
+                }
+            }
+            ht = new android.os.HandlerThread("probe-cam-burst");
+            ht.start();
+            android.os.Handler h = new android.os.Handler(ht.getLooper());
+            final java.util.List<byte[]> frames =
+                    java.util.Collections.synchronizedList(new java.util.ArrayList<byte[]>());
+            final java.util.List<Long> stamps =
+                    java.util.Collections.synchronizedList(new java.util.ArrayList<Long>());
+            reader = ImageReader.newInstance(sz.getWidth(), sz.getHeight(), android.graphics.ImageFormat.JPEG, 4);
+            reader.setOnImageAvailableListener(r -> {
+                try (android.media.Image img = r.acquireLatestImage()) {
+                    if (img == null) return;
+                    java.nio.ByteBuffer buf = img.getPlanes()[0].getBuffer();
+                    byte[] b = new byte[buf.remaining()];
+                    buf.get(b);
+                    synchronized (frames) {
+                        if (frames.size() < 6) { frames.add(b); stamps.add(System.nanoTime()); }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }, h);
+
+            final CameraDevice[] holder = new CameraDevice[1];
+            cm.openCamera(id, new CameraDevice.StateCallback() {
+                public void onOpened(CameraDevice d) { holder[0] = d; }
+                public void onDisconnected(CameraDevice d) {}
+                public void onError(CameraDevice d, int e) {}
+            }, h);
+            for (int i = 0; i < 60 && holder[0] == null; i++) Thread.sleep(100);
+            dev = holder[0];
+            if (dev == null) return "open-timeout";
+
+            final CameraCaptureSession[] sess = new CameraCaptureSession[1];
+            final java.util.concurrent.CountDownLatch cfg = new java.util.concurrent.CountDownLatch(1);
+            dev.createCaptureSession(java.util.Collections.singletonList(reader.getSurface()),
+                    new CameraCaptureSession.StateCallback() {
+                        public void onConfigured(CameraCaptureSession s2) { sess[0] = s2; cfg.countDown(); }
+                        public void onConfigureFailed(CameraCaptureSession s2) { cfg.countDown(); }
+                    }, h);
+            cfg.await(3, java.util.concurrent.TimeUnit.SECONDS);
+            if (sess[0] == null) return "session-failed";
+
+            // 3 秒窗口内最多 6 帧
+            long deadline = System.nanoTime() + 3_000_000_000L;
+            int sent = 0;
+            while (sent < 6 && System.nanoTime() < deadline) {
+                CaptureRequest.Builder b = dev.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
+                b.addTarget(reader.getSurface());
+                sess[0].capture(b.build(), null, h);
+                sent++;
+                Thread.sleep(400);
+            }
+            for (int i = 0; i < 20 && frames.size() < 2; i++) Thread.sleep(100);
+
+            int n;
+            long span = 0;
+            java.util.List<byte[]> got;
+            java.util.List<Long> ts;
+            synchronized (frames) {
+                n = frames.size();
+                got = new java.util.ArrayList<>(frames);
+                ts = new java.util.ArrayList<>(stamps);
+            }
+            // 返回可解析的 n=0，能力层据此判 FAIL(burst_failed)（Codex P2）
+            if (n == 0) return "n=0 span_ms=0 avg_gap_ms=0 identical_pairs=0/0 bytes=- lum_std=n/a-n/a";
+            if (n >= 2) span = (ts.get(n - 1) - ts.get(0)) / 1_000_000L;
+            int identicalPairs = 0;
+            for (int i = 1; i < n; i++) {
+                if (java.util.Arrays.equals(got.get(i - 1), got.get(i))) identicalPairs++;
+            }
+            int bmin = Integer.MAX_VALUE, bmax = 0;
+            double lmin = 999.0, lmax = -1.0;
+            for (byte[] f : got) {
+                bmin = Math.min(bmin, f.length);
+                bmax = Math.max(bmax, f.length);
+                double std = frameLumStd(f);
+                if (std >= 0) { lmin = Math.min(lmin, std); lmax = Math.max(lmax, std); }
+            }
+            long avgGap = (n >= 2) ? span / (n - 1) : 0;
+            String lminStr = (lmax < 0) ? "n/a" : String.format(java.util.Locale.US, "%.2f", lmin);
+            String lmaxStr = (lmax < 0) ? "n/a" : String.format(java.util.Locale.US, "%.2f", lmax);
+            return "n=" + n + " span_ms=" + span + " avg_gap_ms=" + avgGap
+                    + " identical_pairs=" + identicalPairs + "/" + Math.max(0, n - 1)
+                    + " bytes=" + bmin + "-" + bmax
+                    + " lum_std=" + lminStr + "-" + lmaxStr;
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName() + ":" + t.getMessage();
+        } finally {
+            try { if (reader != null) reader.close(); } catch (Throwable ignored) {}
+            try { if (dev != null) dev.close(); } catch (Throwable ignored) {}
+            try { if (ht != null) ht.quitSafely(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 单帧亮度标准差（0~255 尺度）；解码失败返回 -1。 */
+    private static double frameLumStd(byte[] jpeg) {
+        try {
+            android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
+            if (bmp == null) return -1;
+            int w = bmp.getWidth(), hh = bmp.getHeight();
+            long sum = 0, sum2 = 0;
+            int stepX = Math.max(1, w / 64), stepY = Math.max(1, hh / 64);
+            int cnt = 0;
+            for (int y = 0; y < hh; y += stepY) {
+                for (int x = 0; x < w; x += stepX) {
+                    int p = bmp.getPixel(x, y);
+                    int lum = (int) (0.299 * ((p >> 16) & 0xff) + 0.587 * ((p >> 8) & 0xff) + 0.114 * (p & 0xff));
+                    sum += lum; sum2 += (long) lum * lum; cnt++;
+                }
+            }
+            bmp.recycle();
+            if (cnt == 0) return -1;
+            double mean = sum / (double) cnt;
+            double var = sum2 / (double) cnt - mean * mean;
+            return var <= 0 ? 0 : Math.sqrt(var);
+        } catch (Throwable t) {
+            return -1;
         }
     }
 
