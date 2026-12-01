@@ -109,6 +109,8 @@ jobs:
         run: python3 tests/coverage_gate_test.py
       - name: 能力矩阵与代码同步（#88）
         run: python3 tests/capability_matrix_test.py
+      - name: 能力清单总览对账（#88）
+        run: python3 tests/capability_inventory_test.py
       - name: 多轮稳定性脚本契约（#45）
         run: python3 tests/multiround_test.py
       - name: 能力分层双实现一致性（#88）

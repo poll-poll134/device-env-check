@@ -121,6 +121,40 @@ declared / discoverable / callable / exercised。
   同时 `CAM01` 仍判假帧 —— **同一次采集里"能出帧"与"帧可信"分开结论**
 - 关键实现约束（Codex P2）：sustained 必须独立评估，不能被 `CAM_FRAMES` 的早退分支丢弃
 
+## 4.5 能力清单总览（当前实现，按能力×层）
+
+下表是**代码事实**（`SensorCapability.kt` / `CameraCapability.kt` / `CodecAudioCapability.kt` /
+`GraphicsCapability.kt`），与 `docs/architecture/capability-test-matrix.csv` 由 CI 门禁交叉校验。
+
+| 能力 | declared | discoverable | callable | exercised | sustained |
+|---|---|---|---|---|---|
+| `sensor.accel` / `sensor.gyro` | ✅ | — | ✅ | ✅ | ✅ |
+| `camera` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `codec.avc.decode` / `codec.hevc.decode` / `codec.av1.decode` | ✅ | — | ✅ | ✅ | — |
+| `codec.avc.encode` / `codec.hevc.encode` | ✅ | — | ✅ | ✅ | — |
+| `audio.output` | ✅ | — | ✅ | ✅ | — |
+| `graphics.egl` | ✅ | — | ✅ | ✅ | — |
+
+共 **10 个能力实体、34 个能力层结论**。每一层的判定语义：
+
+- `declared`：系统声明存在（枚举/属性/版本可读）
+- `discoverable`：可枚举出具体条目（仅相机使用）
+- `callable`：能实例化/建立（创建解码器、建 EGL 上下文、创建 AudioTrack）
+- `exercised`：完成一次真实动作（连拍出帧 / configure / 离屏渲染读回 / 播放头推进）
+- `sustained`：时间窗内持续满足（采样率 / 3 秒多帧）
+
+失败语义统一为：`FAIL`（观测到不可用）≠ `UNKNOWN`（未观测）≠ `NOT_RUN`（无权限未执行）
+≠ `NOT_APPLICABLE`（无此能力）。
+
+**已明确不做**（避免把未验证包装成已验证）：
+
+| 能力 | 原因 |
+|---|---|
+| `camera` 以外的媒体输入（录音） | 需 `RECORD_AUDIO`，违反零权限基线原则 |
+| Vulkan / shader 编译 | 采集窗口与失败面过大，收益/成本不划算 |
+| Play Integrity / Key Attestation / DRM | 无法在普通 App 进程内验证，不做 |
+| 振动 | 需 `VIBRATE` 权限，为单项能力扩大权限面不值得 |
+
 ## 5. Phase 1 试点建议（结论）
 
 **推荐先做 Sensor**，理由（与 Camera 对比见下表）：
