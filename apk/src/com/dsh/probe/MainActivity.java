@@ -652,6 +652,8 @@ public class MainActivity extends Activity {
         safe("CODEC_AVC_ENC", () -> codecCapability("video/avc", true));
         safe("CODEC_HEVC_ENC", () -> codecCapability("video/hevc", true));
         safe("AUDIO_OUT_CAPS", MainActivity::audioOutCaps);
+        // 音频真实回放（#88）：写入静音样本并检查播放头是否推进 —— 无权限、无声音
+        safe("AUDIO_PLAY", MainActivity::audioPlay);
 
         // ---------------- 16. 机制自省（本轮新增） ----------------
         safe("M_STATUS_SECCOMP", () -> {
@@ -1415,6 +1417,52 @@ public class MainActivity extends Activity {
             return fmts[0];
         } catch (Throwable t) {
             return 0;
+        }
+    }
+
+    /**
+     * 音频回放实测（#88 audio exercised）。
+     *
+     * 用 MODE_STREAM 写入约 200ms 的**静音** PCM（无声音输出），然后看 playbackHeadPosition
+     * 是否推进：推进说明音频通路真的在消费数据；不推进说明"能创建但不出声"。
+     */
+    private static String audioPlay() {
+        android.media.AudioTrack track = null;
+        try {
+            final int rate = 44100;
+            int minBuf = android.media.AudioTrack.getMinBufferSize(
+                    rate, android.media.AudioFormat.CHANNEL_OUT_MONO,
+                    android.media.AudioFormat.ENCODING_PCM_16BIT);
+            int bufBytes = Math.max(minBuf, rate / 5 * 2);   // ≈200ms 的 16bit mono
+            track = new android.media.AudioTrack.Builder()
+                    .setAudioAttributes(new android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build())
+                    .setAudioFormat(new android.media.AudioFormat.Builder()
+                            .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(rate)
+                            .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO)
+                            .build())
+                    .setBufferSizeInBytes(bufBytes)
+                    .setTransferMode(android.media.AudioTrack.MODE_STREAM)
+                    .build();
+            if (track.getState() != android.media.AudioTrack.STATE_INITIALIZED) return "state=UNINITIALIZED";
+            track.play();
+            byte[] silence = new byte[bufBytes];
+            int wrote = track.write(silence, 0, silence.length);
+            Thread.sleep(250);
+            int head = track.getPlaybackHeadPosition();
+            Thread.sleep(250);
+            int head2 = track.getPlaybackHeadPosition();
+            String playState = track.getPlayState() == android.media.AudioTrack.PLAYSTATE_PLAYING
+                    ? "PLAYING" : String.valueOf(track.getPlayState());
+            return "wrote=" + wrote + " head=" + head + " head2=" + head2
+                    + " state=" + playState;
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName() + ":" + t.getMessage();
+        } finally {
+            try { if (track != null) { track.stop(); track.release(); } } catch (Throwable ignored) {}
         }
     }
 

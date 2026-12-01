@@ -104,6 +104,27 @@ fun main() {
             by(r10, "codec.avc.encode", "callable")?.evidence?.contains("create=OK") == true,
         by(r10, "codec.avc.encode", "declared")?.evidence ?: "null")
 
+    // 10) audio exercised：播放头推进才算真实回放（#88）
+    val playOk = mapOf("AUDIO_OUT_CAPS" to "outs=3 speaker=1 create=OK",
+        "AUDIO_PLAY" to "wrote=18000 head=120 head2=240 state=PLAYING")
+    val r11 = CodecAudioCapability.evaluate(playOk)
+    check("播放头推进 → audio exercised=PASS",
+        by(r11, "audio.output", "exercised")?.status == "PASS")
+    val playStuck = mapOf("AUDIO_OUT_CAPS" to "outs=3 speaker=1 create=OK",
+        "AUDIO_PLAY" to "wrote=18000 head=0 head2=0 state=PLAYING")
+    val r12 = CodecAudioCapability.evaluate(playStuck)
+    check("创建成功但播放头不动 → exercised=FAIL(no_playback_progress)",
+        by(r12, "audio.output", "exercised")?.status == "FAIL" &&
+            by(r12, "audio.output", "exercised")?.reason == "no_playback_progress")
+    check("能创建 ≠ 能出声（两层结论分离）",
+        by(r12, "audio.output", "callable")?.status == "PASS" &&
+            by(r12, "audio.output", "exercised")?.status == "FAIL")
+    val playMissing = mapOf("AUDIO_OUT_CAPS" to "outs=3 speaker=1 create=OK")
+    val r13 = CodecAudioCapability.evaluate(playMissing)
+    check("未采集回放数据 → exercised=UNKNOWN(not_collected)",
+        by(r13, "audio.output", "exercised")?.status == "UNKNOWN" &&
+            by(r13, "audio.output", "exercised")?.reason == "not_collected")
+
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
     println("[PASS] codec / audio 能力分层测试通过")

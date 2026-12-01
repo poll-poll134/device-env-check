@@ -85,12 +85,15 @@ object CodecAudioCapability {
     }
 
     private fun audio(kv: Map<String, String>, elapsedMs: Long): List<CapabilityResult> {
+        val out = ArrayList<CapabilityResult>()
         val raw = (kv["AUDIO_OUT_CAPS"] ?: "").trim()
         if (raw.isEmpty()) {
             return listOf(
                 CapabilityResult("audio.output", CapabilityResult.DECLARED, CapabilityResult.UNKNOWN,
                     reason = "not_collected"),
                 CapabilityResult("audio.output", CapabilityResult.CALLABLE, CapabilityResult.UNKNOWN,
+                    reason = "not_collected"),
+                CapabilityResult("audio.output", CapabilityResult.EXERCISED, CapabilityResult.UNKNOWN,
                     reason = "not_collected")
             )
         }
@@ -99,7 +102,9 @@ object CodecAudioCapability {
                 CapabilityResult("audio.output", CapabilityResult.DECLARED, CapabilityResult.UNKNOWN,
                     evidence = raw.take(80), reason = "enumeration_error"),
                 CapabilityResult("audio.output", CapabilityResult.CALLABLE, CapabilityResult.UNKNOWN,
-                    evidence = raw.take(80), reason = "enumeration_error")
+                    evidence = raw.take(80), reason = "enumeration_error"),
+                CapabilityResult("audio.output", CapabilityResult.EXERCISED, CapabilityResult.UNKNOWN,
+                    reason = "enumeration_error")
             )
         }
         val outs = field(raw, "outs")?.toIntOrNull()
@@ -116,14 +121,36 @@ object CodecAudioCapability {
             outs != null && outs > 0 -> CapabilityResult.FAIL
             else -> CapabilityResult.UNKNOWN
         }
-        return listOf(
-            CapabilityResult("audio.output", CapabilityResult.DECLARED, declared,
-                evidence = "outs=$outs speaker=$speaker",
-                reason = if (declared == CapabilityResult.FAIL) "no_output_device" else ""),
-            CapabilityResult("audio.output", CapabilityResult.CALLABLE, callable,
-                evidence = "create=$create",
-                reason = if (callable == CapabilityResult.FAIL) "track_init_failed" else "",
-                elapsedMs = elapsedMs)
-        )
+        out += CapabilityResult("audio.output", CapabilityResult.DECLARED, declared,
+            evidence = "outs=$outs speaker=$speaker",
+            reason = if (declared == CapabilityResult.FAIL) "no_output_device" else "")
+        out += CapabilityResult("audio.output", CapabilityResult.CALLABLE, callable,
+            evidence = "create=$create",
+            reason = if (callable == CapabilityResult.FAIL) "track_init_failed" else "",
+            elapsedMs = elapsedMs)
+
+        // exercised：写入静音样本后播放头是否推进（真实回放，非仅创建成功）
+        val play = (kv["AUDIO_PLAY"] ?: "").trim()
+        val head2 = field(play, "head2")?.toIntOrNull()
+        val wrote = field(play, "wrote")?.toIntOrNull()
+        val exercised = when {
+            play.isEmpty() -> CapabilityResult.UNKNOWN
+            play.startsWith("ERR:") -> CapabilityResult.FAIL
+            play == "state=UNINITIALIZED" -> CapabilityResult.FAIL
+            head2 == null -> CapabilityResult.UNKNOWN
+            head2 > 0 -> CapabilityResult.PASS
+            wrote != null && wrote <= 0 -> CapabilityResult.FAIL
+            else -> CapabilityResult.FAIL
+        }
+        out += CapabilityResult("audio.output", CapabilityResult.EXERCISED, exercised,
+            evidence = "AUDIO_PLAY=" + play.take(80),
+            reason = when {
+                play.isEmpty() -> "not_collected"
+                exercised == CapabilityResult.FAIL -> "no_playback_progress"
+                exercised == CapabilityResult.UNKNOWN -> "playback_unknown"
+                else -> ""
+            },
+            elapsedMs = elapsedMs)
+        return out
     }
 }

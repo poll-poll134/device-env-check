@@ -975,10 +975,10 @@ def _cap_codec_audio(kv):
 
     raw = (kv.get("AUDIO_OUT_CAPS") or "").strip()
     if not raw:
-        for layer in ("declared", "callable"):
+        for layer in ("declared", "callable", "exercised"):
             out.append(_cap("audio.output", layer, CAP_UNKNOWN, reason="not_collected"))
     elif raw.startswith("ERR:"):
-        for layer in ("declared", "callable"):
+        for layer in ("declared", "callable", "exercised"):
             out.append(_cap("audio.output", layer, CAP_UNKNOWN, raw[:80], "enumeration_error"))
     else:
         outs = _cap_int(raw, "outs", default=0)
@@ -991,6 +991,25 @@ def _cap_codec_audio(kv):
             CAP_FAIL if (create.startswith("ERR:") or outs > 0) else CAP_UNKNOWN)
         out.append(_cap("audio.output", "callable", callable_status, "create=%s" % create,
                         "track_init_failed" if callable_status == CAP_FAIL else ""))
+
+        # exercised：静音写入后播放头是否推进（真实回放）
+        play = (kv.get("AUDIO_PLAY") or "").strip()
+        head2 = _kv_field(play, "head2")
+        if not play:
+            out.append(_cap("audio.output", "exercised", CAP_UNKNOWN, reason="not_collected"))
+        elif play.startswith("ERR:") or play == "state=UNINITIALIZED":
+            out.append(_cap("audio.output", "exercised", CAP_FAIL, play[:80], "no_playback_progress"))
+        elif head2 is None:
+            out.append(_cap("audio.output", "exercised", CAP_UNKNOWN, "AUDIO_PLAY=%s" % play[:80],
+                            "playback_unknown"))
+        else:
+            try:
+                head_val = int(head2)
+            except ValueError:
+                head_val = 0
+            status = CAP_PASS if head_val > 0 else CAP_FAIL
+            out.append(_cap("audio.output", "exercised", status, "AUDIO_PLAY=%s" % play[:80],
+                            "" if status == CAP_PASS else "no_playback_progress"))
     return out
 
 

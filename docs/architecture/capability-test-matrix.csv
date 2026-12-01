@@ -34,3 +34,4 @@ codec.avc.encode,exercised,CODEC_AVC_ENC 三步,可观测(真机未实跑),PASS,
 codec.hevc.encode,declared,CODEC_HEVC_ENC 三步,可观测(真机未实跑),PASS,已实现(v1.11.0)
 codec.hevc.encode,callable,CODEC_HEVC_ENC 三步,可观测(真机未实跑),PASS,已实现(v1.11.0)
 codec.hevc.encode,exercised,CODEC_HEVC_ENC 三步,可观测(真机未实跑),PASS,已实现(v1.11.0)
+audio.output,exercised,AUDIO_PLAY 播放头推进,可观测(真机未实跑),PASS(head=8820/wrote=17640),已实现(v1.12.0)
