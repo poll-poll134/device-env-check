@@ -161,7 +161,15 @@
    "role": "diagnostic",
    "used_by": []
   },
+  "CODEC_AVC_ENC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
   "CODEC_HEVC_DEC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "CODEC_HEVC_ENC": {
    "role": "diagnostic",
    "used_by": []
   },

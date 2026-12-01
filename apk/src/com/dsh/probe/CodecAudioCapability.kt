@@ -21,6 +21,8 @@ object CodecAudioCapability {
         out += codec(kv, elapsedMs, "CODEC_AVC_DEC", "codec.avc.decode")
         out += codec(kv, elapsedMs, "CODEC_HEVC_DEC", "codec.hevc.decode")
         out += codec(kv, elapsedMs, "CODEC_AV1_DEC", "codec.av1.decode")
+        out += codec(kv, elapsedMs, "CODEC_AVC_ENC", "codec.avc.encode")
+        out += codec(kv, elapsedMs, "CODEC_HEVC_ENC", "codec.hevc.encode")
         out += audio(kv, elapsedMs)
         return out
     }

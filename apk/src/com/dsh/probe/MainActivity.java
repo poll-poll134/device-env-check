@@ -649,6 +649,8 @@ public class MainActivity extends Activity {
         safe("CODEC_AVC_DEC", () -> codecCapability("video/avc"));
         safe("CODEC_HEVC_DEC", () -> codecCapability("video/hevc"));
         safe("CODEC_AV1_DEC", () -> codecCapability("video/av01"));
+        safe("CODEC_AVC_ENC", () -> codecCapability("video/avc", true));
+        safe("CODEC_HEVC_ENC", () -> codecCapability("video/hevc", true));
         safe("AUDIO_OUT_CAPS", MainActivity::audioOutCaps);
 
         // ---------------- 16. 机制自省（本轮新增） ----------------
@@ -1334,12 +1336,21 @@ public class MainActivity extends Activity {
      * 无运行时权限；云机常见"能枚举但创建/配置失败"，允许分层暴露真实能力。
      */
     private static String codecCapability(String mime) {
+        return codecCapability(mime, false);
+    }
+
+    /**
+     * 解码/编码器能力探测（#88）：枚举 → 创建 → 配置 三步分离。
+     *
+     * @param encoder true 表示探测编码器；false 探测解码器
+     */
+    private static String codecCapability(String mime, boolean encoder) {
         try {
             int count = 0, hw = 0, sw = 0;
             android.media.MediaCodecList list =
                     new android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS);
             for (android.media.MediaCodecInfo ci : list.getCodecInfos()) {
-                if (ci.isEncoder()) continue;
+                if (ci.isEncoder() != encoder) continue;
                 boolean supports = false;
                 for (String t : ci.getSupportedTypes()) {
                     if (t.equalsIgnoreCase(mime)) { supports = true; break; }
@@ -1351,7 +1362,8 @@ public class MainActivity extends Activity {
             android.media.MediaCodec c = null;
             String create = "NO";
             try {
-                c = android.media.MediaCodec.createDecoderByType(mime);
+                c = encoder ? android.media.MediaCodec.createEncoderByType(mime)
+                        : android.media.MediaCodec.createDecoderByType(mime);
                 create = (c == null) ? "NO" : "OK";
             } catch (Throwable t) {
                 create = "ERR:" + t.getClass().getSimpleName();
@@ -1360,7 +1372,20 @@ public class MainActivity extends Activity {
             if (c != null) {
                 try {
                     android.media.MediaFormat f = android.media.MediaFormat.createVideoFormat(mime, 640, 480);
-                    c.configure(f, null, null, 0);
+                    if (encoder) {
+                        // 编码器必须显式指定支持的输入色度格式，否则 ACodec 直接 INVALID_OPERATION
+                        // （缺 KEY_COLOR_FORMAT 会把"可用编码器"误报成配置失败，Codex P2）
+                        int colorFormat = pickColorFormat(c, mime);
+                        if (colorFormat > 0) f.setInteger(android.media.MediaFormat.KEY_COLOR_FORMAT, colorFormat);
+                    }
+                    if (encoder) {
+                        f.setInteger(android.media.MediaFormat.KEY_BIT_RATE, 2_000_000);
+                        f.setInteger(android.media.MediaFormat.KEY_FRAME_RATE, 30);
+                        f.setInteger(android.media.MediaFormat.KEY_I_FRAME_INTERVAL, 1);
+                        c.configure(f, null, null, android.media.MediaCodec.CONFIGURE_FLAG_ENCODE);
+                    } else {
+                        c.configure(f, null, null, 0);
+                    }
                     configure = "OK";
                 } catch (Throwable t) {
                     configure = "ERR:" + t.getClass().getSimpleName();
@@ -1372,6 +1397,24 @@ public class MainActivity extends Activity {
                     + " create=" + create + " configure=" + configure;
         } catch (Throwable t) {
             return "ERR:" + t.getClass().getSimpleName();
+        }
+    }
+
+    /** 选择编码器支持的输入色度格式：优先 YUV420Flexible，其次第一个可用值。 */
+    private static int pickColorFormat(android.media.MediaCodec codec, String mime) {
+        try {
+            android.media.MediaCodecInfo info = codec.getCodecInfo();
+            if (info == null) return 0;
+            int[] fmts = info.getCapabilitiesForType(mime).colorFormats;
+            if (fmts == null || fmts.length == 0) return 0;
+            final int FLEXIBLE = 0x7F420888;  // COLOR_FormatYUV420Flexible
+            for (int f : fmts) if (f == FLEXIBLE) return f;
+            // 排除 surface/半平面等不适合 ByteBuffer 输入的值，优先平面 YUV420
+            for (int f : fmts) if (f == android.graphics.ImageFormat.YUV_420_888) return f;
+            for (int f : fmts) if (f == 19) return f;  // COLOR_FormatYUV420Planar
+            return fmts[0];
+        } catch (Throwable t) {
+            return 0;
         }
     }
 
