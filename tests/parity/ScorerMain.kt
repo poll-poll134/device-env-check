@@ -34,6 +34,16 @@ fun main(args: Array<String>) {
         if (idx > 0) sb.append(",\n")
         sb.append("    \"").append(k).append("\": \"").append(v).append("\"")
     }
+    sb.append("\n  },\n")
+    val caps = com.dsh.probe.SensorCapability.evaluate(kv) +
+            com.dsh.probe.CameraCapability.evaluate(kv) +
+            com.dsh.probe.CodecAudioCapability.evaluate(kv)
+    sb.append("  \"capabilities\": {\n")
+    caps.forEachIndexed { idx, c ->
+        if (idx > 0) sb.append(",\n")
+        sb.append("    \"").append(c.capability).append("/").append(c.layer)
+          .append("\": \"").append(c.status).append("|").append(c.reason).append("\"")
+    }
     sb.append("\n  }\n}\n")
     print(sb)
 }

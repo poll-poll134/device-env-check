@@ -111,6 +111,8 @@ jobs:
         run: python3 tests/capability_matrix_test.py
       - name: 多轮稳定性脚本契约（#45）
         run: python3 tests/multiround_test.py
+      - name: 能力分层双实现一致性（#88）
+        run: python3 tests/capability_parity_test.py
 
   gate-tests:
     name: Gate 与探针采集自测

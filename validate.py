@@ -236,7 +236,7 @@ def main():
 
     # V17：报告三段顺序 + 环境段行数 == chain=environment 数量
     _i_env = md.find("## 环境判据（计分）")
-    _i_cap = md.find("## 能力矩阵")
+    _i_cap = md.find("## 能力验证")
     _i_qual = md.find("## 数据质量")
     _chain_n = sum(1 for t in tests if t.get("chain") == "environment")
     _env_rows = -1

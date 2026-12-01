@@ -59,6 +59,8 @@ object SensorCapability {
                     reason = reason)
                 results += CapabilityResult(cap, CapabilityResult.EXERCISED, CapabilityResult.UNKNOWN,
                     reason = reason)
+                results += CapabilityResult(cap, CapabilityResult.SUSTAINED, CapabilityResult.UNKNOWN,
+                    reason = reason)
             }
             return results
         }
@@ -67,6 +69,8 @@ object SensorCapability {
                 results += CapabilityResult(cap, CapabilityResult.CALLABLE, CapabilityResult.FAIL,
                     evidence = raw.take(80), reason = "collection_error")
                 results += CapabilityResult(cap, CapabilityResult.EXERCISED, CapabilityResult.UNKNOWN,
+                    reason = "collection_error")
+                results += CapabilityResult(cap, CapabilityResult.SUSTAINED, CapabilityResult.UNKNOWN,
                     reason = "collection_error")
             }
             return results
