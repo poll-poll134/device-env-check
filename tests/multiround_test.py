@@ -37,8 +37,14 @@ check("不使用 pm grant（只跑零权限基线）", not re.search(r"pm\s+gran
 check("会撤销运行时权限", "pm revoke" in src)
 check("轮次目录与 stability 输入约定一致",
       "round-" in src and "score-zero.json" in src)
-check("忽略 score.py 的命中退出码（避免多轮中断）",
-      "score.py" in src and "|| true" in src.split("score.py", 1)[1][:200])
+# Codex P2：只放行命中退出码 1，其它错误必须中断；且分析仅限本次轮次
+tail = src.split("score.py", 1)[1][:400] if "score.py" in src else ""
+check("仅放行 score.py 退出码 1（其它错误中断）",
+      "rc" in tail and '$rc" -ne 0' in tail and '$rc" -ne 1' in tail, tail[:120])
+check("不使用无条件的 || true 掩盖评分错误", "|| true" not in tail, tail[:120])
+check("复用输出目录时清理旧轮次", 'rm -rf "$OUT"' in src)
+check("分析仅使用本次轮次文件（显式列表）",
+      "ROUND_FILES" in src and "round-$i/score-zero.json" in src)
 
 print()
 if fails:

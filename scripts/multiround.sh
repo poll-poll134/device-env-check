@@ -33,6 +33,8 @@ fi
 
 for i in $(seq 1 "$ROUNDS"); do
   OUT="$ROOT/round-$i"
+  # 复用输出目录时必须清理旧结果，否则历史轮次会混入稳定性分析（Codex P2）
+  rm -rf "$OUT"
   mkdir -p "$OUT"
   for p in READ_PHONE_STATE READ_PHONE_NUMBERS ACCESS_FINE_LOCATION \
            ACCESS_COARSE_LOCATION BLUETOOTH_CONNECT CAMERA; do
@@ -48,8 +50,16 @@ for i in $(seq 1 "$ROUNDS"); do
   done
   [ "$ok" = "1" ] || { echo "[FAIL] 第 $i 轮没有产出探针文件"; exit 3; }
   "$ADB" -s "${SERIAL}" shell cat "$PROBE_DEV" > "$OUT/probe-zero.txt" 2>/dev/null
-  # score.py 在有命中时返回 1（对 CI 是信号）；多轮采集不应因此中断
-  python3 score.py "$OUT/probe-zero.txt" --json "$OUT/score-zero.json" >/dev/null 2>&1 || true
+  # score.py 在有命中时返回 1（对 CI 是信号），仅放行 1；其它错误必须中断（Codex P2）
+  set +e
+  python3 score.py "$OUT/probe-zero.txt" --json "$OUT/score-zero.json" >/dev/null 2>&1
+  rc=$?
+  set -e
+  if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then
+    echo "[FAIL] 第 $i 轮评分失败（exit=$rc），不读取任何旧结果"
+    exit 4
+  fi
+  [ -s "$OUT/score-zero.json" ] || { echo "[FAIL] 第 $i 轮没有生成 score JSON"; exit 4; }
   python3 - "$OUT" <<'PY'
 import json, sys, os
 d = json.load(open(os.path.join(sys.argv[1], "score-zero.json")))
@@ -59,5 +69,8 @@ PY
 done
 
 echo "==> 稳定性分析"
-python3 scripts/stability.py "$ROOT"/round-*/score-zero.json
+# 只分析本次运行的轮次，避免 ROOT 复用时混入历史（Codex P2）
+ROUND_FILES=()
+for i in $(seq 1 "$ROUNDS"); do ROUND_FILES+=("$ROOT/round-$i/score-zero.json"); done
+python3 scripts/stability.py "${ROUND_FILES[@]}"
 echo "==> 结果目录：${ROOT}"
