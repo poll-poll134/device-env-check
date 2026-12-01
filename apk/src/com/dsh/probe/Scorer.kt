@@ -163,17 +163,37 @@ object Scorer {
             Regex("(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.0\\.0\\.1)")
                 .containsMatchIn(kv["G_ro_product_ota_host"] ?: "")
         }
-        add("I05", "虚拟 SIM 属性泄漏（vsim）", "I", "P0", "count=" + (kv["G_VSIM_PROP_COUNT"] ?: "")) {
+        // #127：命中证据要能让使用者理解（说明读了什么、为什么命中、脱敏边界）
+        val vsimKnownKeys = listOf(
+            "G_persist_radio_vsim_dbg_imei", "G_persist_radio_vsim_dbg_imsi",
+            "G_persist_radio_vsim_dbg_iccid", "G_persist_radio_vsim_msisdn"
+        )
+        val vsimKnownReadable = vsimKnownKeys.count { k ->
+            val v = (kv[k] ?: "").trim()
+            v.isNotEmpty() && v != "ABSENT" && !v.startsWith("ERR:")
+        }
+        add("I05", "虚拟 SIM 属性泄漏（vsim）", "I", "P0",
+            "getprop 中 vsim 属性行数=" + (kv["G_VSIM_PROP_COUNT"] ?: "") +
+                "；已知键可读 " + vsimKnownReadable + "/4") {
             n(kv["G_VSIM_PROP_COUNT"]) > 0
         }
-        add("I06", "RIL 实现名自带 vsim", "I", "P0", kv["G_gsm_version_ril-impl"] ?: "") {
+        val rilImpl = kv["G_gsm_version_ril-impl"] ?: ""
+        add("I06", "RIL 实现名自带 vsim", "I", "P0",
+            "gsm.version.ril-impl=" + rilImpl +
+                (if (rilImpl.lowercase().contains("vsim")) "（值含 vsim）" else "")) {
             (kv["G_gsm_version_ril-impl"] ?: "").lowercase().contains("vsim")
         }
+        val vsimImei = (kv["G_persist_radio_vsim_dbg_imei"] ?: "").trim()
         add(
             "I07", "App 可直接读到 vsim IMEI", "I", "P0",
-            Sensitive.maskValue("G_persist_radio_vsim_dbg_imei", kv["G_persist_radio_vsim_dbg_imei"] ?: "")
+            if (Regex("\\d{14,16}").matches(vsimImei))
+                "可读 · " + vsimImei.length + " 位数字（报告统一脱敏，不展示号码）"
+            else if (vsimImei.isEmpty()) "不可读（空）"
+            // 不可读分支不回显原始值（可能是敏感/金丝雀值）
+            else if (vsimImei.startsWith("ERR:")) "不可读（采集受限）"
+            else "不可读（值不可用作号码）"
         ) {
-            Regex("\\d{14,16}").matches((kv["G_persist_radio_vsim_dbg_imei"] ?: "").trim())
+            Regex("\\d{14,16}").matches(vsimImei)
         }
         add("I08", "board.platform 与 SOC_MODEL 不属于同一代", "I", "P1",
             "board=" + (kv["G_ro_board_platform"] ?: "") + " SOC_MODEL=" + (kv["B_SOC_MODEL"] ?: "")) { false }

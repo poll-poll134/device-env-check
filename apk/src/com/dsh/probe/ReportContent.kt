@@ -177,6 +177,40 @@ object ReportContent {
             }
         }
 
+        // ---- 命中证据解读：vSIM 三项（#127） ----
+        val vsimHits = r.items.filter { it.id in setOf("I05", "I06", "I07") && it.verdict == "HIT" }
+        if (vsimHits.isNotEmpty()) {
+            l("## 命中证据解读：vSIM 三项（I05/I06/I07）")
+            l()
+            l("> 本节只解释已命中的证据，不新增检测、不影响评分。")
+            l()
+            l("| 判据 | 读到的对象 | 为什么命中 | 能说明什么 |")
+            l("|---|---|---|---|")
+            vsimHits.forEach { item ->
+                val (obj, why, implies) = when (item.id) {
+                    "I05" -> Triple("App 进程可见的 getprop 输出",
+                        "其中 ${item.detail.substringAfter("行数=").substringBefore("；")} 行属于 persist.radio.vsim",
+                        "属性面未隔离：vSIM 栈痕迹对普通 App 可见")
+                    "I06" -> Triple("gsm.version.ril-impl",
+                        "RIL 实现名直接自报 vsim", "框架面：虚拟化替换了 RIL 实现，而非只仿真外部设备")
+                    else -> Triple("persist.radio.vsim.dbg.imei",
+                        "无需 READ_PRIVILEGED_PHONE_STATE 即可读取",
+                        "敏感值面未隔离：IMEI 可被任意 App 读取")
+                }
+                l("| ${codeCell(item.id)} | ${mdText(obj)} | ${mdText(why)} | ${mdText(implies)} |")
+            }
+            l()
+            l("**三项关系**：同一根因（镜像使用 vSIM 栈且属性未隔离）在属性面、框架面、敏感值面的三层证据；"
+                    + "三项都来自同一次 getprop 采集的不同属性，互相印证，但不是彼此独立的读取路径。")
+            l()
+            l("**结论边界**：")
+            l()
+            l("- 证明的是「该镜像对普通 App 暴露 vSIM 痕迹与敏感值」，**不等于**「目标 App 一定会判定为云机」")
+            l("- 不代表设备不安全或存在漏洞；风险取决于目标 App 的检测策略")
+            l("- 号码类值在交付包内统一脱敏，报告只显示「可读 + 位数」，不展示号码")
+            l()
+        }
+
         // ---- 数据质量 ----
         val q = Consistency.quality(r)
         if (!r.assessable) {

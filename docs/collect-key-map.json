@@ -444,22 +444,29 @@
    "used_by": []
   },
   "G_persist_radio_vsim_dbg_iccid": {
-   "role": "diagnostic",
-   "used_by": []
+   "role": "judge",
+   "used_by": [
+    "I05"
+   ]
   },
   "G_persist_radio_vsim_dbg_imei": {
    "role": "judge",
    "used_by": [
+    "I05",
     "I07"
    ]
   },
   "G_persist_radio_vsim_dbg_imsi": {
-   "role": "diagnostic",
-   "used_by": []
+   "role": "judge",
+   "used_by": [
+    "I05"
+   ]
   },
   "G_persist_radio_vsim_msisdn": {
-   "role": "diagnostic",
-   "used_by": []
+   "role": "judge",
+   "used_by": [
+    "I05"
+   ]
   },
   "G_persist_sys_display_dpi": {
    "role": "diagnostic",

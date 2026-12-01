@@ -43,7 +43,7 @@ INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT
 
 # 判据集版本：判据语义、阈值、INFO 条件发生任何变化都必须递增
 # 1.3.0：分母稳定化（P0 裁定方案 B+A）——采集可用性类判据移出评分、其余判据固定计入分母
-RULESET_VERSION = "1.3.0"
+RULESET_VERSION = "1.3.1"
 
 # 采集可用性类判据（P0 裁定方案 B）：只反映"这次能不能读到"，不反映设备风险，
 # 因此移出评分分母，单独在「采集可用性」段展示。
@@ -409,17 +409,50 @@ chk("I04", "I", "OTA 指向内网地址",
     lambda kv: bool(re.search(r"(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|127\.0\.0\.1)", kv.get("G_ro_product_ota_host", ""))),
     lambda kv: kv.get("G_ro_product_ota_host", ""))
 
+# #127：I05 只说 count 无法让使用者理解证据，补"已知键可读性"（不新增采集）
+_VSIM_KNOWN_KEYS = ("G_persist_radio_vsim_dbg_imei", "G_persist_radio_vsim_dbg_imsi",
+                    "G_persist_radio_vsim_dbg_iccid", "G_persist_radio_vsim_msisdn")
+
+
+def _vsim_known_readable(kv):
+    """已知 vsim 键中"真的读到值"的数量（ABSENT/ERR/空都算不可读）。"""
+    count = 0
+    for k in _VSIM_KNOWN_KEYS:
+        v = (kv.get(k) or "").strip()
+        if v and v != "ABSENT" and not is_err(v):
+            count += 1
+    return count
+
+
 chk("I05", "I", "虚拟 SIM 属性泄漏（vsim）",
     lambda kv: num(kv.get("G_VSIM_PROP_COUNT")) > 0,
-    lambda kv: "count=%s" % kv.get("G_VSIM_PROP_COUNT"))
+    lambda kv: "getprop 中 vsim 属性行数=%s；已知键可读 %d/4"
+                % (kv.get("G_VSIM_PROP_COUNT"), _vsim_known_readable(kv)))
 
 chk("I06", "I", "RIL 实现名自带 vsim",
     lambda kv: "vsim" in kv.get("G_gsm_version_ril-impl", "").lower(),
-    lambda kv: kv.get("G_gsm_version_ril-impl", ""))
+    lambda kv: "gsm.version.ril-impl=%s%s" % (
+        kv.get("G_gsm_version_ril-impl", ""),
+        "（值含 vsim）" if "vsim" in kv.get("G_gsm_version_ril-impl", "").lower() else ""))
 
 chk("I07", "I", "App 可直接读到 vsim IMEI",
     lambda kv: bool(re.fullmatch(r"\d{14,16}", (kv.get("G_persist_radio_vsim_dbg_imei") or "").strip() or "-")),
-    lambda kv: mask_id(kv.get("G_persist_radio_vsim_dbg_imei", "")))
+    lambda kv: _i07_detail(kv.get("G_persist_radio_vsim_dbg_imei", "")))
+
+
+def _i07_detail(v):
+    """#127：交付包里显示真实号码会让人误读，改为"可读 + 位数 + 已脱敏"说明。
+
+    注意：不可读分支也不回显原始值——它可能是任意字符串（含敏感/金丝雀值）。
+    """
+    digits = (v or "").strip()
+    if re.fullmatch(r"\d{14,16}", digits or "-"):
+        return "可读 · %d 位数字（报告统一脱敏，不展示号码）" % len(digits)
+    if not digits:
+        return "不可读（空）"
+    if digits.startswith("ERR:"):
+        return "不可读（采集受限）"
+    return "不可读（值不可用作号码）"
 
 chk("I08", "I", "board.platform 与 SOC_MODEL 不属于同一代",
     lambda kv: (lambda p, m: bool(p) and bool(m) and p.replace("sm", "")[:2] != m.replace("SM", "").replace("QTI", "")[:2])(

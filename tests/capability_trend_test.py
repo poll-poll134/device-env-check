@@ -93,7 +93,21 @@ try:
         key = tuple(int(x) for x in re.findall(r"\d+", ver)[:3]) or (0,)
         if tag not in latest or key > latest[tag][0]:
             latest[tag] = (key, f)
-    probe = latest["3718"][1]
+    # 默认运行不采集可选专项键（CODEC_* 不存在），退化必须作用在含这些键的 opt-in 样本上
+    candidates = [f for f in glob.glob(os.path.join(tmp, "docs/evidence/data/*3718*-probe.txt"))
+                  if "CODEC_AVC_DEC=" in open(f, encoding="utf-8", errors="replace").read()]
+    check("存在含可选专项键的 3718 样本（退化用例前置）", bool(candidates), str(len(candidates)))
+
+    def _ver_and_name(f):
+        v = "0"
+        for line in open(f, encoding="utf-8", errors="replace"):
+            if line.startswith("PROBE_VERSION="):
+                v = line.strip().split("=", 1)[1]
+                break
+        return (tuple(int(x) for x in re.findall(r"\d+", v)[:3]) or (0,), f)
+
+    # 必须按 PROBE_VERSION 语义取最新（字典序会把 v190 当成比 v1180 新）
+    probe = max(candidates, key=_ver_and_name)
     text = open(probe, encoding="utf-8").read()
     for k in ("CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC",
               "CODEC_AVC_ENC", "CODEC_HEVC_ENC"):
