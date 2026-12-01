@@ -8,7 +8,7 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.14.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.14.0) | 交付摘要 `03-summary.txt` 追加能力分层计数（#88） |
+| **v1.14.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.14.0) | 交付摘要含能力计数（#88；v1.15.0 起按产品裁定默认关闭泛硬件能力） |
 
 - APK SHA-256：`3a42d2213c6904d12ebbdc65c4d895d94ba57adfa38faa84ffd0f94b6ddbe83f`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
@@ -34,8 +34,12 @@
 ## 支持范围与已验证设备
 
 **支持范围**：Android 10+（minSdk 29）的 arm64-v8a 设备；以普通应用身份运行，
-不依赖 root、系统签名或隐藏 API。已实现部分能力验证（传感器、相机、编解码、音频、图形），
-详见 [能力验证目标架构](docs/architecture/capability-verification-target.md)。
+不依赖 root、系统签名或隐藏 API。核心能力是**设备环境风控围栏与安全入口**（环境画像、
+一致性检测、相对指数与证据链）。
+
+> 传感器/相机连拍/编解码/音频/图形等属 **optional diagnostic（可选专项诊断）**，
+> 默认不采集、不进入核心报告与摘要；仅在显式 `--ez capabilities true` 时运行，
+> 不作为产品能力承诺。
 
 **已验证设备**（证据在 `docs/evidence/`，均记录 APK 哈希、commit、规则指纹）：
 

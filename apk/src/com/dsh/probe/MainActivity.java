@@ -642,20 +642,29 @@ public class MainActivity extends Activity {
         });
 
         // ---------------- 15z. 相机连拍取帧 ----------------
+        // CAM_FRAMES 供核心环境判据 CAM01 使用（假相机识别），默认采集。
         safe("CAM_FRAMES", MainActivity::cameraFrames);
-        // 多帧连拍（#88 camera sustained）：独立键，不改变 CAM_FRAMES 语义与 CAM01 判据
-        safe("CAM_BURST", MainActivity::cameraBurst);
-        // 能力验证采集（#88）：codec / audio 的声明与可调用性（无需运行时权限）
-        safe("CODEC_AVC_DEC", () -> codecCapability("video/avc"));
-        safe("CODEC_HEVC_DEC", () -> codecCapability("video/hevc"));
-        safe("CODEC_AV1_DEC", () -> codecCapability("video/av01"));
-        safe("CODEC_AVC_ENC", () -> codecCapability("video/avc", true));
-        safe("CODEC_HEVC_ENC", () -> codecCapability("video/hevc", true));
-        safe("AUDIO_OUT_CAPS", MainActivity::audioOutCaps);
-        // 音频真实回放（#88）：写入静音样本并检查播放头是否推进 —— 无权限、无声音
-        safe("AUDIO_PLAY", MainActivity::audioPlay);
-        // GPU 真实渲染（#88 graphics）：EGL 初始化 → 创建上下文 → pbuffer → glClear → 读像素
-        safe("GPU_EGL", MainActivity::gpuEgl);
+
+        // ---------------- 15z-OPT. 可选专项诊断（#88 产品裁定：默认关闭） ----------------
+        // Camera burst / Audio / Codec / Graphics 属于 optional diagnostic，不属于核心风控围栏主线；
+        // 仅在显式 --ez capabilities true 时执行，避免默认启动泛硬件探测。
+        final boolean optIn = getIntent() != null && getIntent().getBooleanExtra("capabilities", false);
+        if (optIn) {
+            kv("PROBE_OPT_IN", "1");   // 可选专项诊断标记：报告据此决定是否渲染专项分节
+            // 多帧连拍（#88 camera sustained）：独立键，不改变 CAM_FRAMES 语义与 CAM01 判据
+            safe("CAM_BURST", MainActivity::cameraBurst);
+            // 能力验证采集（#88）：codec / audio 的声明与可调用性（无需运行时权限）
+            safe("CODEC_AVC_DEC", () -> codecCapability("video/avc"));
+            safe("CODEC_HEVC_DEC", () -> codecCapability("video/hevc"));
+            safe("CODEC_AV1_DEC", () -> codecCapability("video/av01"));
+            safe("CODEC_AVC_ENC", () -> codecCapability("video/avc", true));
+            safe("CODEC_HEVC_ENC", () -> codecCapability("video/hevc", true));
+            safe("AUDIO_OUT_CAPS", MainActivity::audioOutCaps);
+            // 音频真实回放（#88）：写入静音样本并检查播放头是否推进 —— 无权限、无声音
+            safe("AUDIO_PLAY", MainActivity::audioPlay);
+            // GPU 真实渲染（#88 graphics）：EGL 初始化 → 创建上下文 → pbuffer → glClear → 读像素
+            safe("GPU_EGL", MainActivity::gpuEgl);
+        }
 
         // ---------------- 16. 机制自省（本轮新增） ----------------
         safe("M_STATUS_SECCOMP", () -> {

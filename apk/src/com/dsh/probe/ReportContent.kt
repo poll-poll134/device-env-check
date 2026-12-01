@@ -83,30 +83,10 @@ object ReportContent {
         return linkedMapOf(
             "01-report.md" to render(kv, r),
             "02-raw-data.txt" to masked.entries.joinToString("\n") { "${it.key}=${it.value}" },
-            "03-summary.txt" to summaryText(kv, r)
+            // 核心交付摘要只含环境结论；能力计数属于可选专项诊断，不得混入（#88 产品裁定）
+            "03-summary.txt" to
+                "model=${kv["B_MODEL"]}\nscore=${r.score}\nhit=${r.hit}\nscored=${r.scored}\n"
         )
-    }
-
-    /**
-     * 交付包 `03-summary.txt`：机器可读的极简摘要。
-     *
-     * 前 4 行是历史格式（model/score/hit/scored），**不得变更顺序或键名**；
-     * 其后追加能力分层计数（#88），只新增键，不改变既有语义。
-     */
-    fun summaryText(kv: Map<String, String>, r: Scorer.Result): String {
-        val caps = SensorCapability.evaluate(kv) + CameraCapability.evaluate(kv) +
-                CodecAudioCapability.evaluate(kv) + GraphicsCapability.evaluate(kv)
-        val by = caps.groupingBy { it.status }.eachCount()
-        val sb = StringBuilder()
-        sb.append("model=").append(kv["B_MODEL"] ?: "unknown").append('\n')
-        sb.append("score=").append(r.score).append('\n')
-        sb.append("hit=").append(r.hit).append('\n')
-        sb.append("scored=").append(r.scored).append('\n')
-        for (status in listOf("PASS", "FAIL", "UNKNOWN", "NOT_RUN", "NOT_APPLICABLE")) {
-            sb.append("capability_").append(status.lowercase()).append('=')
-            sb.append(by[status] ?: 0).append('\n')
-        }
-        return sb.toString()
     }
 
     fun render(kv: Map<String, String>, r: Scorer.Result): String {
@@ -289,8 +269,10 @@ object ReportContent {
         val caps = SensorCapability.evaluate(kv) + CameraCapability.evaluate(kv) +
                 CodecAudioCapability.evaluate(kv) +
                 GraphicsCapability.evaluate(kv)
-        if (caps.isNotEmpty()) {
-            l("## 能力验证（不计分）")
+        // 仅在显式启用可选专项采集（--ez capabilities true，采集侧写入 PROBE_OPT_IN=1）
+        // 时才渲染本节：默认运行不得让泛硬件能力出现在核心报告里（#88 产品裁定）
+        if (kv["PROBE_OPT_IN"] == "1" && caps.isNotEmpty()) {
+            l("## 能力专项诊断（可选，不计分）")
             l()
             l("> 本节描述设备能力在本环境中的可观测状态（声明/发现/调用/跑出数据），")
             l("> 与环境判据的 HIT/MISS/INFO 相互独立；`UNKNOWN` 表示未观测到，不等同于失败。")
