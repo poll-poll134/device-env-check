@@ -415,8 +415,13 @@ _VSIM_KNOWN_KEYS = ("G_persist_radio_vsim_dbg_imei", "G_persist_radio_vsim_dbg_i
 
 
 def _vsim_known_readable(kv):
-    return sum(1 for k in _VSIM_KNOWN_KEYS
-               if kv.get(k) and not is_err(kv.get(k, "")))
+    """已知 vsim 键中"真的读到值"的数量（ABSENT/ERR/空都算不可读）。"""
+    count = 0
+    for k in _VSIM_KNOWN_KEYS:
+        v = (kv.get(k) or "").strip()
+        if v and v != "ABSENT" and not is_err(v):
+            count += 1
+    return count
 
 
 chk("I05", "I", "虚拟 SIM 属性泄漏（vsim）",
@@ -426,7 +431,9 @@ chk("I05", "I", "虚拟 SIM 属性泄漏（vsim）",
 
 chk("I06", "I", "RIL 实现名自带 vsim",
     lambda kv: "vsim" in kv.get("G_gsm_version_ril-impl", "").lower(),
-    lambda kv: "gsm.version.ril-impl=%s（值含 vsim）" % kv.get("G_gsm_version_ril-impl", ""))
+    lambda kv: "gsm.version.ril-impl=%s%s" % (
+        kv.get("G_gsm_version_ril-impl", ""),
+        "（值含 vsim）" if "vsim" in kv.get("G_gsm_version_ril-impl", "").lower() else ""))
 
 chk("I07", "I", "App 可直接读到 vsim IMEI",
     lambda kv: bool(re.fullmatch(r"\d{14,16}", (kv.get("G_persist_radio_vsim_dbg_imei") or "").strip() or "-")),

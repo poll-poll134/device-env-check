@@ -169,16 +169,18 @@ object Scorer {
             "G_persist_radio_vsim_dbg_iccid", "G_persist_radio_vsim_msisdn"
         )
         val vsimKnownReadable = vsimKnownKeys.count { k ->
-            val v = kv[k] ?: ""
-            v.isNotEmpty() && !v.startsWith("ERR:")
+            val v = (kv[k] ?: "").trim()
+            v.isNotEmpty() && v != "ABSENT" && !v.startsWith("ERR:")
         }
         add("I05", "虚拟 SIM 属性泄漏（vsim）", "I", "P0",
             "getprop 中 vsim 属性行数=" + (kv["G_VSIM_PROP_COUNT"] ?: "") +
                 "；已知键可读 " + vsimKnownReadable + "/4") {
             n(kv["G_VSIM_PROP_COUNT"]) > 0
         }
+        val rilImpl = kv["G_gsm_version_ril-impl"] ?: ""
         add("I06", "RIL 实现名自带 vsim", "I", "P0",
-            "gsm.version.ril-impl=" + (kv["G_gsm_version_ril-impl"] ?: "") + "（值含 vsim）") {
+            "gsm.version.ril-impl=" + rilImpl +
+                (if (rilImpl.lowercase().contains("vsim")) "（值含 vsim）" else "")) {
             (kv["G_gsm_version_ril-impl"] ?: "").lowercase().contains("vsim")
         }
         val vsimImei = (kv["G_persist_radio_vsim_dbg_imei"] ?: "").trim()
