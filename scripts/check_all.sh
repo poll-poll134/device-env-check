@@ -113,12 +113,9 @@ else
 fi
 
 echo "==> App 交付包内容（纯 JVM：渲染 + 脱敏）"
+mapfile -t REPORT_SRC < <(python3 scripts/kotlin_sources.py report)
 if command -v "$KOTLINC" >/dev/null 2>&1; then
-  if "$KOTLINC" -include-runtime -d "$TMP/report-content.jar" \
-      apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/JudgeKeys.kt apk/src/com/dsh/probe/Sensitive.kt \
-      apk/src/com/dsh/probe/Scorer.kt apk/src/com/dsh/probe/Consistency.kt \
-      apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/SensorCapability.kt apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt apk/src/com/dsh/probe/Suggestions.kt apk/src/com/dsh/probe/ProbeLifecycle.kt apk/src/com/dsh/probe/ExportFlow.kt \
-      apk/src/com/dsh/probe/ReportContent.kt apk/test/com/dsh/probe/ReportContentTest.kt \
+  if "$KOTLINC" -include-runtime -d "$TMP/report-content.jar" "${REPORT_SRC[@]}" \
       >"$TMP/kotlinc-report.log" 2>&1; then
     step "App 交付包内容" java -jar "$TMP/report-content.jar"
   else
@@ -129,14 +126,9 @@ else
 fi
 
 echo "==> 检测生命周期与修复建议（纯 JVM，#77）"
+mapfile -t LIFE_SRC < <(python3 scripts/kotlin_sources.py lifecycle)
 if command -v "$KOTLINC" >/dev/null 2>&1; then
-  if "$KOTLINC" -include-runtime -d "$TMP/lifecycle.jar" \
-      apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/JudgeKeys.kt \
-      apk/src/com/dsh/probe/ProbeLifecycle.kt apk/src/com/dsh/probe/ExportFlow.kt \
-      apk/src/com/dsh/probe/Suggestions.kt apk/src/com/dsh/probe/Sensitive.kt \
-      apk/src/com/dsh/probe/Scorer.kt apk/src/com/dsh/probe/Consistency.kt \
-      apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/SensorCapability.kt apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt apk/src/com/dsh/probe/ReportContent.kt \
-      apk/test/com/dsh/probe/ProbeLifecycleTest.kt \
+  if "$KOTLINC" -include-runtime -d "$TMP/lifecycle.jar" "${LIFE_SRC[@]}" \
       >"$TMP/kotlinc-lifecycle.log" 2>&1; then
     step "检测生命周期" java -jar "$TMP/lifecycle.jar"
   else
@@ -148,27 +140,16 @@ fi
 
 echo "==> 能力验证分层（纯 JVM，#88）"
 if command -v "$KOTLINC" >/dev/null 2>&1; then
-  if "$KOTLINC" -include-runtime -d "$TMP/capability.jar" \
-      apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/SensorCapability.kt apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt \
-      apk/test/com/dsh/probe/CapabilityTest.kt >"$TMP/kotlinc-capability.log" 2>&1; then
-    step "能力分层" java -jar "$TMP/capability.jar"
-  else
-    echo "  FAIL  CapabilityTest 编译"; tail -5 "$TMP/kotlinc-capability.log" | sed 's/^/        /'; fails=$((fails + 1))
-  fi
-  if "$KOTLINC" -include-runtime -d "$TMP/camera-capability.jar" \
-      apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt \
-      apk/test/com/dsh/probe/CameraCapabilityTest.kt >"$TMP/kotlinc-camera.log" 2>&1; then
-    step "相机能力分层" java -jar "$TMP/camera-capability.jar"
-  else
-    echo "  FAIL  CameraCapabilityTest 编译"; tail -5 "$TMP/kotlinc-camera.log" | sed 's/^/        /'; fails=$((fails + 1))
-  fi
-  if "$KOTLINC" -include-runtime -d "$TMP/codec-audio.jar" \
-      apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/CodecAudioCapability.kt \
-      apk/test/com/dsh/probe/CodecAudioTest.kt >"$TMP/kotlinc-codec.log" 2>&1; then
-    step "codec/audio 能力分层" java -jar "$TMP/codec-audio.jar"
-  else
-    echo "  FAIL  CodecAudioTest 编译"; tail -5 "$TMP/kotlinc-codec.log" | sed 's/^/        /'; fails=$((fails + 1))
-  fi
+  # 源集合由 scripts/kotlin_sources.py 统一给出，避免各处列表漂移
+  for KEY in capability-sensor capability-camera capability-codec; do
+    JAR="$TMP/cap-$KEY.jar"
+    mapfile -t CAPSRC < <(python3 scripts/kotlin_sources.py "$KEY")
+    if "$KOTLINC" -include-runtime -d "$JAR" "${CAPSRC[@]}" >"$TMP/kotlinc-$KEY.log" 2>&1; then
+      step "$KEY 能力分层" java -jar "$JAR"
+    else
+      echo "  FAIL  $KEY 编译"; tail -5 "$TMP/kotlinc-$KEY.log" | sed 's/^/        /'; fails=$((fails + 1))
+    fi
+  done
 else
   echo "  SKIP  未安装 kotlinc"; skips=$((skips + 1))
 fi

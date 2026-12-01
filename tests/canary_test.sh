@@ -29,11 +29,10 @@ scan "raw.txt"    "$TMP/raw.txt"
 echo "==> Kotlin 交付路径"
 KOTLINC="${KOTLINC:-kotlinc}"
 if command -v "$KOTLINC" >/dev/null 2>&1; then
-  if "$KOTLINC" -include-runtime -d "$TMP/canary.jar" \
-       apk/src/com/dsh/probe/JudgeKeys.kt apk/src/com/dsh/probe/Sensitive.kt apk/src/com/dsh/probe/Scorer.kt \
-       apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/Scorer.kt \
-       apk/src/com/dsh/probe/Consistency.kt apk/src/com/dsh/probe/Suggestions.kt apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/SensorCapability.kt apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt \
-       apk/src/com/dsh/probe/ReportContent.kt tests/canary/CanaryMain.kt >"$TMP/kt.log" 2>&1; then
+  # 源集合统一由 scripts/kotlin_sources.py 给出；CanaryMain 单独追加
+  mapfile -t SRC < <(python3 scripts/kotlin_sources.py delivery | grep -v NoiseMain)
+  if "$KOTLINC" -include-runtime -d "$TMP/canary.jar" "${SRC[@]}" \
+       tests/canary/CanaryMain.kt >"$TMP/kt.log" 2>&1; then
     # 1) 生产交付包内容（ReportContent.buildFiles）不得含明文
     java -jar "$TMP/canary.jar" "$FIX" files > "$TMP/kotlin-files.txt" 2>>"$TMP/kt.log"
     scan "kotlin-deliver" "$TMP/kotlin-files.txt"

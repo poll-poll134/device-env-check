@@ -113,6 +113,8 @@ jobs:
         run: python3 tests/multiround_test.py
       - name: 能力分层双实现一致性（#88）
         run: python3 tests/capability_parity_test.py
+      - name: Kotlin 源集合门禁
+        run: python3 tests/kotlin_sources_test.py
 
   gate-tests:
     name: Gate 与探针采集自测
@@ -153,48 +155,45 @@ jobs:
       - name: App 交付包内容（纯 JVM：渲染 + 脱敏）
         run: |
           set -euo pipefail
-          /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/report-content.jar \
-            apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/JudgeKeys.kt apk/src/com/dsh/probe/Sensitive.kt \
-            apk/src/com/dsh/probe/JudgeKeys.kt apk/src/com/dsh/probe/Scorer.kt \
-            apk/src/com/dsh/probe/Consistency.kt \
-            apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/SensorCapability.kt apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt apk/src/com/dsh/probe/Suggestions.kt \
-            apk/src/com/dsh/probe/ProbeLifecycle.kt apk/src/com/dsh/probe/ExportFlow.kt \
-            apk/src/com/dsh/probe/ReportContent.kt apk/test/com/dsh/probe/ReportContentTest.kt
+          mapfile -t SRC < <(python3 scripts/kotlin_sources.py report)
+          /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/report-content.jar "${SRC[@]}"
           java -jar /tmp/report-content.jar
-      - name: codec/audio 能力分层（纯 JVM，#88 Phase 3）
-        run: |
-          set -euo pipefail
-          /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/codec-audio.jar \
-            apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/CodecAudioCapability.kt \
-            apk/test/com/dsh/probe/CodecAudioTest.kt
-          java -jar /tmp/codec-audio.jar
-      - name: 相机能力分层（纯 JVM，#88 Phase 2）
-        run: |
-          set -euo pipefail
-          /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/camera-capability.jar \
-            apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt \
-            apk/test/com/dsh/probe/CameraCapabilityTest.kt
-          java -jar /tmp/camera-capability.jar
       - name: 能力验证分层（纯 JVM，#88）
         run: |
           set -euo pipefail
-          /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/capability.jar \
-            apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/SensorCapability.kt apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt \
-            apk/test/com/dsh/probe/CapabilityTest.kt
-          java -jar /tmp/capability.jar
+          for T in capability-sensor capability-camera capability-codec; do
+            echo "== $T"
+            mapfile -t SRC < <(python3 scripts/kotlin_sources.py "$T")
+            /tmp/kotlinc/bin/kotlinc -include-runtime -d "/tmp/$T.jar" "${SRC[@]}"
+            java -jar "/tmp/$T.jar"
+          done
       - name: 检测生命周期与修复建议（纯 JVM，#77）
         run: |
           set -euo pipefail
-          /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/lifecycle.jar \
-            apk/src/com/dsh/probe/BuildInfo.kt apk/src/com/dsh/probe/ProbeLifecycle.kt apk/src/com/dsh/probe/ExportFlow.kt \
-            apk/src/com/dsh/probe/Suggestions.kt apk/src/com/dsh/probe/Sensitive.kt \
-            apk/src/com/dsh/probe/JudgeKeys.kt apk/src/com/dsh/probe/Scorer.kt \
-            apk/src/com/dsh/probe/Consistency.kt \
-            apk/src/com/dsh/probe/UiSummary.kt apk/src/com/dsh/probe/CapabilityResult.kt apk/src/com/dsh/probe/SensorCapability.kt apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt apk/src/com/dsh/probe/CapabilityResult.kt \
-            apk/src/com/dsh/probe/SensorCapability.kt apk/src/com/dsh/probe/CameraCapability.kt apk/src/com/dsh/probe/CodecAudioCapability.kt \
-            apk/src/com/dsh/probe/ReportContent.kt \
-            apk/test/com/dsh/probe/ProbeLifecycleTest.kt
+          mapfile -t SRC < <(python3 scripts/kotlin_sources.py lifecycle)
+          /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/lifecycle.jar "${SRC[@]}"
           java -jar /tmp/lifecycle.jar
+      - name: 安装 Kotlin
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/kotlin.zip \
+            https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip
+          unzip -q /tmp/kotlin.zip -d /tmp
+          /tmp/kotlinc/bin/kotlinc -version
+      - name: 全部样本逐项比对
+        env:
+          KOTLINC: /tmp/kotlinc/bin/kotlinc
+          CI: 'true'
+        run: ./tests/parity.sh
+      - name: 变异测试（改坏判据必须被发现）
+        env:
+          KOTLINC: /tmp/kotlinc/bin/kotlinc
+        run: ./tests/mutation_test.sh
+      - name: 交付物敏感值扫描（含 Kotlin）
+        env:
+          KOTLINC: /tmp/kotlinc/bin/kotlinc
+          CI: 'true'
+        run: ./tests/canary_test.sh
 
   kotlin-parity:
     name: 双实现一致性 + 变异测试
