@@ -3,7 +3,7 @@ camera,declared,CAM_COUNT/CAM_IDS,PASS,PASS,已实现(v1.7.4)
 camera,discoverable,CAM_IDS,PASS,PASS,已实现(v1.7.4)
 camera,callable,CAM_FRAMES,PASS(授权轮)/NOT_RUN(零权限),PASS(授权轮)/NOT_RUN(零权限),已实现(v1.7.4)
 camera,exercised,CAM_FRAMES 两帧比较,PASS(frames=2 identical=false lum_std=0.50),PASS(frames=2 identical=false),已实现(v1.7.4)
-camera,sustained,—,NOT_RUN,NOT_RUN,暂不做
+camera,sustained,CAM_BURST (3s/6 帧),UNKNOWN(真机未采连拍),PASS(n=6 span=1989ms identical_pairs=3/5),已实现(v1.8.0)
 sensor.accel,declared,FP/sensor 列表,PASS,PASS,已实现(v1.6.6)
 sensor.accel,callable,M_SENSOR_NOISE regA,UNKNOWN(未复测/v1.6.0 证据为 accel_n=0),PASS(合成传感器),已实现(v1.6.6)
 sensor.accel,exercised,M_SENSOR_NOISE std/样本,FAIL(0 样本，v1.6.0 时点),PASS(4 样本),已实现(v1.6.6)
