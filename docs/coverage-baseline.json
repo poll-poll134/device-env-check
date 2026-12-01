@@ -2,7 +2,7 @@
  "version": 1,
  "samples": {
   "fixture:probe-boundary.txt": {
-   "ratio": 0.8889,
+   "ratio": 0.8913,
    "assessable": true,
    "gaps": [
     "K06",
@@ -13,7 +13,7 @@
    ]
   },
   "fixture:probe-cloud-a53.txt": {
-   "ratio": 0.8889,
+   "ratio": 0.8913,
    "assessable": true,
    "gaps": [
     "K06",
@@ -24,7 +24,7 @@
    ]
   },
   "fixture:probe-cloud-redmi.txt": {
-   "ratio": 0.8889,
+   "ratio": 0.8913,
    "assessable": true,
    "gaps": [
     "K06",
@@ -35,7 +35,7 @@
    ]
   },
   "fixture:probe-err.txt": {
-   "ratio": 0.8222,
+   "ratio": 0.8261,
    "assessable": true,
    "gaps": [
     "I03",
@@ -49,7 +49,7 @@
    ]
   },
   "fixture:probe-minimal.txt": {
-   "ratio": 0.0222,
+   "ratio": 0.0217,
    "assessable": false,
    "gaps": [
     "H01",
@@ -82,6 +82,7 @@
     "H09",
     "I04",
     "I05",
+    "I06",
     "I07",
     "I10",
     "K04",
@@ -99,7 +100,7 @@
    ]
   },
   "fixture:probe-missing.txt": {
-   "ratio": 0.7778,
+   "ratio": 0.7826,
    "assessable": true,
    "gaps": [
     "K03",
@@ -115,7 +116,7 @@
    ]
   },
   "fixture:probe-real-pja110.txt": {
-   "ratio": 0.9111,
+   "ratio": 0.913,
    "assessable": true,
    "gaps": [
     "K06",
@@ -125,7 +126,7 @@
    ]
   },
   "fixture:probe-unknown-soc.txt": {
-   "ratio": 0.8889,
+   "ratio": 0.8913,
    "assessable": true,
    "gaps": [
     "K06",
@@ -136,7 +137,7 @@
    ]
   },
   "evidence:v180-3878-zero-probe.txt": {
-   "ratio": 0.8667,
+   "ratio": 0.8696,
    "assessable": true,
    "gaps": [
     "K06",
@@ -148,7 +149,7 @@
    ]
   },
   "evidence:v190-3718-probe.txt": {
-   "ratio": 0.8667,
+   "ratio": 0.8696,
    "assessable": true,
    "gaps": [
     "K06",
@@ -160,7 +161,7 @@
    ]
   },
   "evidence:v190-3878-probe.txt": {
-   "ratio": 0.8667,
+   "ratio": 0.8696,
    "assessable": true,
    "gaps": [
     "K06",

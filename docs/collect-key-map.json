@@ -434,8 +434,10 @@
    "used_by": []
   },
   "G_gsm_version_ril-impl": {
-   "role": "diagnostic",
-   "used_by": []
+   "role": "judge",
+   "used_by": [
+    "I06"
+   ]
   },
   "G_persist_gpu_renderer": {
    "role": "diagnostic",
