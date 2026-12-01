@@ -52,6 +52,8 @@ object CameraCapability {
                     CapabilityResult.NOT_RUN, reason = "permission_denied")
                 out += CapabilityResult("camera", CapabilityResult.EXERCISED,
                     CapabilityResult.NOT_RUN, reason = "permission_denied")
+                out += CapabilityResult("camera", CapabilityResult.SUSTAINED,
+                    CapabilityResult.NOT_RUN, reason = "permission_denied")
                 return out
             }
             frames.isEmpty() -> {
@@ -102,6 +104,32 @@ object CameraCapability {
             reason = when (status) {
                 CapabilityResult.FAIL -> "no_frame"
                 CapabilityResult.UNKNOWN -> "frames_insufficient"
+                else -> ""
+            },
+            elapsedMs = elapsedMs)
+
+        // sustained：3 秒窗口内多帧连拍（#88），只看"能否持续出帧"，不重复判假帧
+        val burst = (kv["CAM_BURST"] ?: "").trim()
+        val bn = field(burst, "n")?.toIntOrNull()
+        val spanMs = field(burst, "span_ms")?.toLongOrNull()
+        val sustained = when {
+            burst.isEmpty() -> CapabilityResult.UNKNOWN
+            burst.startsWith("ERR:SecurityException") -> CapabilityResult.NOT_RUN
+            burst == "no-camera" -> CapabilityResult.NOT_APPLICABLE
+            burst.startsWith("ERR:") || burst.contains("timeout") || burst.contains("failed") ->
+                CapabilityResult.FAIL
+            bn == null -> CapabilityResult.UNKNOWN
+            bn == 0 -> CapabilityResult.FAIL
+            bn >= 4 && (spanMs ?: 0) >= 1000 -> CapabilityResult.PASS
+            else -> CapabilityResult.UNKNOWN
+        }
+        out += CapabilityResult("camera", CapabilityResult.SUSTAINED, sustained,
+            evidence = "CAM_BURST=" + burst.take(100),
+            reason = when {
+                burst.isEmpty() -> "not_collected"
+                sustained == CapabilityResult.NOT_RUN -> "permission_denied"
+                sustained == CapabilityResult.FAIL -> "burst_failed"
+                sustained == CapabilityResult.UNKNOWN -> "burst_insufficient"
                 else -> ""
             },
             elapsedMs = elapsedMs)
