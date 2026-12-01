@@ -56,7 +56,7 @@ for i in $(seq 1 "$ROUNDS"); do
   rc=$?
   set -e
   if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then
-    echo "[FAIL] 第 $i 轮评分失败（exit=$rc），不读取任何旧结果"
+    echo "[FAIL] 第 $i 轮评分失败（exit=${rc}），不读取任何旧结果"
     exit 4
   fi
   [ -s "$OUT/score-zero.json" ] || { echo "[FAIL] 第 $i 轮没有生成 score JSON"; exit 4; }
