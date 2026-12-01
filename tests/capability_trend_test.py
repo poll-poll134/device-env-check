@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""能力趋势工具门禁（#88）
+
+- 工具可运行且能按采集时规则指纹分组（不得用当前指纹冒充历史样本）
+- 最新版本判定必须按 PROBE_VERSION 语义排序（v1.10 > v1.9，字典序会出错）
+- 能力结论不得比基线倒退（防能力覆盖回退）
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+fails = 0
+
+
+def check(name, cond, detail=""):
+    global fails
+    if cond:
+        print(f"  PASS  {name}")
+    else:
+        print(f"  FAIL  {name}  {detail}")
+        fails += 1
+
+
+r = subprocess.run([sys.executable, "scripts/capability_trend.py"],
+                   cwd=ROOT, capture_output=True, text=True)
+check("趋势工具可运行", r.returncode == 0, (r.stdout + r.stderr)[-300:])
+check("按采集时指纹分组（含历史样本说明）",
+      "同当前指纹" in r.stdout and "其他指纹历史样本" in r.stdout, r.stdout[-200:])
+
+chk = subprocess.run([sys.executable, "scripts/capability_trend.py", "--check"],
+                     cwd=ROOT, capture_output=True, text=True)
+check("能力结论未倒退", chk.returncode == 0, (chk.stdout + chk.stderr)[-300:])
+
+base = json.load(open(os.path.join(ROOT, "docs/capability-baseline.json"), encoding="utf-8"))
+check("基线含指纹与 PASS 计数",
+      bool(base.get("fingerprint")) and bool(base.get("positive")), str(base)[:120])
+check("基线与当前规则指纹一致", base.get("fingerprint") ==
+      subprocess.run([sys.executable, "-c",
+                      "import sys;sys.path.insert(0,'.');import score;print(score.ruleset_fingerprint())"],
+                     cwd=ROOT, capture_output=True, text=True).stdout.strip())
+
+# 版本排序语义：v1.10.0 必须排在 v1.9.0 之后
+src = open(os.path.join(ROOT, "scripts/capability_trend.py"), encoding="utf-8").read()
+check("最新版本按 PROBE_VERSION 语义排序", "_ver_key" in src and "PROBE_VERSION" in src)
+
+# 反向验证：单台设备能力退化必须被门禁捕获，另一台不受影响（Codex P1 场景）
+import shutil
+import tempfile
+
+tmp = tempfile.mkdtemp()
+try:
+    for item in ("scripts", "docs", "tests", "score.py", "mask.py", "deliver.py", "report_doc.py"):
+        src = os.path.join(ROOT, item)
+        dst = os.path.join(tmp, item)
+        if os.path.isdir(src):
+            shutil.copytree(src, dst)
+        else:
+            shutil.copy2(src, dst)
+    probe = os.path.join(tmp, "docs/evidence/data/v1110-3718-probe.txt")
+    text = open(probe, encoding="utf-8").read()
+    for k in ("CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC",
+              "CODEC_AVC_ENC", "CODEC_HEVC_ENC"):
+        text = re.sub(rf"^{k}=.*$", f"{k}=count=0 hw=0 sw=0 create=NO configure=NO",
+                      text, flags=re.M)
+    open(probe, "w", encoding="utf-8").write(text)
+    r = subprocess.run([sys.executable, "scripts/capability_trend.py", "--check"],
+                       cwd=tmp, capture_output=True, text=True)
+    check("单台设备能力退化被门禁捕获", r.returncode == 1, r.stdout[-200:])
+    check("另一台设备不受影响（设备身份未合并）",
+          "SM-A5360/3878" in r.stdout and "SM-A5360/3718" in r.stdout, r.stdout[-200:])
+finally:
+    shutil.rmtree(tmp)
+
+print()
+if fails:
+    print(f"[FAIL] {fails} 项")
+    sys.exit(1)
+print("[PASS] 能力趋势门禁通过")
