@@ -80,16 +80,10 @@ def main():
     render_dir = os.path.join(tmp, "rendered")
     kotlinc = os.environ.get("KOTLINC", "kotlinc")
     jar = os.path.join(tmp, "noise.jar")
-    cmd = [kotlinc, "-include-runtime", "-d", jar,
-           "apk/src/com/dsh/probe/BuildInfo.kt", "apk/src/com/dsh/probe/JudgeKeys.kt",
-           "apk/src/com/dsh/probe/Sensitive.kt",
-           "apk/src/com/dsh/probe/Scorer.kt", "apk/src/com/dsh/probe/Consistency.kt",
-           "apk/src/com/dsh/probe/Suggestions.kt", "apk/src/com/dsh/probe/UiSummary.kt",
-           "apk/src/com/dsh/probe/CapabilityResult.kt",
-           "apk/src/com/dsh/probe/SensorCapability.kt",
-           "apk/src/com/dsh/probe/CameraCapability.kt",
-           "apk/src/com/dsh/probe/CodecAudioCapability.kt",
-           "apk/src/com/dsh/probe/ReportContent.kt", "tests/delivery/NoiseMain.kt"]
+    # 源集合由 scripts/kotlin_sources.py 统一给出（避免与仓库其它编译列表漂移）
+    src = subprocess.run([sys.executable, "scripts/kotlin_sources.py", "delivery"],
+                         cwd=ROOT, capture_output=True, text=True, check=True)
+    cmd = [kotlinc, "-include-runtime", "-d", jar] + [x for x in src.stdout.split("\n") if x]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         print("  FAIL  交付内容渲染失败（kotlinc）")

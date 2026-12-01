@@ -11,6 +11,8 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/repo"
 for f in score.py mask.py deliver.py report_doc.py; do cp "$f" "$TMP/repo/"; done
 cp -R apk tests "$TMP/repo/"
+# parity.sh 依赖 scripts/kotlin_sources.py 提供编译源集合（单一事实来源）
+cp -R scripts "$TMP/repo/"
 
 # 变异：把 I05 的阈值从 >0 改成 >9999，A53 样本应因此从 HIT 变 MISS
 python3 - "$TMP/repo/score.py" <<'PY'
