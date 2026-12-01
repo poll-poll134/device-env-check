@@ -854,7 +854,10 @@ def _cap_camera(kv):
     frames = (kv.get("CAM_FRAMES") or "").strip()
     burst = (kv.get("CAM_BURST") or "").strip()
 
-    count = _cap_int({"__v": count_raw}, "__v", default=None) if count_raw.isdigit() else None
+    try:
+        count = int(count_raw) if count_raw else None
+    except ValueError:
+        count = None
     if count is not None and count > 0:
         out.append(_cap("camera", "declared", CAP_PASS, "CAM_COUNT=%s" % count_raw))
     elif count == 0:
@@ -891,8 +894,12 @@ def _cap_camera(kv):
         n = _cap_int(frames, "frames")
         bytes_field = _kv_field(frames, "bytes") or "0/0"
         a, _, b = bytes_field.partition("/")
-        ba = _cap_int({"__v": a}, "__v") if (a or "").isdigit() else 0
-        bb = _cap_int({"__v": b}, "__v") if (b or "").isdigit() else 0
+        def _si(x):
+            try:
+                return int(x) if x else 0
+            except (TypeError, ValueError):
+                return 0
+        ba, bb = _si(a), _si(b)
         status = CAP_PASS if (n >= 2 and ba > 0 and bb > 0) else (
             CAP_FAIL if n == 0 else CAP_UNKNOWN)
         out.append(_cap("camera", "exercised", status,
