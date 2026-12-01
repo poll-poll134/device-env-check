@@ -59,6 +59,29 @@ for n in (14, 15, 16):
     check(f"{n} 位号码脱敏后仍为 {n} 位", mask.mask_value(KEY, v) == "9" * n,
           mask.mask_value(KEY, v))
 
+# 端到端：mask → deliver --check / --check-json 必须通过（P1：新占位不能被交付校验误拒）
+import json
+import subprocess
+import tempfile
+
+with tempfile.TemporaryDirectory() as d:
+    raw = {"B_MODEL": "TEST", "G_persist_radio_vsim_dbg_imei": real,
+           "G_persist_radio_vsim_imsi": "3" * 15, "G_persist_radio_vsim_iccid": "8" * 20}
+    masked = mask.mask_kv(raw)
+    txt = os.path.join(d, "raw.txt")
+    with open(txt, "w", encoding="utf-8") as f:
+        for k, v in masked.items():
+            f.write(f"{k}={v}\n")
+    r = subprocess.run([sys.executable, "deliver.py", "--check", txt],
+                       cwd=ROOT, capture_output=True, text=True)
+    check("脱敏后 deliver --check 通过", r.returncode == 0, r.stdout[-120:])
+
+    js = os.path.join(d, "s.json")
+    json.dump(masked, open(js, "w", encoding="utf-8"))
+    r = subprocess.run([sys.executable, "deliver.py", "--check-json", js],
+                       cwd=ROOT, capture_output=True, text=True)
+    check("脱敏后 deliver --check-json 通过", r.returncode == 0, r.stdout[-120:])
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
