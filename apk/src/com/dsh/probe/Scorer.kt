@@ -20,7 +20,8 @@ object Scorer {
         val hit: Int,
         val scored: Int,
         val collected: Int,
-        val score: Int,
+        /** 相对指数：一位小数，与 Python 侧 round(...,1) 一致（规则集 1.3.0 固定分母） */
+        val score: Double,
         /** 证据覆盖率（#44）：有证据判据 / 有依赖声明的判据 */
         val evidenceRatio: Double = 1.0,
         val evidenceChecks: Int = 0,
@@ -323,12 +324,16 @@ object Scorer {
         val fixed = items.map {
             if (it.id == "CAM01" && it.detail.startsWith("ERR")) it.copy(verdict = "INFO") else it
         }
-        val scored = fixed.filter { it.verdict != "INFO" }
+        // P0 裁定（方案 A+B）：计分分母固定为规则集定义的计分集，不随采集可用性变化；
+        // 采集可用性判据（JudgeKeys.AVAILABILITY）单独展示、不计分。
+        val scoredSet = JudgeKeys.SCORED_IDS
+        val scored = fixed.filter { it.id in scoredSet }
         val hit = scored.count { it.verdict == "HIT" }
-        val score = if (scored.isEmpty()) 0 else ((scored.size - hit) * 100) / scored.size
+        val scoreExact = if (scored.isEmpty()) 0.0
+        else ((scored.size - hit) * 1000.0 / scored.size).let { Math.round(it) / 10.0 }
         val (ratio, evChecks, evTotal) = coverageOf(kv)
         val assessable = evTotal == 0 || ratio >= JudgeKeys.MIN_ASSESSABLE_RATIO
-        return Result(fixed, hit, scored.size, fixed.size, score,
+        return Result(fixed, hit, scored.size, fixed.size, scoreExact,
             ratio, evChecks, evTotal, assessable)
     }
 

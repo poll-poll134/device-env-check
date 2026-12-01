@@ -37,10 +37,14 @@ def main():
         print(e)
         return 2
     rows = js["rows"]
-    hits = [r for r in rows if r["verdict"] == "HIT"]
-    miss = [r for r in rows if r["verdict"] == "MISS"]
-    info = [r for r in rows if r["verdict"] == "INFO"]
-    total = js["total"]
+    # 计分口径（规则集 1.3.0+）：分母固定为 scored_ids；
+    # 采集可用性项（AVAILABILITY）与固定 INFO 项不计分，缺证据的计分项计入未命中。
+    scored_ids = set(js.get("scored_ids") or [r["id"] for r in rows
+                                             if r["verdict"] in ("HIT", "MISS")])
+    hits = [r for r in rows if r["id"] in scored_ids and r["verdict"] == "HIT"]
+    miss = [r for r in rows if r["id"] in scored_ids and r["verdict"] != "HIT"]
+    info = [r for r in rows if r["id"] not in scored_ids]
+    total = len(scored_ids)
 
     L = []
     a = L.append
@@ -109,6 +113,30 @@ def main():
         h = sum(1 for r in rs if r["verdict"] == "HIT")
         a(f"| {CATS.get(c, c)} | {h} / {len(rs)} |")
     a("")
+    a("## 2.1 评分口径（规则集固定分母）")
+    a("")
+    a("> 自规则集 1.3.0 起，计分分母由规则集固定，不再随单次采集可用性变化；")
+    a("> 采集可用性类检查单独列出，缺证据的计分项按未命中处理并在下方「证据缺口」中标注。")
+    a("")
+    gaps = js.get("evidence_gaps") or []
+    avail = js.get("availability") or []
+    a(f"- 计分项数：{js.get('total')}（固定）")
+    a(f"- 证据缺口：{len(gaps)} 项")
+    a(f"- 采集可用性项（不计分）：{len(avail)} 项")
+    a("")
+    if gaps:
+        a("| 证据缺口项 | 说明 |")
+        a("|---|---|")
+        for g in gaps:
+            a(f"| `{g['id']}` | {g.get('name') or ''}（{g.get('detail') or '采集不可用'}） |")
+        a("")
+    if avail:
+        a("| 采集可用性项 | 观测 |")
+        a("|---|---|")
+        for r in avail:
+            a(f"| `{r['id']}` | {r['verdict']} · {r.get('detail') or ''} |")
+        a("")
+
     a("## 3. 维度覆盖")
     a("")
     a("| 维度 | 项数 | 状态 |")

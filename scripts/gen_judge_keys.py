@@ -21,6 +21,11 @@ def main():
             continue
         for cid in meta.get("used_by") or []:
             by_check.setdefault(cid, []).append(key)
+    import sys
+    sys.path.insert(0, ROOT)
+    import score as _score
+    scored_ids = _score.scored_ids()
+    availability = sorted(_score.AVAILABILITY)
     lines = [
         "package com.dsh.probe",
         "",
@@ -40,7 +45,20 @@ def main():
     for cid in sorted(by_check):
         arr = ", ".join(f'"{k}"' for k in sorted(by_check[cid]))
         lines.append(f'        "{cid}" to listOf({arr}),')
-    lines += ["    )", "}", ""]
+    lines += ["    )", ""]
+    lines.append("    /** 固定计分集（规则集 1.3.0，P0 裁定方案 A）：不随采集可用性变化 */")
+    lines.append("    val SCORED_IDS: Set<String> = setOf(")
+    for cid in scored_ids:
+        lines.append(f'        "{cid}",')
+    lines.append("    )")
+    lines.append("")
+    lines.append("    /** 采集可用性判据（方案 B）：不计分，单独展示 */")
+    lines.append("    val AVAILABILITY: Set<String> = setOf(")
+    for cid in availability:
+        lines.append(f'        "{cid}",')
+    lines.append("    )")
+    lines.append("}")
+    lines.append("")
     open(OUT, "w", encoding="utf-8").write("\n".join(lines))
     print(f"written: {OUT}（{len(by_check)} 个判据）")
 
