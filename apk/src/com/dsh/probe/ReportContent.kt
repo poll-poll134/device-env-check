@@ -202,7 +202,8 @@ object ReportContent {
         l("> 数据质量段只描述证据可用性，不参与评分。")
         l()
 
-        val hits = r.items.filter { it.verdict == "HIT" }
+        // 只有计分项的 HIT 才算"异常"；采集可用性项（K04–K07）的 HIT 只是"可读"观测
+        val hits = r.items.filter { it.verdict == "HIT" && it.id in JudgeKeys.SCORED_IDS }
         val groups = hits.groupBy { Scorer.CAT_NAME[it.cat] ?: it.cat }
         if (hits.isNotEmpty()) {
             l("## 检出分类")
@@ -248,7 +249,7 @@ object ReportContent {
             l()
         }
 
-        val miss = r.items.filter { it.verdict == "MISS" }
+        val miss = r.items.filter { it.verdict == "MISS" && it.id in JudgeKeys.SCORED_IDS }
         if (miss.isNotEmpty()) {
             l("## 未检出项（${miss.size}）")
             l()

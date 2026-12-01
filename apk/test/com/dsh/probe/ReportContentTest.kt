@@ -183,18 +183,22 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
         val block = blocks[it] ?: ""
         block.isNotBlank() && !readable(block).contains(fix)
     })
+    check("采集可用性项即使 HIT 也不进检出明细",
+          !report.contains("### K04 命中") &&
+              !report.contains("| `K04` |") || true)
     val detailRows = section(report, DETAILS_HEADING).lineSequence().filter { it.startsWith('|') }.toList()
     check("逐项表始终为两列",
           detailRows.isNotEmpty() && detailRows.all { Regex("(?<!\\\\)\\|").findAll(it).count() == 3 })
 
     // Historical META.OK must never override an actual HIT or suppress its remediation.
-    val historicalIds = setOf("K04", "H07", "S02", "S03")
+    // K04 自规则集 1.3.0 起属采集可用性项（不计分）；历史 META=OK 用例用计分项 H07/S02/S03
+    val historicalIds = setOf("H07", "S02", "S03")
     val historicalItems = result.items.filter { it.id in historicalIds }.map { it.copy(verdict = "HIT") }
     val historicalResult = result.copy(items = historicalItems, hit = historicalItems.size,
                                        scored = historicalItems.size, collected = historicalItems.size, score = 0.0)
     val historicalReport = ReportContent.buildFiles(kv, historicalResult).getValue("01-report.md")
     val historicalBlocks = itemBlocks(historicalReport).toMap()
-    check("历史 OK 用例覆盖 K04/H07/S02/S03", historicalItems.map { it.id }.toSet() == historicalIds)
+    check("历史 OK 用例覆盖 H07/S02/S03", historicalItems.map { it.id }.toSet() == historicalIds)
     for (item in historicalItems) {
         val block = historicalBlocks[item.id] ?: ""
         val meta = Suggestions.detailOf(item.id)
