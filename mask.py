@@ -68,6 +68,11 @@ def mask_value(key, value):
         return _mask(value, 4, 2)
     if style == "tail":
         return _mask(value, 2, 0)
+    # numeric（IMEI/IMSI/ICCID 等）：替换为等长全 9 占位。
+    # 理由：保留"可读 + 长度"语义，使依赖号码形状的判据（如 I07 vsim IMEI 可读）
+    # 在脱敏后仍可复算；否则真实样本入库后证据复算会与记录不一致。
+    if style == "numeric" and re.fullmatch(r"\d{6,}", value or ""):
+        return "9" * len(value)
     return _mask(value, 4, 2)
 
 

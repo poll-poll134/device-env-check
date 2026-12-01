@@ -48,7 +48,9 @@ object Sensitive {
             "mac" -> mask(value, 5, 2)
             "id" -> mask(value, 4, 2)
             "tail" -> mask(value, 2, 0)
-            else -> mask(value, 4, 2)
+            // numeric：替换为等长全 9 占位（与 mask.py 一致），保留"可读 + 长度"语义
+            else -> if (Regex("""\d{6,}""").matches(value)) "9".repeat(value.length)
+            else mask(value, 4, 2)
         }
     }
 
