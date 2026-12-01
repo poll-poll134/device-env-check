@@ -173,27 +173,6 @@ jobs:
           mapfile -t SRC < <(python3 scripts/kotlin_sources.py lifecycle)
           /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/lifecycle.jar "${SRC[@]}"
           java -jar /tmp/lifecycle.jar
-      - name: 安装 Kotlin
-        run: |
-          set -euo pipefail
-          curl -sSL -o /tmp/kotlin.zip \
-            https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip
-          unzip -q /tmp/kotlin.zip -d /tmp
-          /tmp/kotlinc/bin/kotlinc -version
-      - name: 全部样本逐项比对
-        env:
-          KOTLINC: /tmp/kotlinc/bin/kotlinc
-          CI: 'true'
-        run: ./tests/parity.sh
-      - name: 变异测试（改坏判据必须被发现）
-        env:
-          KOTLINC: /tmp/kotlinc/bin/kotlinc
-        run: ./tests/mutation_test.sh
-      - name: 交付物敏感值扫描（含 Kotlin）
-        env:
-          KOTLINC: /tmp/kotlinc/bin/kotlinc
-          CI: 'true'
-        run: ./tests/canary_test.sh
 
   kotlin-parity:
     name: 双实现一致性 + 变异测试
