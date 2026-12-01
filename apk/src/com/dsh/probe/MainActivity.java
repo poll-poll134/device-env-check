@@ -649,6 +649,8 @@ public class MainActivity extends Activity {
         safe("CODEC_AVC_DEC", () -> codecCapability("video/avc"));
         safe("CODEC_HEVC_DEC", () -> codecCapability("video/hevc"));
         safe("CODEC_AV1_DEC", () -> codecCapability("video/av01"));
+        safe("CODEC_AVC_ENC", () -> codecCapability("video/avc", true));
+        safe("CODEC_HEVC_ENC", () -> codecCapability("video/hevc", true));
         safe("AUDIO_OUT_CAPS", MainActivity::audioOutCaps);
 
         // ---------------- 16. 机制自省（本轮新增） ----------------
@@ -1334,12 +1336,21 @@ public class MainActivity extends Activity {
      * 无运行时权限；云机常见"能枚举但创建/配置失败"，允许分层暴露真实能力。
      */
     private static String codecCapability(String mime) {
+        return codecCapability(mime, false);
+    }
+
+    /**
+     * 解码/编码器能力探测（#88）：枚举 → 创建 → 配置 三步分离。
+     *
+     * @param encoder true 表示探测编码器；false 探测解码器
+     */
+    private static String codecCapability(String mime, boolean encoder) {
         try {
             int count = 0, hw = 0, sw = 0;
             android.media.MediaCodecList list =
                     new android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS);
             for (android.media.MediaCodecInfo ci : list.getCodecInfos()) {
-                if (ci.isEncoder()) continue;
+                if (ci.isEncoder() != encoder) continue;
                 boolean supports = false;
                 for (String t : ci.getSupportedTypes()) {
                     if (t.equalsIgnoreCase(mime)) { supports = true; break; }
@@ -1351,7 +1362,8 @@ public class MainActivity extends Activity {
             android.media.MediaCodec c = null;
             String create = "NO";
             try {
-                c = android.media.MediaCodec.createDecoderByType(mime);
+                c = encoder ? android.media.MediaCodec.createEncoderByType(mime)
+                        : android.media.MediaCodec.createDecoderByType(mime);
                 create = (c == null) ? "NO" : "OK";
             } catch (Throwable t) {
                 create = "ERR:" + t.getClass().getSimpleName();
@@ -1360,7 +1372,14 @@ public class MainActivity extends Activity {
             if (c != null) {
                 try {
                     android.media.MediaFormat f = android.media.MediaFormat.createVideoFormat(mime, 640, 480);
-                    c.configure(f, null, null, 0);
+                    if (encoder) {
+                        f.setInteger(android.media.MediaFormat.KEY_BIT_RATE, 2_000_000);
+                        f.setInteger(android.media.MediaFormat.KEY_FRAME_RATE, 30);
+                        f.setInteger(android.media.MediaFormat.KEY_I_FRAME_INTERVAL, 1);
+                        c.configure(f, null, null, android.media.MediaCodec.CONFIGURE_FLAG_ENCODE);
+                    } else {
+                        c.configure(f, null, null, 0);
+                    }
                     configure = "OK";
                 } catch (Throwable t) {
                     configure = "ERR:" + t.getClass().getSimpleName();

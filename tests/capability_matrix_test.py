@@ -27,6 +27,10 @@ IMPL = [
      ["declared", "callable", "exercised"]),
     ("apk/src/com/dsh/probe/CodecAudioCapability.kt", "codec.av1.decode",
      ["declared", "callable", "exercised"]),
+    ("apk/src/com/dsh/probe/CodecAudioCapability.kt", "codec.avc.encode",
+     ["declared", "callable", "exercised"]),
+    ("apk/src/com/dsh/probe/CodecAudioCapability.kt", "codec.hevc.encode",
+     ["declared", "callable", "exercised"]),
     ("apk/src/com/dsh/probe/CodecAudioCapability.kt", "audio.output", ["declared", "callable"]),
 ]
 

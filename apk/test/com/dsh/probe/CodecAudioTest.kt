@@ -87,6 +87,23 @@ fun main() {
     check("HEVC 配置失败 → exercised=FAIL",
         by(r9, "codec.hevc.decode", "exercised")?.status == "FAIL")
 
+    // 9) 编码器：与解码器同一套三层语义（#88 扩展）
+    val enc = mapOf(
+        "CODEC_AVC_ENC" to "count=2 hw=1 sw=1 create=OK configure=OK",
+        "CODEC_HEVC_ENC" to "count=0 hw=0 sw=0 create=NO configure=NO"
+    )
+    val r10 = CodecAudioCapability.evaluate(enc)
+    check("AVC 编码器三层 PASS",
+        by(r10, "codec.avc.encode", "declared")?.status == "PASS" &&
+            by(r10, "codec.avc.encode", "callable")?.status == "PASS" &&
+            by(r10, "codec.avc.encode", "exercised")?.status == "PASS")
+    check("无 HEVC 编码器 → declared=FAIL(no_decoder)",
+        by(r10, "codec.hevc.encode", "declared")?.status == "FAIL")
+    check("编码器状态来自 ENC 键、不受 DEC 键影响",
+        by(r10, "codec.avc.encode", "declared")?.evidence?.contains("count=2") == true &&
+            by(r10, "codec.avc.encode", "callable")?.evidence?.contains("create=OK") == true,
+        by(r10, "codec.avc.encode", "declared")?.evidence ?: "null")
+
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
     println("[PASS] codec / audio 能力分层测试通过")

@@ -946,7 +946,9 @@ def _cap_codec_audio(kv):
     out = []
     for key, cap in (("CODEC_AVC_DEC", "codec.avc.decode"),
                      ("CODEC_HEVC_DEC", "codec.hevc.decode"),
-                     ("CODEC_AV1_DEC", "codec.av1.decode")):
+                     ("CODEC_AV1_DEC", "codec.av1.decode"),
+                     ("CODEC_AVC_ENC", "codec.avc.encode"),
+                     ("CODEC_HEVC_ENC", "codec.hevc.encode")):
         raw = (kv.get(key) or "").strip()
         if not raw:
             for layer in ("declared", "callable", "exercised"):
