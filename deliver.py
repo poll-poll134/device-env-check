@@ -6,6 +6,7 @@
     python3 deliver.py <原始 probe.txt> <输出文件>
     python3 deliver.py --check <文件> [<文件>...]   # 断言无明文敏感值残留
 """
+import re
 import sys
 
 from mask import is_sensitive, mask_text
@@ -64,7 +65,9 @@ def check(paths):
                 continue
             k, v = ln.split("=", 1)
             v = v.strip()
-            if is_sensitive(k.strip()) and v and "*" not in v and not v.startswith("ERR"):
+            masked_ok = ("*" in v or v.startswith("ERR")
+                         or re.fullmatch(r"(\d)\1+", v) is not None)  # 等长全 9 占位
+            if is_sensitive(k.strip()) and v and not masked_ok:
                 print(f"[FAIL] {p}: {k.strip()} 含明文值")
                 bad += 1
     print("[PASS] 交付文件无明文敏感值" if not bad else f"[FAIL] {bad} 处未脱敏/不可读")
