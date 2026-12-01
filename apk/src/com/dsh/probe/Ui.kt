@@ -178,9 +178,11 @@ object Ui {
         })
         // 首页只呈现已确认结论：身份冲突存在时才显示；未知/证据不足属于产品覆盖缺陷，
         // 不在首页展示（完整清单见导出报告的「数据质量」段）。
-        UiSummary.capabilityHeadline(SensorCapability.evaluate(kv) + CameraCapability.evaluate(kv) +
-            CodecAudioCapability.evaluate(kv) +
-            GraphicsCapability.evaluate(kv))?.let { line ->
+        // 可选专项能力（sensor metadata / camera burst / codec / audio / graphics）默认不采集，
+        // 首页也不展示其异常：核心首页只呈现风控围栏结论（#88 产品裁定）
+        val optCaps = SensorCapability.evaluate(kv) + CameraCapability.evaluate(kv) +
+                CodecAudioCapability.evaluate(kv) + GraphicsCapability.evaluate(kv)
+        UiSummary.capabilityHeadline(optCaps)?.let { line ->
             root.addView(tv(ctx, line, 12f, ORANGE).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, 8, 0, 0)

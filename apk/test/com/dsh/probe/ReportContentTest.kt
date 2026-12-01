@@ -109,19 +109,15 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("渲染不改变实际判定、分数或原始结果", result == before)
     check("摘要保留实际评分结果",
           files.getValue("03-summary.txt").contains("score=${result.score}\nhit=${result.hit}\nscored=${result.scored}\n"))
-    // #88：能力计数是新增键，不能破坏历史 4 行格式
+    // #88 产品裁定：核心交付摘要只含环境结论，能力计数不得混入
     val summary = files.getValue("03-summary.txt")
-    val head = summary.lines().take(4)
-    check("03-summary 前 4 行历史格式不变",
-          head[0].startsWith("model=") && head[1].startsWith("score=") &&
-              head[2].startsWith("hit=") && head[3].startsWith("scored="), head.toString())
-    check("03-summary 含五项能力计数",
-          listOf("capability_pass=", "capability_fail=", "capability_unknown=",
-                 "capability_not_run=", "capability_not_applicable=")
-              .all { summary.contains(it) })
-    check("03-summary 能力计数与能力结论一致",
-          summary.contains("capability_pass=") &&
-              summary.lines().filter { it.startsWith("capability_") }.size == 5)
+    check("03-summary 只含环境结论四行",
+          summary.trim().lines().size == 4 && summary.trim().lines().all {
+              it.startsWith("model=") || it.startsWith("score=") ||
+                  it.startsWith("hit=") || it.startsWith("scored=")
+          }, summary.trim())
+    check("03-summary 不含能力计数",
+          !summary.contains("capability_"), summary.trim())
 
     for (verdict in listOf("HIT", "MISS", "INFO")) {
         val items = result.items.filter { it.verdict == verdict }

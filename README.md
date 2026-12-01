@@ -34,8 +34,12 @@
 ## 支持范围与已验证设备
 
 **支持范围**：Android 10+（minSdk 29）的 arm64-v8a 设备；以普通应用身份运行，
-不依赖 root、系统签名或隐藏 API。已实现部分能力验证（传感器、相机、编解码、音频、图形），
-详见 [能力验证目标架构](docs/architecture/capability-verification-target.md)。
+不依赖 root、系统签名或隐藏 API。核心能力是**设备环境风控围栏与安全入口**（环境画像、
+一致性检测、相对指数与证据链）。
+
+> 传感器/相机连拍/编解码/音频/图形等属 **optional diagnostic（可选专项诊断）**，
+> 默认不采集、不进入核心报告与摘要；仅在显式 `--ez capabilities true` 时运行，
+> 不作为产品能力承诺。
 
 **已验证设备**（证据在 `docs/evidence/`，均记录 APK 哈希、commit、规则指纹）：
 

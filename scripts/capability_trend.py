@@ -77,6 +77,12 @@ def sample_rows():
         kv = load_kv(p)
         if not kv:
             continue
+        # 可选专项诊断默认不采集：没有专项键的样本（默认运行）不参与能力趋势
+        OPT_KEYS = ("CAM_BURST", "CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC",
+                    "CODEC_AVC_ENC", "CODEC_HEVC_ENC", "AUDIO_OUT_CAPS", "AUDIO_PLAY",
+                    "GPU_EGL")
+        if not any(k in kv for k in OPT_KEYS):
+            continue
         caps = score.capabilities(kv)
         if not caps:
             continue
