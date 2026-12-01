@@ -8,9 +8,9 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.15.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.15.0) | 范围隔离修正：泛硬件能力默认关闭，核心仍是设备环境风控围栏 |
+| **v1.16.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.16.0) | P0 评分分母稳定化（规则集 1.3.0：固定分母 + 采集可用性单列） |
 
-- APK SHA-256：`4ff762f8f460b10ad49b75f35e5a4d4c0c7e156333b266e587524df247e95daf`
+- APK SHA-256：`120523092faf980c82683c423967a875049286a7c6ef286f5b9ba129e221dccb`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
