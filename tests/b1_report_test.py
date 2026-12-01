@@ -43,10 +43,10 @@ try:
     text = open(report, encoding="utf-8").read()
 
     i_env = text.find("## 环境判据（计分）")
-    i_cap = text.find("## 能力矩阵（不计分，B1 占位）")
+    i_cap = text.find("## 能力验证（不计分）")
     i_qual = text.find("## 数据质量")
     check("三个分段都存在", min(i_env, i_cap, i_qual) >= 0)
-    check("分段顺序：环境 → 能力矩阵 → 数据质量", 0 <= i_env < i_cap < i_qual)
+    check("分段顺序：环境 → 能力验证 → 数据质量", 0 <= i_env < i_cap < i_qual)
 
     # 环境段逐项表行数 == chain=environment 数量
     env_part = text[i_env:i_cap]
@@ -65,7 +65,8 @@ try:
 
     # 能力矩阵占位不计数
     cap = text[i_cap:i_qual]
-    check("能力矩阵段标注占位、不分段计数", "B2" in cap or "占位" in cap)
+    check("能力段描述不参与评分", "不计分" in cap or "独立" in cap)
+    check("能力段含状态表头", "| 能力 | 层级 | 状态 |" in cap)
 
     # validate 必须包含 B1 的 V15–V20 且通过
     rj = os.path.join(tmp, "b.json")

@@ -243,11 +243,26 @@ def main():
     else:
         a("（旧版结果缺少 `identity_consistency`，请用当前 score.py 重新生成）")
     a("")
-    a("## 能力矩阵（不计分，B1 占位）")
+    a("## 能力验证（不计分）")
     a("")
-    a("B1 只保留能力链占位；功能能力测试在 B2 引入。"
-      "本报告当前全部内容属于环境链（`chain=environment`）。")
-    a("")
+    caps = js.get("capabilities") or []
+    if caps:
+        a("> 描述设备能力在本环境中的可观测状态（声明/发现/调用/跑出数据），"
+          "与环境判据的 HIT/MISS/INFO 相互独立；`UNKNOWN` 表示未观测到，不等同于失败。")
+        a("")
+        a("| 能力 | 层级 | 状态 | 证据 / 原因 |")
+        a("|---|---|---|---|")
+        for c in caps:
+            detail = "；".join(x for x in (c.get("evidence") or "", c.get("reason") or "") if x)
+            a(f"| {c['capability']} | {c['layer']} | {c['status']} | {detail} |")
+        a("")
+        summ = js.get("capability_summary") or {}
+        if summ:
+            a("状态计数：" + "、".join(f"{k} {v}" for k, v in sorted(summ.items())))
+            a("")
+    else:
+        a("（旧版结果缺少 `capabilities`，请用当前 score.py 重新生成）")
+        a("")
     a("## 数据质量")
     a("")
     tests = js.get("tests")

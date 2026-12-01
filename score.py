@@ -730,6 +730,247 @@ def environment_assessment():
     }
 
 
+# ---------------- 能力验证（#88，与 App 侧 CapabilityResult 同语义）----------------
+
+CAP_LAYERS = ("declared", "discoverable", "callable", "exercised", "sustained")
+CAP_PASS, CAP_FAIL, CAP_UNKNOWN, CAP_NOT_RUN, CAP_NOT_APPLICABLE = (
+    "PASS", "FAIL", "UNKNOWN", "NOT_RUN", "NOT_APPLICABLE")
+
+
+def _cap(cap, layer, status, evidence="", reason="", elapsed_ms=-1):
+    return {"capability": cap, "layer": layer, "status": status,
+            "evidence": evidence, "reason": reason, "elapsedMs": elapsed_ms}
+
+
+def _kv_field(raw, key):
+    for part in (raw or "").split():
+        if part.startswith(key + "="):
+            return part.split("=", 1)[1]
+    return None
+
+
+def capabilities(kv):
+    """采集结果 → 能力分层结论（#88）。
+
+    与 App 侧 SensorCapability/CameraCapability/CodecAudioCapability 同语义：
+    FAIL（观测到不可用）≠ UNKNOWN（未观测）≠ NOT_RUN（未执行）≠ NOT_APPLICABLE（无此能力）。
+    """
+    out = []
+    out += _cap_sensor(kv)
+    out += _cap_camera(kv)
+    out += _cap_codec_audio(kv)
+    return out
+
+
+def _cap_sensor(kv):
+    out = []
+    raw = (kv.get("M_SENSOR_NOISE") or "").strip()
+    sen_list = kv.get("SEN_LIST") or ""
+    reg_a = _kv_field(raw, "regA")
+    reg_g = _kv_field(raw, "regG")
+    explicitly_none = raw == "no-sensor" or raw.startswith("ERR:no-sensor")
+
+    def declared_of(cap, keyword, reg, reg_name):
+        if keyword.lower() in sen_list.lower():
+            return _cap(cap, "declared", CAP_PASS, "sensor 列表含该类型")
+        if sen_list.strip():
+            return _cap(cap, "declared", CAP_NOT_APPLICABLE, "sensor 列表无该类型")
+        if explicitly_none:
+            return _cap(cap, "declared", CAP_NOT_APPLICABLE, "系统无该传感器")
+        if reg == "true":
+            return _cap(cap, "declared", CAP_PASS, reg_name + "=true（列表缺失，按注册结果兜底）")
+        if reg == "false":
+            return _cap(cap, "declared", CAP_FAIL, reg_name + "=false", "sensor_absent")
+        return _cap(cap, "declared", CAP_UNKNOWN, "无传感器列表与注册结果")
+
+    out.append(declared_of("sensor.accel", "Accelerometer", reg_a, "regA"))
+    out.append(declared_of("sensor.gyro", "Gyroscope", reg_g, "regG"))
+
+    if not raw or explicitly_none:
+        reason = "not_collected" if not raw else "no_sensor"
+        for cap in ("sensor.accel", "sensor.gyro"):
+            out.append(_cap(cap, "callable", CAP_UNKNOWN, reason=reason))
+            out.append(_cap(cap, "exercised", CAP_UNKNOWN, reason=reason))
+            out.append(_cap(cap, "sustained", CAP_UNKNOWN, reason=reason))
+        return out
+    if raw.startswith("ERR:"):
+        for cap in ("sensor.accel", "sensor.gyro"):
+            out.append(_cap(cap, "callable", CAP_FAIL, raw[:80], "collection_error"))
+            out.append(_cap(cap, "exercised", CAP_UNKNOWN, reason="collection_error"))
+            out.append(_cap(cap, "sustained", CAP_UNKNOWN, reason="collection_error"))
+        return out
+
+    for cap, n_key, std_key, hz_key, reg in (
+        ("sensor.accel", "accel_n", "accel_std", "accel_hz", reg_a),
+        ("sensor.gyro", "gyro_n", "gyro_std", "gyro_hz", reg_g),
+    ):
+        callable_status = CAP_PASS if reg == "true" else (CAP_FAIL if reg == "false" else CAP_UNKNOWN)
+        reg_name = "regA" if cap == "sensor.accel" else "regG"
+        out.append(_cap(cap, "callable", callable_status, "%s=%s" % (reg_name, reg),
+                        "register_failed" if reg == "false" else ""))
+        n = int(_kv_field(raw, n_key) or 0)
+        std = _kv_field(raw, std_key) or "n/a"
+        status = CAP_PASS if (n >= 3 and std != "n/a") else (CAP_FAIL if n == 0 else CAP_UNKNOWN)
+        out.append(_cap(cap, "exercised", status, "%s=%d %s=%s" % (n_key, n, std_key, std),
+                        "no_samples" if status == CAP_FAIL else
+                        ("samples_insufficient" if status == CAP_UNKNOWN else "")))
+        hz = _kv_field(raw, hz_key)
+        if hz is None:
+            out.append(_cap(cap, "sustained", CAP_UNKNOWN, "%s=n/a（请求 ≈50Hz）" % hz_key,
+                            "rate_not_collected"))
+        else:
+            try:
+                hzv = float(hz)
+            except ValueError:
+                hzv = None
+            if hzv is None:
+                out.append(_cap(cap, "sustained", CAP_UNKNOWN, "%s=%s" % (hz_key, hz),
+                                "rate_not_collected"))
+            elif hzv >= 25.0:
+                out.append(_cap(cap, "sustained", CAP_PASS, "%s=%s（请求 ≈50Hz）" % (hz_key, hz)))
+            elif hzv <= 0.0:
+                out.append(_cap(cap, "sustained", CAP_FAIL, "%s=%s" % (hz_key, hz), "no_callback_rate"))
+            else:
+                out.append(_cap(cap, "sustained", CAP_UNKNOWN, "%s=%s（请求 ≈50Hz）" % (hz_key, hz),
+                                "rate_below_requested"))
+    return out
+
+
+def _cap_camera(kv):
+    out = []
+    count_raw = (kv.get("CAM_COUNT") or "").strip()
+    ids = (kv.get("CAM_IDS") or "").strip()
+    frames = (kv.get("CAM_FRAMES") or "").strip()
+    burst = (kv.get("CAM_BURST") or "").strip()
+
+    try:
+        count = int(count_raw)
+    except ValueError:
+        count = None
+    if count is not None and count > 0:
+        out.append(_cap("camera", "declared", CAP_PASS, "CAM_COUNT=%s" % count_raw))
+    elif count == 0:
+        out.append(_cap("camera", "declared", CAP_FAIL, "CAM_COUNT=0", "no_camera"))
+    elif count_raw.startswith("ERR:"):
+        out.append(_cap("camera", "declared", CAP_UNKNOWN, "CAM_COUNT=%s" % count_raw, "enumeration_error"))
+    else:
+        out.append(_cap("camera", "declared", CAP_NOT_APPLICABLE, "CAM_COUNT 缺失"))
+
+    if ids and not ids.startswith("ERR:") and ids != "no-camera":
+        out.append(_cap("camera", "discoverable", CAP_PASS, "CAM_IDS=%s" % ids[:80]))
+    elif ids == "no-camera" or not ids:
+        out.append(_cap("camera", "discoverable", CAP_NOT_APPLICABLE, "CAM_IDS=%s" % ids))
+    else:
+        out.append(_cap("camera", "discoverable", CAP_UNKNOWN, "CAM_IDS=%s" % ids[:80]))
+
+    if frames.startswith("ERR:SecurityException"):
+        for layer in ("callable", "exercised"):
+            out.append(_cap("camera", layer, CAP_NOT_RUN, reason="permission_denied"))
+    elif not frames:
+        for layer in ("callable", "exercised"):
+            out.append(_cap("camera", layer, CAP_UNKNOWN, reason="not_collected"))
+    elif "open-timeout" in frames or "session-failed" in frames:
+        out.append(_cap("camera", "callable", CAP_FAIL, frames[:80], "open_failed"))
+        out.append(_cap("camera", "exercised", CAP_UNKNOWN, reason="open_failed"))
+    elif frames == "no-camera":
+        for layer in ("callable", "exercised"):
+            out.append(_cap("camera", layer, CAP_NOT_APPLICABLE, reason="no_camera"))
+    elif frames.startswith("ERR:"):
+        out.append(_cap("camera", "callable", CAP_FAIL, frames[:80], "call_error"))
+        out.append(_cap("camera", "exercised", CAP_UNKNOWN, reason="call_error"))
+    else:
+        out.append(_cap("camera", "callable", CAP_PASS, "capture session opened"))
+        n = int(_kv_field(frames, "frames") or 0)
+        bytes_field = _kv_field(frames, "bytes") or "0/0"
+        a, _, b = bytes_field.partition("/")
+        status = CAP_PASS if (n >= 2 and int(a or 0) > 0 and int(b or 0) > 0) else (
+            CAP_FAIL if n == 0 else CAP_UNKNOWN)
+        out.append(_cap("camera", "exercised", status,
+                        "frames=%d bytes=%s identical=%s lum_std=%s" % (
+                            n, bytes_field, _kv_field(frames, "identical"),
+                            _kv_field(frames, "lum_std")),
+                        "no_frame" if status == CAP_FAIL else
+                        ("frames_insufficient" if status == CAP_UNKNOWN else "")))
+
+    if not burst:
+        out.append(_cap("camera", "sustained", CAP_UNKNOWN, reason="not_collected"))
+    elif burst.startswith("ERR:SecurityException"):
+        out.append(_cap("camera", "sustained", CAP_NOT_RUN, reason="permission_denied"))
+    elif burst == "no-camera":
+        out.append(_cap("camera", "sustained", CAP_NOT_APPLICABLE, reason="no_camera"))
+    elif burst == "no-frame" or burst.startswith("ERR:") or "timeout" in burst or "failed" in burst:
+        out.append(_cap("camera", "sustained", CAP_FAIL, "CAM_BURST=%s" % burst[:80], "burst_failed"))
+    else:
+        try:
+            bn = int(_kv_field(burst, "n") or 0)
+            span = int(_kv_field(burst, "span_ms") or 0)
+        except ValueError:
+            bn, span = 0, 0
+        if bn == 0:
+            out.append(_cap("camera", "sustained", CAP_FAIL, "CAM_BURST=%s" % burst[:80], "burst_failed"))
+        elif bn >= 4 and span >= 1000:
+            out.append(_cap("camera", "sustained", CAP_PASS, "CAM_BURST=%s" % burst[:100]))
+        else:
+            out.append(_cap("camera", "sustained", CAP_UNKNOWN, "CAM_BURST=%s" % burst[:100],
+                            "burst_insufficient"))
+    return out
+
+
+def _cap_codec_audio(kv):
+    out = []
+    raw = (kv.get("CODEC_AVC_DEC") or "").strip()
+    if not raw:
+        for layer in ("declared", "callable", "exercised"):
+            out.append(_cap("codec.avc.decode", layer, CAP_UNKNOWN, reason="not_collected"))
+    elif raw.startswith("ERR:"):
+        for layer in ("declared", "callable", "exercised"):
+            out.append(_cap("codec.avc.decode", layer, CAP_UNKNOWN, raw[:80], "enumeration_error"))
+    else:
+        count = _kv_field(raw, "count")
+        create = _kv_field(raw, "create") or "NO"
+        configure = _kv_field(raw, "configure") or "NO"
+        declared = CAP_PASS if (count and int(count) > 0) else CAP_FAIL
+        out.append(_cap("codec.avc.decode", "declared", declared, raw[:100],
+                        "no_decoder" if declared == CAP_FAIL else ""))
+        callable_status = CAP_PASS if create == "OK" else (
+            CAP_FAIL if create.startswith("ERR:") else CAP_UNKNOWN)
+        out.append(_cap("codec.avc.decode", "callable", callable_status, "create=%s" % create,
+                        "create_failed" if callable_status == CAP_FAIL else ""))
+        exercised = CAP_PASS if configure == "OK" else (
+            CAP_FAIL if configure.startswith("ERR:") else CAP_UNKNOWN)
+        out.append(_cap("codec.avc.decode", "exercised", exercised,
+                        "configure=%s" % configure,
+                        "configure_failed" if exercised == CAP_FAIL else ""))
+
+    raw = (kv.get("AUDIO_OUT_CAPS") or "").strip()
+    if not raw:
+        for layer in ("declared", "callable"):
+            out.append(_cap("audio.output", layer, CAP_UNKNOWN, reason="not_collected"))
+    elif raw.startswith("ERR:"):
+        for layer in ("declared", "callable"):
+            out.append(_cap("audio.output", layer, CAP_UNKNOWN, raw[:80], "enumeration_error"))
+    else:
+        outs = _kv_field(raw, "outs")
+        create = _kv_field(raw, "create") or "NO"
+        declared = CAP_PASS if (outs and int(outs) > 0) else CAP_FAIL
+        out.append(_cap("audio.output", "declared", declared,
+                        "outs=%s speaker=%s" % (outs, _kv_field(raw, "speaker")),
+                        "no_output_device" if declared == CAP_FAIL else ""))
+        callable_status = CAP_PASS if create == "OK" else (
+            CAP_FAIL if create.startswith("ERR:") else CAP_UNKNOWN)
+        out.append(_cap("audio.output", "callable", callable_status, "create=%s" % create,
+                        "track_init_failed" if callable_status == CAP_FAIL else ""))
+    return out
+
+
+def capability_summary(caps):
+    """能力状态计数（报告摘要用）。"""
+    summary = {}
+    for c in caps:
+        summary[c["status"]] = summary.get(c["status"], 0) + 1
+    return summary
+
+
 # ---------------- B2 身份一致性（设计 docs/b2-design.md）----------------
 # 事实 → 来源键（顺序仅用于报告展示）
 IDENTITY_FACTS = {
@@ -1133,6 +1374,8 @@ def main():
                            device_profile=device_profile(kv),
                            environment_assessment=environment_assessment(),
                            identity_consistency=identity_consistency(kv),
+                           capabilities=capabilities(kv),
+                           capability_summary=capability_summary(capabilities(kv)),
                            ruleset=dict(version=RULESET_VERSION, fingerprint=ruleset_fingerprint(),
                                         checks=len(CHECKS)),
                            probe=dict(version=kv.get("PROBE_VERSION", "unknown")),

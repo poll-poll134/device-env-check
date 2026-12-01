@@ -5,7 +5,7 @@ import json
 import sys
 
 sys.path.insert(0, ".")
-from score import evaluate, parse, identity_consistency, device_profile  # noqa: E402
+from score import evaluate, parse, identity_consistency, device_profile, capabilities  # noqa: E402
 
 kv = parse(sys.argv[1])
 rows = evaluate(kv)
@@ -33,6 +33,16 @@ if kt["hit"] != hit:
     bad.append(f"命中数 py={hit} kt={kt['hit']}")
 if kt["score"] != score:
     bad.append(f"指数 py={score} kt={kt['score']}")
+
+# #88 能力分层（App 侧 CapabilityResult ↔ Python capabilities）
+if "capabilities" in kt:
+    py_caps = {f"{c['capability']}/{c['layer']}": f"{c['status']}|{c['reason']}"
+               for c in capabilities(kv)}
+    kt_caps = kt["capabilities"]
+    d = sorted(k for k in set(py_caps) | set(kt_caps) if py_caps.get(k) != kt_caps.get(k))
+    if d:
+        bad.append("能力分层不一致 " + ", ".join(
+            f"{k}(py={py_caps.get(k)},kt={kt_caps.get(k)})" for k in d))
 
 # B2 身份一致性（Kotlin 侧新增字段后强制对拍；旧版本 JSON 没有则跳过）
 if "identity" in kt:
