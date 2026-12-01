@@ -42,6 +42,7 @@ object GraphicsCapability {
         val gl = field(raw, "gl")
         val declared = when {
             gl == null -> CapabilityResult.UNKNOWN
+            gl == "?" -> CapabilityResult.UNKNOWN      // 采集器读不到 GLES 版本（Codex P2）
             gl.startsWith("ERR:") -> CapabilityResult.UNKNOWN
             else -> CapabilityResult.PASS
         }

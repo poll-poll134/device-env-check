@@ -1026,7 +1026,7 @@ def _cap_graphics(kv):
                 for layer in ("declared", "callable", "exercised")]
 
     gl = _kv_field(raw, "gl")
-    if not gl or gl.startswith("ERR:"):
+    if not gl or gl == "?" or gl.startswith("ERR:"):
         declared = _cap(cap, "declared", CAP_UNKNOWN, "gl=%s" % (gl or "?"), "gl_version_unreadable")
     else:
         declared = _cap(cap, "declared", CAP_PASS, "gl=%s" % gl)
