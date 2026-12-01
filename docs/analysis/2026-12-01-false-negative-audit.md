@@ -36,8 +36,8 @@
 `PH_IMEI`、`PH_LINE_NUMBER`、`PH_SUBSCRIBER_ID`、`PH_NETWORK_TYPE`、`L_GPS_LAST`、
 `L_NET_LAST`、`G_persist_radio_vsim_msisdn`、`S_DEVICE_NAME`（脱敏值）、`PH_OPERATOR`、`SYS_OS_VERSION`。
 
-其中 `persist.radio.vsim.*` 系列已有专门的 `G_persist_radio_vsim_dbg_*` 判据来源，
-`G_gsm_version_ril-impl` 是**另一个未覆盖的 vSIM 证据**（RIL 实现名 vsim-ril）。
+其中 `persist.radio.vsim.*` 系列已有 `G_persist_radio_vsim_dbg_*` 判据来源；
+RIL 实现名 `vsim-ril` 由 **I06** 覆盖（本轮修正采集键表归类后确认，不再列为缺口）。
 
 ## 与现有判据的关系
 
