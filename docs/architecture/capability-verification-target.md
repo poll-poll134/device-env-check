@@ -152,3 +152,16 @@ Camera 作为 Phase 2，先在**授权轮**（`--granted`）验证 callable/exer
 - 失败路径：无传感器 → `NOT_APPLICABLE`；注册失败 → `FAIL(reason=register_failed)`；样本不足 → `UNKNOWN`
 - 报告：独立分节，标注「不计分」
 - 测试：JVM 单测（合成输入）+ 云机实跑证据
+
+
+## 7. Runtime Integrity 拓扑（独立证据域）
+
+设备环境风控围栏除既有环境判据与可选能力诊断外，新增一份独立的 Runtime Integrity 研究拓扑，参考 DroidGuard 的静态环境、运行时执行、系统调用行为、设备信任链与遥测关联五个证据域。
+
+详见：[`runtime-integrity-topology.md`](runtime-integrity-topology.md)。
+
+边界：
+- 这是架构拓扑与研究方向，不代表 v1.15.0 已实现这些采集能力。
+- 不改变现有 46 项判据、评分算法或可选能力诊断状态。
+- 运行时完整性证据、能力诊断结果、硬件/远端信任证明保持独立语义。
+- 任何新增判据必须先有真实样本、权限边界、误报反例与可复现测试，不因拓扑收录而自动进入计分。
