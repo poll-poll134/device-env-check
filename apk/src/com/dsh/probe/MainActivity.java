@@ -1373,6 +1373,12 @@ public class MainActivity extends Activity {
                 try {
                     android.media.MediaFormat f = android.media.MediaFormat.createVideoFormat(mime, 640, 480);
                     if (encoder) {
+                        // 编码器必须显式指定支持的输入色度格式，否则 ACodec 直接 INVALID_OPERATION
+                        // （缺 KEY_COLOR_FORMAT 会把"可用编码器"误报成配置失败，Codex P2）
+                        int colorFormat = pickColorFormat(c, mime);
+                        if (colorFormat > 0) f.setInteger(android.media.MediaFormat.KEY_COLOR_FORMAT, colorFormat);
+                    }
+                    if (encoder) {
                         f.setInteger(android.media.MediaFormat.KEY_BIT_RATE, 2_000_000);
                         f.setInteger(android.media.MediaFormat.KEY_FRAME_RATE, 30);
                         f.setInteger(android.media.MediaFormat.KEY_I_FRAME_INTERVAL, 1);
@@ -1391,6 +1397,24 @@ public class MainActivity extends Activity {
                     + " create=" + create + " configure=" + configure;
         } catch (Throwable t) {
             return "ERR:" + t.getClass().getSimpleName();
+        }
+    }
+
+    /** 选择编码器支持的输入色度格式：优先 YUV420Flexible，其次第一个可用值。 */
+    private static int pickColorFormat(android.media.MediaCodec codec, String mime) {
+        try {
+            android.media.MediaCodecInfo info = codec.getCodecInfo();
+            if (info == null) return 0;
+            int[] fmts = info.getCapabilitiesForType(mime).colorFormats;
+            if (fmts == null || fmts.length == 0) return 0;
+            final int FLEXIBLE = 0x7F420888;  // COLOR_FormatYUV420Flexible
+            for (int f : fmts) if (f == FLEXIBLE) return f;
+            // 排除 surface/半平面等不适合 ByteBuffer 输入的值，优先平面 YUV420
+            for (int f : fmts) if (f == android.graphics.ImageFormat.YUV_420_888) return f;
+            for (int f : fmts) if (f == 19) return f;  // COLOR_FormatYUV420Planar
+            return fmts[0];
+        } catch (Throwable t) {
+            return 0;
         }
     }
 
