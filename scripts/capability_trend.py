@@ -109,8 +109,12 @@ def summarize(rows):
 
 
 def diff_versions(rows, old, new):
-    """同一设备在两个探针版本之间的能力变化（新增/丢失/状态变化）。"""
-    by_ver = {}
+    """同一设备在两个探针版本之间的能力变化（新增/丢失/状态变化）。
+
+    不同规则集指纹的样本不可直接比较（INFO 降级/判据变化会造成假变化），
+    这类设备会跳过并给出警告。
+    """
+    by_ver, fps = {}, {}
     for r in rows:
         cur = by_ver.setdefault(r["device"], {}).get(r["version"])
         # 同版本多份（如 zero/granted 两轮）合并：优先保留非 NOT_RUN 的更"实证"状态
@@ -122,26 +126,36 @@ def diff_versions(rows, old, new):
                         score.CAP_UNKNOWN, score.CAP_NOT_RUN):
                     cur[k] = v
                 cur.setdefault(k, v)
-    changed = False
+        fps.setdefault(r["device"], {}).setdefault(r["version"], set()).add(r["fingerprint"])
+
+    changed = skipped = 0
     for dev in sorted(by_ver):
         a, b = by_ver[dev].get(old), by_ver[dev].get(new)
         if a is None or b is None:
+            continue
+        fa, fb = fps[dev].get(old, set()), fps[dev].get(new, set())
+        if fa != fb or len(fa | fb) > 1:
+            print(f"  [SKIP] {dev}：{old} 与 {new} 采集于不同规则集 "
+                  f"({','.join(sorted(fa | fb))})，不比较")
+            skipped += 1
             continue
         added = sorted(set(b) - set(a))
         removed = sorted(set(a) - set(b))
         status = sorted(k for k in set(a) & set(b) if a[k] != b[k])
         if not (added or removed or status):
             continue
-        changed = True
-        print(f"\n## {dev}：{old} → {new}")
+        changed += 1
+        print(f"\n## {dev}：{old} → {new}（规则集 {sorted(fa)[0][:12]}）")
         for k in added:
             print(f"  + {k[0]}/{k[1]}: {b[k]}")
         for k in removed:
             print(f"  - {k[0]}/{k[1]}: 旧 {a[k]}")
         for k in status:
             print(f"  ~ {k[0]}/{k[1]}: {a[k]} → {b[k]}")
-    if not changed:
+    if not changed and not skipped:
         print(f"没有设备同时具备 {old} 与 {new} 的证据，或能力无变化")
+    elif skipped:
+        print(f"\n注意：{skipped} 台设备因规则集不同被跳过（跨版本比较必须同指纹）")
     return 0
 
 

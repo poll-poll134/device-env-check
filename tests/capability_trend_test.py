@@ -56,6 +56,14 @@ check("识别出编码器能力从 UNKNOWN 变 PASS",
 check("两轮证据合并时优先实证状态（不是 NOT_RUN 覆盖 PASS）",
       "--diff" in open(os.path.join(ROOT, "scripts/capability_trend.py"), encoding="utf-8").read())
 
+# 8) 跨规则集差分必须跳过而不是静默比较（Codex P2）
+rx = subprocess.run([sys.executable, "scripts/capability_trend.py", "--diff", "1.6.4", "1.11.0"],
+                    cwd=ROOT, capture_output=True, text=True)
+check("跨规则集差分被跳过", "[SKIP]" in rx.stdout or "规则集不同" in rx.stdout or
+      "没有设备同时具备" in rx.stdout, rx.stdout[-300:])
+check("同规则集差分正常输出（1.10→1.11）",
+      "1.10.0 → 1.11.0" in rd.stdout, rd.stdout[-200:])
+
 # 反向验证：单台设备能力退化必须被门禁捕获，另一台不受影响（Codex P1 场景）
 import shutil
 import tempfile
