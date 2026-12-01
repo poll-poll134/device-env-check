@@ -10,7 +10,7 @@
 |---|---|---|
 | **v1.6.4** | 待发布 | 补齐 App 导出报告逐项完整实测值（#82） | 修复 Activity 销毁后旧回调仍可能覆盖结果/重复导出（#80） | 修复检测无限加载、导出重试与启动开关恢复，补回报告修复建议 |
 
-- APK SHA-256：`7dde3757a0270c1903191d2476b8ab5008d6bf19bc1ff076e52f780c4e450c77`（v1.6.4；v1.6.3 为 `7dde3757a0270c1903191d2476b8ab5008d6bf19bc1ff076e52f780c4e450c77`）
+- APK SHA-256：`f44b6adea9e011709412fb332cd5bda8f3b35bfd9d913041dde05c725b5ba6e8`（v1.6.4；v1.6.3 为 `f44b6adea9e011709412fb332cd5bda8f3b35bfd9d913041dde05c725b5ba6e8`）
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0/v1.6.0 相同证书，可直接覆盖升级）
 - 历史版本：[v1.6.3](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.3) · [v1.6.2](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.2) · [v1.6.1](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.1) · [v1.6.0](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.0) · [v1.5.0](https://github.com/poll-poll134/device-env-check/releases/tag/v1.5.0)
 - 各版本变更：[docs/releases/v1.6.4.md](docs/releases/v1.6.4.md)
