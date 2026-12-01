@@ -140,7 +140,7 @@ object Ui {
         val sc = if (r.score >= 85) GREEN else if (r.score >= 60) ORANGE else RED
         root.addView(TextView(ctx).apply {
             // #44：证据不足时不给分数，避免「几乎空采集 = 100 分」误导
-            text = if (r.assessable) r.score.toString() else "—"
+            text = if (r.assessable) String.format(java.util.Locale.US, "%.1f", r.score) else "—"
             textSize = 62f
             setTextColor(Color.parseColor(sc))
             typeface = Typeface.DEFAULT_BOLD

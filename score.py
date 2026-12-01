@@ -42,7 +42,22 @@ HARD = {"K01", "K02", "K09", "I05", "I06", "I07", "I10"}
 INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT02", "B01", "K03"}
 
 # 判据集版本：判据语义、阈值、INFO 条件发生任何变化都必须递增
-RULESET_VERSION = "1.2.0"
+# 1.3.0：分母稳定化（P0 裁定方案 B+A）——采集可用性类判据移出评分、其余判据固定计入分母
+RULESET_VERSION = "1.3.0"
+
+# 采集可用性类判据（P0 裁定方案 B）：只反映"这次能不能读到"，不反映设备风险，
+# 因此移出评分分母，单独在「采集可用性」段展示。
+AVAILABILITY = {"K04", "K05", "K06", "K07"}
+
+
+def scored_ids():
+    """固定计分集合（P0 裁定方案 A）：由判据定义决定，不随单次采集可用性变化。
+
+    - 固定 INFO 项不计分
+    - 采集可用性项不计分
+    - 其余一律计入分母；缺证据时按"未命中"处理，并在「证据缺口」中单独列出
+    """
+    return [c[0] for c in CHECKS if c[0] not in INFO and c[0] not in AVAILABILITY]
 
 # ---------------- B1 结果模型元数据 ----------------
 # 来源声明：与 docs/b1-design.md §14.7 双向一致（tests/b1_model_test.py 校验）
@@ -1397,9 +1412,14 @@ def main():
         return 2
 
     rows = evaluate(kv)
-    scored = [r for r in rows if r[3] in ("HIT", "MISS")]
+    # P0 裁定（方案 A+B）：计分分母固定为规则集定义的计分集，不随采集可用性变化；
+    # 采集可用性项（AVAILABILITY）与固定 INFO 项不进分母。
+    scored_ids_set = set(scored_ids())
+    scored = [r for r in rows if r[0] in scored_ids_set]
     hits = sum(1 for r in scored if r[3] == "HIT")
     total = len(scored)
+    evidence_gaps = [r for r in scored if r[3] == "INFO"]
+    availability_rows = [r for r in rows if r[0] in AVAILABILITY]
     cov = coverage(kv, rows)
     score = (total - hits) / total * 100 if total else 0.0
     # #44：证据覆盖不足时不给相对指数（避免「几乎空采集 = 100 分」）
@@ -1418,7 +1438,11 @@ def main():
           f"  Android {kv.get('B_RELEASE')} (SDK {kv.get('B_SDK')})")
     print(f"  探针: {kv.get('PROBE_SELINUX','?')}")
     rows_total = len(rows)
-    print(f"\n  采集 {rows_total} 项 / 计分 {total}    {R}命中 {hits}{RST}    {G}未命中 {total-hits}{RST}")
+    print(f"\n  采集 {rows_total} 项 / 计分 {total}（规则集固定分母）"
+          f"    {R}命中 {hits}{RST}    {G}未命中 {total-hits}{RST}")
+    if evidence_gaps:
+        print(f"    {Y}证据缺口 {len(evidence_gaps)} 项{RST}（按未命中处理，单独列出："
+              f"{'、'.join(r[0] for r in evidence_gaps[:8])}）")
     if cov["assessable"]:
         print(f"  相对指数 {R if score < 60 else Y if score < 85 else G}{score:.1f}/100{RST}")
     else:
@@ -1464,6 +1488,10 @@ def main():
                            hard_hit=h_hit, hard_total=len(h_rows),
                            heur_hit=e_hit, heur_total=len(e_rows),
                            hit=hits, total=total,
+                           scored_ids=sorted(scored_ids_set),
+                           evidence_gaps=[dict(id=r[0], name=r[2], detail=r[4]) for r in evidence_gaps],
+                           availability=[dict(id=r[0], name=r[2], verdict=r[3], detail=r[4])
+                                         for r in availability_rows],
                            rows=[dict(id=r[0], cat=r[1], name=r[2], verdict=r[3], detail=r[4]) for r in rows],
                            tests=test_rows(kv, rows),
                            device_profile=device_profile(kv),

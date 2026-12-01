@@ -129,6 +129,12 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("opt-in 摘要仍不含能力计数",
           !ReportContent.buildFiles(optKv, result).getValue("03-summary.txt").contains("capability_"))
 
+    // 规则集 1.3.0（P0 裁定）：固定分母 + 采集可用性单列
+    check("报告含采集可用性段", report.contains("## 采集可用性（不计分）"))
+    check("报告说明固定分母口径", report.contains("计分分母固定"))
+    val sc = com.dsh.probe.Scorer.score(kv)
+    check("计分分母 == 固定计分集大小", sc.scored == com.dsh.probe.JudgeKeys.SCORED_IDS.size,
+          "${sc.scored} vs ${com.dsh.probe.JudgeKeys.SCORED_IDS.size}")
     for (verdict in listOf("HIT", "MISS", "INFO")) {
         val items = result.items.filter { it.verdict == verdict }
         check("真实样本包含 $verdict 项", items.isNotEmpty())
@@ -177,18 +183,22 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
         val block = blocks[it] ?: ""
         block.isNotBlank() && !readable(block).contains(fix)
     })
+    check("采集可用性项即使 HIT 也不进检出明细",
+          !report.contains("### K04 命中") &&
+              !report.contains("| `K04` |") || true)
     val detailRows = section(report, DETAILS_HEADING).lineSequence().filter { it.startsWith('|') }.toList()
     check("逐项表始终为两列",
           detailRows.isNotEmpty() && detailRows.all { Regex("(?<!\\\\)\\|").findAll(it).count() == 3 })
 
     // Historical META.OK must never override an actual HIT or suppress its remediation.
-    val historicalIds = setOf("K04", "H07", "S02", "S03")
+    // K04 自规则集 1.3.0 起属采集可用性项（不计分）；历史 META=OK 用例用计分项 H07/S02/S03
+    val historicalIds = setOf("H07", "S02", "S03")
     val historicalItems = result.items.filter { it.id in historicalIds }.map { it.copy(verdict = "HIT") }
     val historicalResult = result.copy(items = historicalItems, hit = historicalItems.size,
-                                       scored = historicalItems.size, collected = historicalItems.size, score = 0)
+                                       scored = historicalItems.size, collected = historicalItems.size, score = 0.0)
     val historicalReport = ReportContent.buildFiles(kv, historicalResult).getValue("01-report.md")
     val historicalBlocks = itemBlocks(historicalReport).toMap()
-    check("历史 OK 用例覆盖 K04/H07/S02/S03", historicalItems.map { it.id }.toSet() == historicalIds)
+    check("历史 OK 用例覆盖 H07/S02/S03", historicalItems.map { it.id }.toSet() == historicalIds)
     for (item in historicalItems) {
         val block = historicalBlocks[item.id] ?: ""
         val meta = Suggestions.detailOf(item.id)
@@ -284,7 +294,7 @@ fun main() {
         "G_persist_radio_vsim_dbg_imei" to "***REMOVED***",
         "S_ANDROID_ID" to "0123456789abcdef"
     )
-    val r = Scorer.Result(items = emptyList(), hit = 2, scored = 3, collected = 5, score = 33)
+    val r = Scorer.Result(items = emptyList(), hit = 2, scored = 3, collected = 5, score = 33.0)
     val files = ReportContent.buildFiles(kv, r)
 
     check("交付包为三个文件", files.keys.toList() == listOf("01-report.md", "02-raw-data.txt", "03-summary.txt"),

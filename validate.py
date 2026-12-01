@@ -77,9 +77,16 @@ def main():
     js = json.load(open(a.score, encoding="utf-8"))
     rows = js["rows"]
     total = js["total"]
-    hits = [r for r in rows if r["verdict"] == "HIT"]
-    miss = [r for r in rows if r["verdict"] == "MISS"]
-    info = [r for r in rows if r["verdict"] == "INFO"]
+    # 计分口径（规则集 1.3.0+）：分母固定为 scored_ids；其余为不计项
+    scored_ids = set(js.get("scored_ids") or [])
+    if scored_ids:
+        hits = [r for r in rows if r["id"] in scored_ids and r["verdict"] == "HIT"]
+        miss = [r for r in rows if r["id"] in scored_ids and r["verdict"] != "HIT"]
+        info = [r for r in rows if r["id"] not in scored_ids]
+    else:
+        hits = [r for r in rows if r["verdict"] == "HIT"]
+        miss = [r for r in rows if r["verdict"] == "MISS"]
+        info = [r for r in rows if r["verdict"] == "INFO"]
 
     print("== 报告结构 ==")
     s2 = section(md, 2)   # 结果汇总

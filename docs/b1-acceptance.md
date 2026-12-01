@@ -2,7 +2,7 @@
 
 > 范围：`docs/b1-design.md` 所述 B1 阶段（结果模型 `tests[]`、`device_profile`、
 > `environment_assessment`、报告三段式、validate V15–V20）。
-> 规则语义未变（`RULESET_VERSION` 仍为 1.1.0，指纹 `9433d27771e820b4`），本阶段不重采基线。
+> 规则语义未变（当时 `RULESET_VERSION` 为 1.1.0，历史指纹见 docs/ruleset-history.json），本阶段不重采基线。
 
 ## 1. 交付物
 

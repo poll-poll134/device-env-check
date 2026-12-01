@@ -142,7 +142,7 @@ check("legacy: MISS→MISS", score.legacy_verdict({"execution_status": "COMPLETE
 check("legacy: UNKNOWN→INFO", score.legacy_verdict({"execution_status": "UNKNOWN", "finding": None}) == "INFO")
 
 # 8) 旧模型不受影响（ruleset 指纹与计分数字）
-check("规则指纹未变", score.ruleset_fingerprint() == "9433d27771e820b4",
+check("规则指纹与规则版本一致（1.3.0）", score.ruleset_fingerprint() == 'da37ffc7322a88c9' and score.RULESET_VERSION == "1.3.0",
       score.ruleset_fingerprint())
 rows_a53 = score.evaluate(kv_of("probe-cloud-a53.txt"))
 scored = [r for r in rows_a53 if r[3] in ("HIT", "MISS")]
@@ -227,7 +227,7 @@ ea = score.environment_assessment()
 check("environment_assessment 只留 schema（不产生 kind_hint/confidence）",
       ea == {"kind_hint": None, "confidence": None,
              "rule_version": score.RULESET_VERSION, "evidence": []}, str(ea))
-check("画像不改变规则指纹", score.ruleset_fingerprint() == "9433d27771e820b4")
+check("画像不改变规则指纹", score.ruleset_fingerprint() == 'da37ffc7322a88c9')
 
 
 # 11) chain / category / test_version（设计 §2.1）

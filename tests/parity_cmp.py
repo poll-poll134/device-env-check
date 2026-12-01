@@ -10,9 +10,12 @@ from score import evaluate, parse, identity_consistency, device_profile, capabil
 kv = parse(sys.argv[1])
 rows = evaluate(kv)
 py = {cid: v for cid, _c, _n, v, _d in rows}
-scored = [r for r in rows if r[3] in ("HIT", "MISS")]
+# 计分口径与产品一致（规则集 1.3.0）：固定分母 = scored_ids()
+import score as _score
+ids = set(_score.scored_ids())
+scored = [r for r in rows if r[0] in ids]
 hit = sum(1 for r in scored if r[3] == "HIT")
-score = int((len(scored) - hit) / len(scored) * 100) if scored else 0
+score = round((len(scored) - hit) / len(scored) * 100, 1) if scored else 0.0
 
 kt = json.load(open(sys.argv[2], encoding="utf-8"))
 ktv = kt["verdicts"]
@@ -31,7 +34,7 @@ if kt["scored"] != len(scored):
     bad.append(f"计分分母 py={len(scored)} kt={kt['scored']}")
 if kt["hit"] != hit:
     bad.append(f"命中数 py={hit} kt={kt['hit']}")
-if kt["score"] != score:
+if abs(kt["score"] - score) > 0.05:
     bad.append(f"指数 py={score} kt={kt['score']}")
 
 # #88 能力分层（App 侧 CapabilityResult ↔ Python capabilities）

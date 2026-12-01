@@ -58,4 +58,47 @@ object JudgeKeys {
         "SI03" to listOf("SI_HOOK_PKGS"),
         "SI04" to listOf("SI_EMU_PROPS"),
     )
+
+    /** 固定计分集（规则集 1.3.0，P0 裁定方案 A）：不随采集可用性变化 */
+    val SCORED_IDS: Set<String> = setOf(
+        "K01",
+        "K02",
+        "K09",
+        "I01",
+        "I02",
+        "I03",
+        "I04",
+        "I05",
+        "I06",
+        "I07",
+        "I10",
+        "I11",
+        "H01",
+        "H03",
+        "H04",
+        "H05",
+        "H06",
+        "H07",
+        "H09",
+        "CAM01",
+        "RG01",
+        "ATT01",
+        "SI01",
+        "SI02",
+        "SI03",
+        "SI04",
+        "N02",
+        "N03",
+        "S01",
+        "S02",
+        "S03",
+    )
+
+    /** 采集可用性判据（方案 B）：不计分，单独展示 */
+    val AVAILABILITY: Set<String> = setOf(
+        "K04",
+        "K05",
+        "K06",
+        "K07",
+    )
 }

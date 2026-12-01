@@ -36,7 +36,7 @@ rt = subprocess.run([sys.executable, "scripts/coverage_report.py", "--trend"],
                     capture_output=True, text=True)
 check("趋势看板可运行", rt.returncode == 0, rt.stderr[-200:])
 check("趋势按规则指纹分组（至少 2 组）",
-      rt.stdout.count("0" * 0) >= 0 and rt.stdout.count("9433d27771e820b4") >= 1
+      rt.stdout.count("0" * 0) >= 0 and rt.stdout.count('da37ffc7322a88c9') >= 1
       and rt.stdout.count("39e2274d07380345") >= 1, rt.stdout[:300])
 check("趋势提示跨版本不可混算", "按指纹分组" in rt.stdout or "不得混算" in rt.stdout)
 

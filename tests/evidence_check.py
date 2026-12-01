@@ -82,7 +82,12 @@ for p in docs:
         if np and fp and fp.group(1) == _score.ruleset_fingerprint():
             kv = _score.parse(data_path)
             rows = _score.evaluate(kv)
-            scored = [r for r in rows if r[3] in ("HIT", "MISS")]
+            # 规则集 1.3.0+：固定分母（scored_ids），与产品口径一致
+            ids = set(_score.scored_ids()) if hasattr(_score, "scored_ids") else set()
+            if ids:
+                scored = [r for r in rows if r[0] in ids]
+            else:
+                scored = [r for r in rows if r[3] in ("HIT", "MISS")]
             hit = sum(1 for r in scored if r[3] == "HIT")
             exp = round((len(scored) - hit) / len(scored) * 100, 1) if scored else 0.0
             got = (int(np.group(1)), int(np.group(2)), int(np.group(3)), float(np.group(4)))

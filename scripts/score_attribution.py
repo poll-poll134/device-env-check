@@ -35,15 +35,18 @@ def load(path):
 
 
 def summarize(rows):
-    scored = [r for r in rows if r[3] in ("HIT", "MISS")]
-    hit = [r for r in rows if r[3] == "HIT"]
-    info = [r for r in rows if r[3] == "INFO"]
+    # 规则集 1.3.0+：分母固定为 scored_ids()（P0 裁定方案 A+B）
+    ids = set(score.scored_ids())
+    scored = [r for r in rows if r[0] in ids]
+    hit = [r for r in scored if r[3] == "HIT"]
+    info = [r for r in rows if r[0] not in ids]
     return {
         "total": len(rows),
         "scored": len(scored),
         "hit": len(hit),
         "info": len(info),
         "score": round((len(scored) - len(hit)) / len(scored) * 100, 1) if scored else None,
+        "evidence_gaps": [r[0] for r in scored if r[3] == "INFO"],
     }
 
 
@@ -66,6 +69,13 @@ def main():
     if so["score"] is not None and sn["score"] is not None:
         print(f"\n算式：{a.label_old} ({so['scored']}-{so['hit']})/{so['scored']} = {so['score']}"
               f"  →  {a.label_new} ({sn['scored']}-{sn['hit']})/{sn['scored']} = {sn['score']}")
+        if so["scored"] == sn["scored"]:
+            print(f"分母固定：{so['scored']}（规则集 1.3.0 起不再随采集可用性变化）")
+        else:
+            print(f"⚠ 分母不同：{so['scored']} → {sn['scored']}（旧规则集或跨版本比较，需按指纹隔离）")
+        if so["evidence_gaps"] or sn["evidence_gaps"]:
+            print(f"证据缺口：{a.label_old} {so['evidence_gaps'] or '无'}；"
+                  f"{a.label_new} {sn['evidence_gaps'] or '无'}")
 
     kmap = score.judge_key_map()
     old_by = {r[0]: r for r in old_rows}
@@ -98,8 +108,12 @@ def main():
         for it in items:
             print("  " + fmt(it))
 
-    show("分母变化：INFO ↔ 计分", changes["denominator"],
-         lambda x: f"{x[0]}: {x[1]} → {x[2]}  ← 影响分母，进而影响所有项权重")
+    if so["scored"] == sn["scored"]:
+        show("证据状态变化：INFO ↔ HIT/MISS（分母固定，仅影响命中数）", changes["denominator"],
+             lambda x: f"{x[0]}: {x[1]} → {x[2]}")
+    else:
+        show("分母变化：INFO ↔ 计分（旧规则集口径）", changes["denominator"],
+             lambda x: f"{x[0]}: {x[1]} → {x[2]}  ← 影响分母，进而影响所有项权重")
     show("命中变化：HIT ↔ MISS", changes["hit"],
          lambda x: f"{x[0]}: {x[1]} → {x[2]}")
     show("采集值变化（判定未变）", changes["value"],

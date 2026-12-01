@@ -113,6 +113,8 @@ object ReportContent {
         l("**相对指数　${r.score} / 100**")
         l()
         l("> 相对指数 = 未命中 ÷ 计分 × 100，仅用于同一设备不同时间的纵向对比，不代表安全等级。")
+        l("> 自规则集 1.3.0 起**计分分母固定**（不随单次采集可用性变化）；"
+          + "采集可用性类检查单独列出，缺证据的计分项按未命中处理。")
         l()
 
         // ---- B1 设备画像（观察事实） ----
@@ -152,6 +154,29 @@ object ReportContent {
         l("> 一致性结论只比对同一事实的多来源，不构成评分；缺失/权限拒绝不计为冲突。")
         l()
 
+        // ---- 采集可用性（不计分，P0 裁定方案 B） ----
+        val availability = r.items.filter { it.id in JudgeKeys.AVAILABILITY }
+        val evidenceGaps = r.items.filter { it.id in JudgeKeys.SCORED_IDS && it.verdict == "INFO" }
+        if (availability.isNotEmpty() || evidenceGaps.isNotEmpty()) {
+            l("## 采集可用性（不计分）")
+            l()
+            l("> 本节只反映「本次能否读到」，不反映设备风险，因此**不计入相对指数分母**。")
+            l()
+            if (availability.isNotEmpty()) {
+                l("| 判据 | 观测 |")
+                l("|---|---|")
+                availability.forEach { item ->
+                    l("| ${codeCell(item.id)} | ${mdText(item.verdict)} · ${valueCell(item.detail.ifBlank { "-" })} |")
+                }
+                l()
+            }
+            if (evidenceGaps.isNotEmpty()) {
+                l("证据缺口（计分项缺证据，按未命中处理）："
+                        + evidenceGaps.joinToString("、") { codeCell(it.id) })
+                l()
+            }
+        }
+
         // ---- 数据质量 ----
         val q = Consistency.quality(r)
         if (!r.assessable) {
@@ -177,7 +202,8 @@ object ReportContent {
         l("> 数据质量段只描述证据可用性，不参与评分。")
         l()
 
-        val hits = r.items.filter { it.verdict == "HIT" }
+        // 只有计分项的 HIT 才算"异常"；采集可用性项（K04–K07）的 HIT 只是"可读"观测
+        val hits = r.items.filter { it.verdict == "HIT" && it.id in JudgeKeys.SCORED_IDS }
         val groups = hits.groupBy { Scorer.CAT_NAME[it.cat] ?: it.cat }
         if (hits.isNotEmpty()) {
             l("## 检出分类")
@@ -223,7 +249,7 @@ object ReportContent {
             l()
         }
 
-        val miss = r.items.filter { it.verdict == "MISS" }
+        val miss = r.items.filter { it.verdict == "MISS" && it.id in JudgeKeys.SCORED_IDS }
         if (miss.isNotEmpty()) {
             l("## 未检出项（${miss.size}）")
             l()
