@@ -16,7 +16,10 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGETS = [os.path.join(ROOT, "README.md")] + sorted(
     os.path.join(ROOT, "docs", f) for f in os.listdir(os.path.join(ROOT, "docs"))
-    if f.endswith(".md"))
+    if f.endswith(".md")) + sorted(
+    # 根目录其它 md（如对照说明）也纳入：曾引用已删除的截图而无人发现
+    os.path.join(ROOT, f) for f in os.listdir(ROOT)
+    if f.endswith(".md") and f != "README.md")
 
 # 仓库中**已跟踪**文件名（用于允许"简写"引用）。
 # 只统计 git 跟踪的文件：否则本地未跟踪的产物会让检查通过、而 CI 干净克隆里却失败。
@@ -103,7 +106,28 @@ for path in TARGETS:
         print(f"  [FAIL] {os.path.relpath(path, ROOT)}: 链接指向不存在的文件 {ref}")
         fails += 1
 
+# 图片引用（反引号路径或 markdown 图片语法）：必须指向仓库内存在的文件。
+# 背景：#43 删除过一张截图，文档仍引用它但没人发现（原检查只看 .py/.sh/.kt 等代码文件）。
+IMG_RE = re.compile(r"`([^`]+\.(?:png|jpg|jpeg|webp))`")
+MD_IMG_RE = re.compile(r"!\[[^\]]*\]\(([^)\s]+\.(?:png|jpg|jpeg|webp))\)")
+images_checked = 0
+for path in TARGETS:
+    if not os.path.exists(path):
+        continue
+    text = open(path, encoding="utf-8").read()
+    for rx in (IMG_RE, MD_IMG_RE):
+        for m in rx.finditer(text):
+            ref = m.group(1)
+            if ref.startswith(("http", "/")):
+                continue
+            images_checked += 1
+            rel = os.path.normpath(ref)
+            if rel in tracked_paths or os.path.exists(os.path.join(ROOT, ref)):
+                continue
+            print(f"  [FAIL] {os.path.relpath(path, ROOT)}: 图片不存在 {ref}")
+            fails += 1
+
 if fails:
     print(f"[FAIL] {fails} 处文档引用问题（检查 {checked} 个代码引用 + {links_checked} 个链接）")
     sys.exit(1)
-print(f"[PASS] 文档中的 {checked} 个代码引用 + {links_checked} 个相对链接均有效")
+print(f"[PASS] 文档中的 {checked} 个代码引用 + {links_checked} 个相对链接 + {images_checked} 个图片引用均有效")
