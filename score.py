@@ -918,11 +918,23 @@ def _cap_camera(kv):
     elif burst == "no-frame" or burst.startswith("ERR:") or "timeout" in burst or "failed" in burst:
         out.append(_cap("camera", "sustained", CAP_FAIL, "CAM_BURST=%s" % burst[:80], "burst_failed"))
     else:
-        bn = _cap_int(burst, "n")
-        span = _cap_int(burst, "span_ms")
-        if bn == 0:
+        # n 与 span_ms 独立解析：缺失/非法不得当成"观测到 0 帧"（与 Kotlin 一致）
+        n_raw = _kv_field(burst, "n")
+        try:
+            bn = int(n_raw) if n_raw is not None else None
+        except (TypeError, ValueError):
+            bn = None
+        span_raw = _kv_field(burst, "span_ms")
+        try:
+            span = int(span_raw) if span_raw is not None else None
+        except (TypeError, ValueError):
+            span = None
+        if bn is None:
+            out.append(_cap("camera", "sustained", CAP_UNKNOWN, "CAM_BURST=%s" % burst[:100],
+                            "burst_insufficient"))
+        elif bn == 0:
             out.append(_cap("camera", "sustained", CAP_FAIL, "CAM_BURST=%s" % burst[:80], "burst_failed"))
-        elif bn >= 4 and span >= 1000:
+        elif bn >= 4 and (span or 0) >= 1000:
             out.append(_cap("camera", "sustained", CAP_PASS, "CAM_BURST=%s" % burst[:100]))
         else:
             out.append(_cap("camera", "sustained", CAP_UNKNOWN, "CAM_BURST=%s" % burst[:100],

@@ -91,6 +91,22 @@ caps_codec = {(c["capability"], c["layer"]): c for c in score.capabilities(
 check("codec 有解码器但创建失败 → FAIL(create_failed)",
       caps_codec.get(("codec.avc.decode", "callable"), {}).get("status") == score.CAP_FAIL)
 
+# 7) burst 字段缺失/非法不得当成 0 帧（Codex P2）
+def _sustained(burst):
+    caps = {c["layer"]: c for c in score.capabilities({"CAM_BURST": burst})
+            if c["capability"] == "camera"}
+    return caps.get("sustained", {})
+
+check("burst 缺 n → UNKNOWN",
+      _sustained("span_ms=1000").get("status") == score.CAP_UNKNOWN,
+      str(_sustained("span_ms=1000")))
+check("burst n 合法 span 非法 → UNKNOWN（不当 0 帧）",
+      _sustained("n=4 span_ms=n/a").get("status") == score.CAP_UNKNOWN)
+check("burst n=0 → FAIL(burst_failed)",
+      _sustained("n=0 span_ms=0").get("status") == score.CAP_FAIL
+      and _sustained("n=0 span_ms=0").get("reason") == "burst_failed")
+check("burst 正常 → PASS", _sustained("n=6 span_ms=2000").get("status") == score.CAP_PASS)
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
