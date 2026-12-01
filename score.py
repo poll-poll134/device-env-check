@@ -770,6 +770,7 @@ def capabilities(kv):
     out += _cap_sensor(kv)
     out += _cap_camera(kv)
     out += _cap_codec_audio(kv)
+    out += _cap_graphics(kv)
     return out
 
 
@@ -1011,6 +1012,50 @@ def _cap_codec_audio(kv):
             out.append(_cap("audio.output", "exercised", status, "AUDIO_PLAY=%s" % play[:80],
                             "" if status == CAP_PASS else "no_playback_progress"))
     return out
+
+
+def _cap_graphics(kv):
+    """GPU 图形能力（#88）：声明 GLES 版本 → EGL 上下文 → 离屏渲染读回颜色。"""
+    cap = "graphics.egl"
+    raw = (kv.get("GPU_EGL") or "").strip()
+    if not raw:
+        return [_cap(cap, layer, CAP_UNKNOWN, reason="not_collected")
+                for layer in ("declared", "callable", "exercised")]
+    if raw.startswith("ERR:"):
+        return [_cap(cap, layer, CAP_UNKNOWN, raw[:80], "collection_error")
+                for layer in ("declared", "callable", "exercised")]
+
+    gl = _kv_field(raw, "gl")
+    if not gl or gl.startswith("ERR:"):
+        declared = _cap(cap, "declared", CAP_UNKNOWN, "gl=%s" % (gl or "?"), "gl_version_unreadable")
+    else:
+        declared = _cap(cap, "declared", CAP_PASS, "gl=%s" % gl)
+
+    ctx = _kv_field(raw, "ctx")
+    egl_init = _kv_field(raw, "egl_init") or "?"
+    if ctx == "OK":
+        callable_status = CAP_PASS
+    elif egl_init == "NO_DISPLAY" or egl_init.startswith("FAIL")             or _kv_field(raw, "config") == "FAIL" or ctx == "FAIL":
+        callable_status = CAP_FAIL
+    else:
+        callable_status = CAP_UNKNOWN
+    callable_row = _cap(cap, "callable", callable_status,
+                        "egl_init=%s ctx=%s" % (egl_init, ctx or "?"),
+                        "egl_context_failed" if callable_status == CAP_FAIL else "")
+
+    clear = _kv_field(raw, "clear")
+    if clear == "OK":
+        status = CAP_PASS
+    elif clear == "MISMATCH":
+        status = CAP_FAIL
+    elif callable_status == CAP_PASS:
+        status = CAP_FAIL
+    else:
+        status = CAP_UNKNOWN
+    exercised = _cap(cap, "exercised", status,
+                     "clear=%s px=%s" % (clear or "?", _kv_field(raw, "px") or "?"),
+                     {"PASS": "", "FAIL": "render_mismatch"}.get(status, "render_not_reached"))
+    return [declared, callable_row, exercised]
 
 
 def capability_summary(caps):

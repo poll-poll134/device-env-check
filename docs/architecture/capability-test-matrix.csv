@@ -35,3 +35,6 @@ codec.hevc.encode,declared,CODEC_HEVC_ENC 三步,可观测(真机未实跑),PASS
 codec.hevc.encode,callable,CODEC_HEVC_ENC 三步,可观测(真机未实跑),PASS,已实现(v1.11.0)
 codec.hevc.encode,exercised,CODEC_HEVC_ENC 三步,可观测(真机未实跑),PASS,已实现(v1.11.0)
 audio.output,exercised,AUDIO_PLAY 播放头推进,可观测(真机未实跑),PASS(head=8820/wrote=17640),已实现(v1.12.0)
+graphics.egl,declared,GPU_EGL（EGL+glClear+readPixels）,可观测(真机未实跑),PASS(gl=3.2),已实现(v1.13.0)
+graphics.egl,callable,GPU_EGL（EGL+glClear+readPixels）,可观测(真机未实跑),PASS,已实现(v1.13.0)
+graphics.egl,exercised,GPU_EGL（EGL+glClear+readPixels）,可观测(真机未实跑),PASS(px=00ff00ff),已实现(v1.13.0)

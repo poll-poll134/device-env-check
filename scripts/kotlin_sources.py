@@ -22,7 +22,8 @@ TARGETS = {
     "parity": (
         ["BuildInfo.kt", "JudgeKeys.kt", "Sensitive.kt", "Scorer.kt", "Consistency.kt",
          "Suggestions.kt", "CapabilityResult.kt", "SensorCapability.kt",
-         "CameraCapability.kt", "CodecAudioCapability.kt"],
+         "CameraCapability.kt", "CodecAudioCapability.kt",
+         "GraphicsCapability.kt"],
         ["tests/parity/ScorerMain.kt"],
     ),
     # 能力分层纯 JVM 单元：每个测试有独立 main()，必须分开编译
@@ -38,26 +39,32 @@ TARGETS = {
         ["CapabilityResult.kt", "CodecAudioCapability.kt"],
         ["apk/test/com/dsh/probe/CodecAudioTest.kt"],
     ),
+    "capability-graphics": (
+        ["CapabilityResult.kt", "GraphicsCapability.kt"],
+        ["apk/test/com/dsh/probe/GraphicsCapabilityTest.kt"],
+    ),
     # 报告/交付内容渲染
     "delivery": (
         ["BuildInfo.kt", "JudgeKeys.kt", "Sensitive.kt", "Scorer.kt", "Consistency.kt",
          "Suggestions.kt", "UiSummary.kt", "CapabilityResult.kt", "SensorCapability.kt",
-         "CameraCapability.kt", "CodecAudioCapability.kt", "ReportContent.kt"],
+         "CameraCapability.kt", "CodecAudioCapability.kt", "GraphicsCapability.kt",
+         "ReportContent.kt"],
         ["tests/delivery/NoiseMain.kt"],
     ),
     # 检测生命周期（#77）
     "lifecycle": (
         ["BuildInfo.kt", "JudgeKeys.kt", "Sensitive.kt", "Scorer.kt", "Consistency.kt",
          "Suggestions.kt", "UiSummary.kt", "CapabilityResult.kt", "SensorCapability.kt",
-         "CameraCapability.kt", "CodecAudioCapability.kt", "ReportContent.kt",
-         "ProbeLifecycle.kt", "ExportFlow.kt"],
+         "CameraCapability.kt", "CodecAudioCapability.kt", "GraphicsCapability.kt",
+         "ReportContent.kt", "ProbeLifecycle.kt", "ExportFlow.kt"],
         ["apk/test/com/dsh/probe/ProbeLifecycleTest.kt"],
     ),
     # 报告内容单元测试
     "report": (
         ["BuildInfo.kt", "JudgeKeys.kt", "Sensitive.kt", "Scorer.kt", "Consistency.kt",
          "Suggestions.kt", "UiSummary.kt", "CapabilityResult.kt", "SensorCapability.kt",
-         "CameraCapability.kt", "CodecAudioCapability.kt", "ReportContent.kt"],
+         "CameraCapability.kt", "CodecAudioCapability.kt", "GraphicsCapability.kt",
+         "ReportContent.kt"],
         ["apk/test/com/dsh/probe/ReportContentTest.kt"],
     ),
 }

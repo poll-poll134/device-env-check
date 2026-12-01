@@ -37,7 +37,8 @@ fun main(args: Array<String>) {
     sb.append("\n  },\n")
     val caps = com.dsh.probe.SensorCapability.evaluate(kv) +
             com.dsh.probe.CameraCapability.evaluate(kv) +
-            com.dsh.probe.CodecAudioCapability.evaluate(kv)
+            com.dsh.probe.CodecAudioCapability.evaluate(kv) +
+            com.dsh.probe.GraphicsCapability.evaluate(kv)
     sb.append("  \"capabilities\": {\n")
     caps.forEachIndexed { idx, c ->
         if (idx > 0) sb.append(",\n")

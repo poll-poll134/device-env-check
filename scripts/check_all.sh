@@ -141,7 +141,7 @@ fi
 echo "==> 能力验证分层（纯 JVM，#88）"
 if command -v "$KOTLINC" >/dev/null 2>&1; then
   # 源集合由 scripts/kotlin_sources.py 统一给出，避免各处列表漂移
-  for KEY in capability-sensor capability-camera capability-codec; do
+  for KEY in capability-sensor capability-camera capability-codec capability-graphics; do
     JAR="$TMP/cap-$KEY.jar"
     mapfile -t CAPSRC < <(python3 scripts/kotlin_sources.py "$KEY")
     if "$KOTLINC" -include-runtime -d "$JAR" "${CAPSRC[@]}" >"$TMP/kotlinc-$KEY.log" 2>&1; then

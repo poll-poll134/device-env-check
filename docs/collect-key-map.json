@@ -413,6 +413,10 @@
     "K08"
    ]
   },
+  "GPU_EGL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
   "G_RENDERER": {
    "role": "judge",
    "used_by": [
