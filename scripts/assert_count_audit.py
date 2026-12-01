@@ -44,10 +44,15 @@ def run_suite(target):
     comp = subprocess.run([KOTLINC, "-include-runtime", "-d", jar] + src,
                           capture_output=True, text=True)
     if comp.returncode != 0:
+        print(f"  [FAIL] {target} 编译失败：{comp.stderr.strip()[-200:]}")
         return None
     r = subprocess.run(["java", "-jar", jar], capture_output=True, text=True)
     m = re.search(r"（(\d+) 项断言）", r.stdout)
-    return int(m.group(1)) if m else None
+    if not m:
+        print(f"  [FAIL] {target} 未输出断言数量（exit={r.returncode}）："
+              f"{(r.stdout + r.stderr).strip()[-200:]}")
+        return None
+    return int(m.group(1))
 
 
 def main():
@@ -59,7 +64,10 @@ def main():
     text = open(doc, encoding="utf-8").read()
     claims = {}
     for name in SUITES:
-        m = re.search(re.escape(name) + r"[^0-9\n]{0,12}(\d+) 项断言", text)
+        # 名称前必须是边界（行首/空白/反引号），否则 CapabilityTest 会命中
+        # GraphicsCapabilityTest 等更长名称（Codex P2）
+        pattern = r"(?<![A-Za-z])" + re.escape(name) + r"[^0-9\n]{0,12}(\d+) 项断言"
+        m = re.search(pattern, text)
         if m:
             claims[name] = int(m.group(1))
 
@@ -70,7 +78,9 @@ def main():
         actual = run_suite(SUITES[name])
         mark = "" if actual == claim else "  ← 不一致"
         print(f"{name:<24s} {claim:>8d} {str(actual):>6s}{mark}")
-        if actual is not None and actual != claim:
+        if actual is None:
+            bad.append(f"{name}: 文档声称 {claim}，但无法取得实际数量")
+        elif actual != claim:
             bad.append(f"{name}: 文档 {claim} / 实际 {actual}")
 
     if a.check and bad:

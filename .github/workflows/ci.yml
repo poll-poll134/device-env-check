@@ -119,6 +119,10 @@ jobs:
         run: python3 tests/capability_trend_test.py
       - name: README 发布信息一致性（#69）
         run: python3 tests/readme_release_test.py
+      - name: 断言数量审计（发布记录 vs 实际）
+        run: |
+          set -euo pipefail
+          KOTLINC=/tmp/kotlinc/bin/kotlinc python3 scripts/assert_count_audit.py --check
 
   gate-tests:
     name: Gate 与探针采集自测
