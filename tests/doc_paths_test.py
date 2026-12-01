@@ -121,8 +121,12 @@ for path in TARGETS:
             if ref.startswith(("http", "/")):
                 continue
             images_checked += 1
-            rel = os.path.normpath(ref)
-            if rel in tracked_paths or os.path.exists(os.path.join(ROOT, ref)):
+            # 相对文档目录解析（docs/guide.md 里的 images/a.png 相对 docs/）；
+            # 反引号形式常写仓库根相对路径，两种都接受（Codex P2）
+            doc_rel = os.path.normpath(os.path.join(os.path.dirname(path), ref))
+            root_rel = os.path.normpath(ref)
+            if (doc_rel in tracked_paths or root_rel in tracked_paths
+                    or os.path.exists(doc_rel) or os.path.exists(os.path.join(ROOT, ref))):
                 continue
             print(f"  [FAIL] {os.path.relpath(path, ROOT)}: 图片不存在 {ref}")
             fails += 1
