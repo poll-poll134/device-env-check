@@ -68,6 +68,25 @@ fun main() {
     check("枚举异常 → UNKNOWN", by(r7, "codec.avc.decode", "declared")?.status == "UNKNOWN")
     check("枚举异常不误判 FAIL", r7.none { it.status == "FAIL" }, r7.toString())
 
+    // 8) HEVC/AV1：同一套三层语义（#88 Phase 3 扩展）
+    val multi = mapOf(
+        "CODEC_AVC_DEC" to "count=4 hw=2 sw=2 create=OK configure=OK",
+        "CODEC_HEVC_DEC" to "count=2 hw=1 sw=1 create=OK configure=OK",
+        "CODEC_AV1_DEC" to "count=0 hw=0 sw=0 create=NO configure=NO"
+    )
+    val r8 = CodecAudioCapability.evaluate(multi)
+    check("HEVC declared=PASS", by(r8, "codec.hevc.decode", "declared")?.status == "PASS")
+    check("HEVC exercised=PASS", by(r8, "codec.hevc.decode", "exercised")?.status == "PASS")
+    check("AV1 无解码器 → declared=FAIL(no_decoder)",
+        by(r8, "codec.av1.decode", "declared")?.status == "FAIL" &&
+            by(r8, "codec.av1.decode", "declared")?.reason == "no_decoder")
+    check("AV1 无解码器 → callable=UNKNOWN（不冒充失败）",
+        by(r8, "codec.av1.decode", "callable")?.status == "UNKNOWN")
+    val hevcOnly = mapOf("CODEC_HEVC_DEC" to "count=1 hw=1 sw=0 create=OK configure=ERR:IllegalArgumentException")
+    val r9 = CodecAudioCapability.evaluate(hevcOnly)
+    check("HEVC 配置失败 → exercised=FAIL",
+        by(r9, "codec.hevc.decode", "exercised")?.status == "FAIL")
+
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
     println("[PASS] codec / audio 能力分层测试通过")

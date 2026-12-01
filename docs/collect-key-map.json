@@ -157,6 +157,14 @@
     "H03"
    ]
   },
+  "CODEC_AV1_DEC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "CODEC_HEVC_DEC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
   "D_HDR": {
    "role": "diagnostic",
    "used_by": []
