@@ -8,9 +8,9 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.16.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.16.0) | P0 评分分母稳定化（规则集 1.3.0：固定分母 + 采集可用性单列） |
+| **v1.17.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.17.0) | 脱敏语义保持：数字类敏感字段改为等长占位，证据副本可复算 |
 
-- APK SHA-256：`120523092faf980c82683c423967a875049286a7c6ef286f5b9ba129e221dccb`
+- APK SHA-256：`d91c924452f2733a916c0ff2b2cd52407d47836b1f70f6eeb2e84a03563262e7`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
