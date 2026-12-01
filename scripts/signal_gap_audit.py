@@ -39,6 +39,28 @@ OPTIONAL_KEYS = ("CAM_BURST", "CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC"
                  "CODEC_AVC_ENC", "CODEC_HEVC_ENC", "AUDIO_OUT_CAPS", "AUDIO_PLAY", "GPU_EGL")
 
 
+import re as _re
+
+# 错误信息里的易变标识（PID/UID/UUID/数字）不能作为"设备差异"；归一到异常类型
+_ERR_PID_UID = _re.compile(r"\(PID \d+, UID \d+\)")
+_ERR_NUM = _re.compile(r"\b\d{4,}\b")
+
+
+def normalize(value):
+    """把取值归一为可用于比较的形态（Codex P2）。"""
+    if value is None:
+        return None
+    v = value.strip()
+    if v.startswith("ERR:"):
+        # 只保留异常类型：ERR:SecurityException / ERR:FileNotFoundException ...
+        m = _re.match(r"ERR:([A-Za-z]+)", v)
+        head = m.group(1) if m else v[4:][:40]
+        return f"ERR:{head}"
+    if v.startswith(("00:", "02:")):
+        return "BT_ADDR"          # 蓝牙地址形态，值本身不应参与比较
+    return _ERR_NUM.sub("<N>", v)[:40]
+
+
 def load(path):
     kv = {}
     for line in open(path, encoding="utf-8", errors="replace"):
@@ -75,8 +97,8 @@ def main():
     for key in keys:
         if key in used or key in OPTIONAL_KEYS or key.startswith(NOISE_PREFIX):
             continue
-        cv = {kv.get(key) for kv in cloud if kv.get(key) is not None}
-        rv = {kv.get(key) for kv in real if kv.get(key) is not None}
+        cv = {normalize(kv.get(key)) for kv in cloud if kv.get(key) is not None}
+        rv = {normalize(kv.get(key)) for kv in real if kv.get(key) is not None}
         if not cv and not rv:
             continue
         # 判别条件：两类取值集合互不相交，且至少一类取值稳定（<=3 种）

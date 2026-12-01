@@ -29,6 +29,7 @@ object JudgeKeys {
         "I03" to listOf("G_ro_build_date", "G_ro_build_version_security_patch"),
         "I04" to listOf("G_ro_product_ota_host"),
         "I05" to listOf("G_VSIM_PROP_COUNT"),
+        "I06" to listOf("G_gsm_version_ril-impl"),
         "I07" to listOf("G_persist_radio_vsim_dbg_imei"),
         "I08" to listOf("B_SOC_MODEL", "G_ro_board_platform"),
         "I09" to listOf("B_SDK", "G_ro_product_first_api_level"),

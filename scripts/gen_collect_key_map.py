@@ -21,7 +21,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCORE = os.path.join(ROOT, "score.py")
 OUT = os.path.join(ROOT, "docs/collect-key-map.json")
-KEY_RE = re.compile(r"^[A-Z][A-Za-z0-9_]{2,}$")  # 采集键含小写（G_persist_*）
+# 采集键可含小写、连字符（G_persist_*、G_gsm_version_ril-impl）；此前漏掉连字符会把
+# 已被判据使用的键误标为 diagnostic，进而误导审计（Codex P2）
+KEY_RE = re.compile(r"^[A-Z][A-Za-z0-9_.-]{2,}$")
 
 
 # 新采集键（尚未进入归档 fixture）显式登记，避免登记表落后于采集面（#76）

@@ -47,8 +47,16 @@ with tempfile.TemporaryDirectory() as d:
     bad = sorted(keys & optional)
     check("候选不包含可选专项诊断 key", not bad, str(bad))
 
-    check("发现 RIL 实现名候选", "G_gsm_version_ril-impl" in keys, "")
+    # RIL 实现名已被 I06 覆盖：不得出现在候选里，且采集键表应正确分类
+    check("已被 I06 覆盖的 RIL 键不出现在候选中", "G_gsm_version_ril-impl" not in keys, "")
+    judge_meta = used.get("G_gsm_version_ril-impl") or {}
+    check("RIL 键在采集键表中分类为 judge",
+          judge_meta.get("role") == "judge" and "I06" in (judge_meta.get("used_by") or []),
+          str(judge_meta))
     check("发现蓝牙地址占位候选", "S_BT_ADDRESS" in keys, "")
+    # 错误信息归一化：两侧同为权限拒绝的键不得因 UID 不同被列为候选
+    check("同为权限拒绝的 PH 键不因 UID 差异成为候选",
+          "PH_SUBSCRIBER_ID" not in keys and "PH_LINE_NUMBER" not in keys, "")
 
 print()
 if fails:
