@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""能力分层趋势（#88）
+
+从证据归档（docs/evidence/data/*-probe.txt）计算能力结论，按
+(设备标识, 规则指纹) 分组展示能力状态随版本的变化；不跨规则版本比较。
+
+用法:
+    python3 scripts/capability_trend.py                 # 打印趋势
+    python3 scripts/capability_trend.py --check         # 门禁：能力不得倒退
+    python3 scripts/capability_trend.py --write-baseline
+"""
+import argparse
+import glob
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+import score  # noqa: E402
+
+BASELINE = os.path.join(ROOT, "docs", "capability-baseline.json")
+DATA_GLOB = os.path.join(ROOT, "docs/evidence/data/*-probe.txt")
+
+
+def load_kv(path):
+    kv = {}
+    for line in open(path, encoding="utf-8", errors="replace"):
+        if "=" in line and not line.startswith("==="):
+            k, _, v = line.rstrip("\n").partition("=")
+            kv[k.strip()] = v.strip()
+    return kv
+
+
+def device_key(kv):
+    """设备标识：优先 B_MODEL + 序列后缀，避免用敏感值。"""
+    model = kv.get("B_MODEL") or "unknown"
+    serial = (kv.get("SERIAL") or kv.get("PROBE_SERIAL") or "").strip()
+    tail = serial[-4:] if len(serial) >= 4 else ""
+    return f"{model}{('/' + tail) if tail else ''}"
+
+
+def evidence_meta():
+    """从证据文档解析采集时的规则集与设备（避免用当前指纹冒充历史）。"""
+    meta = {}
+    for p in sorted(glob.glob(os.path.join(ROOT, "docs/evidence/*.md"))):
+        text = open(p, encoding="utf-8").read()
+        m = re.search(r"入库副本：`docs/evidence/data/([^`]+)`", text)
+        rs = re.search(r"\|\s*规则集\s*\|\s*([0-9.]+)\s*/\s*`([0-9a-f]{8,64})`", text)
+        title = re.search(r"^# 复测记录[^\n]*", text, re.M)
+        if not m:
+            continue
+        meta[m.group(1)] = {
+            "fingerprint": rs.group(2) if rs else "unknown",
+            "ruleset": rs.group(1) if rs else "?",
+            "title": (title.group(0) if title else ""),
+        }
+    return meta
+
+
+def sample_rows():
+    meta = evidence_meta()
+    rows = []
+    for p in sorted(glob.glob(DATA_GLOB)):
+        name = os.path.basename(p)
+        kv = load_kv(p)
+        if not kv:
+            continue
+        caps = score.capabilities(kv)
+        if not caps:
+            continue
+        info = meta.get(name, {})
+        rows.append({
+            "file": name,
+            "device": device_key(kv),
+            "version": kv.get("PROBE_VERSION") or "?",
+            "fingerprint": info.get("fingerprint", "unknown"),
+            "ruleset": info.get("ruleset", "?"),
+            "caps": {(c["capability"], c["layer"]): c["status"] for c in caps},
+        })
+    return rows
+
+
+def _ver_key(v):
+    """'1.11.0' → (1,11,0)；无法解析时排最前。"""
+    try:
+        return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+    except Exception:
+        return (0,)
+
+
+def summarize(rows):
+    """最新探针版本每台设备的能力状态（按 PROBE_VERSION 排序，不能按文件名字典序）。"""
+    latest = {}
+    for r in sorted(rows, key=lambda x: (_ver_key(x["version"]), x["file"])):
+        latest[r["device"]] = r
+    return latest
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--write-baseline", action="store_true")
+    a = ap.parse_args()
+
+    rows = sample_rows()
+    if not rows:
+        print("[FAIL] 没有可用的能力证据")
+        return 1
+
+    # 只比较同规则版本的样本（其它版本单独统计，不混算）
+    current_fp = score.ruleset_fingerprint()
+    current = [r for r in rows if r["fingerprint"] == current_fp]
+    historical = [r for r in rows if r["fingerprint"] != current_fp]
+    if not current:
+        print(f"[FAIL] 没有与当前规则指纹 {current_fp} 一致的证据")
+        return 1
+    missed = [r["file"] for r in current if not r["caps"]]
+    if missed:
+        print(f"[WARN] {len(missed)} 份样本缺少能力字段（旧 APK）：{missed[:3]}")
+    current = [r for r in current if r["caps"]]
+
+    latest = summarize(current)
+    all_keys = sorted({k for r in latest.values() for k in r["caps"]})
+    print(f"{'能力/层':<34s} " + " ".join(f"{d[:12]:>12s}" for d in latest))
+    for k in all_keys:
+        vals = [latest[d]["caps"].get(k, "-") for d in latest]
+        print(f"{k[0] + '/' + k[1]:<34s} " + " ".join(f"{v:>12s}" for v in vals))
+
+    print(f"\n同当前指纹（{current_fp}）样本 {len(current)} 份、设备 {len(latest)} 台；"
+          f"其他指纹历史样本 {len(historical)} 份（不参与比较）")
+
+    # 统计每台设备的 PASS 能力数
+    positive = {d: sum(1 for v in r["caps"].values() if v == score.CAP_PASS)
+                for d, r in latest.items()}
+    print("PASS 结论数：" + "、".join(f"{d} {n}" for d, n in positive.items()))
+
+    if a.write_baseline:
+        json.dump({"version": 1, "fingerprint": current_fp,
+                   "positive": positive},
+                  open(BASELINE, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print(f"\n已写入基线 {BASELINE}")
+        return 0
+
+    if a.check:
+        if not os.path.exists(BASELINE):
+            print("[FAIL] 缺少能力基线（先运行 --write-baseline）")
+            return 1
+        base = json.load(open(BASELINE, encoding="utf-8"))
+        if base.get("fingerprint") != score.ruleset_fingerprint():
+            print(f"[FAIL] 基线指纹 {base.get('fingerprint')} 与当前 "
+                  f"{score.ruleset_fingerprint()} 不一致，需重新建立基线")
+            return 1
+        bad = []
+        for d, prev in base.get("positive", {}).items():
+            if d not in positive:
+                bad.append(f"{d}: 本轮无证据")
+            elif positive[d] < prev:
+                bad.append(f"{d}: PASS {prev} → {positive[d]}")
+        if bad:
+            print("[FAIL] 能力结论倒退：" + "；".join(bad))
+            return 1
+        print("[PASS] 能力结论未倒退")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
