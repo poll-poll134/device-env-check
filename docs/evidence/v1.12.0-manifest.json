@@ -1,0 +1,9 @@
+{
+ "apk": "apk/out/app-release.apk",
+ "apk_sha256": "1e91423643b2382d8bdbfb63fb467eab9a1ba7e85e9871442fb9035c6afa80af",
+ "apk_size": 762381,
+ "git_commit": "4bb133b8cb45cf0f5ba181e4ea9877ab039388f7",
+ "probe_version": "1.12.0",
+ "ruleset_fingerprint": "9433d27771e820b4",
+ "ruleset_version": "1.2.0"
+}
