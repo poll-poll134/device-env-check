@@ -1449,9 +1449,12 @@ public class MainActivity extends Activity {
                     .build();
             if (track.getState() != android.media.AudioTrack.STATE_INITIALIZED) return "state=UNINITIALIZED";
             track.play();
-            byte[] silence = new byte[bufBytes];
+            // 实际缓冲区可能大于请求值，且启动阈值=缓冲区容量：按实际容量足量填充，
+            // 否则可用设备也会 head=0 而被误判 FAIL（Codex P2）
+            int actualBuf = Math.max(track.getBufferSizeInFrames() * 2, bufBytes);  // 16bit mono = 2B/帧
+            byte[] silence = new byte[actualBuf];
             int wrote = track.write(silence, 0, silence.length);
-            Thread.sleep(250);
+            Thread.sleep(300);
             int head = track.getPlaybackHeadPosition();
             Thread.sleep(250);
             int head2 = track.getPlaybackHeadPosition();
