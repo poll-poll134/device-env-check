@@ -53,6 +53,22 @@ step "B1 设计来源声明表" python3 tests/design_table_test.py
 step "CI 步骤引用" python3 tests/ci_steps_test.py
 step "文档引用" python3 tests/doc_paths_test.py
 step "Activity 销毁回调接线与断线变异" python3 tests/activity_lifecycle_test.py
+step "v1.6 APK 版本与能力一致性" python3 tests/version_parity_test.py
+step "构建产物清单" python3 tests/artifact_manifest_test.py
+step "发布对比摘要" python3 tests/release_compare_test.py
+step "交付包内部信息扫描" python3 tests/delivery_noise_test.py
+step "证据覆盖度" python3 tests/coverage_test.py
+step "判据依赖表" python3 tests/judge_keys_test.py
+step "N02 耳机识别" python3 tests/n02_headphone_test.py
+step "覆盖率门禁" python3 tests/coverage_gate_test.py
+step "能力矩阵同步" python3 tests/capability_matrix_test.py
+step "多轮稳定性契约" python3 tests/multiround_test.py
+step "能力双实现一致性" python3 tests/capability_parity_test.py
+step "Kotlin 源集合门禁" python3 tests/kotlin_sources_test.py
+step "能力趋势门禁" python3 tests/capability_trend_test.py
+step "README 发布一致性" python3 tests/readme_release_test.py
+step "评分分母稳定性（P0）" python3 tests/denominator_stability_test.py
+step "CI/check_all 清单对账" python3 tests/check_parity_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh

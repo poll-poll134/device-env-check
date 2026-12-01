@@ -11,8 +11,11 @@
 4. 旧规则版本证据不得参与新口径统计（按指纹隔离）
 """
 import glob
+import json
 import os
+import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -40,12 +43,18 @@ def load(path):
 
 
 def compute(kv):
-    rows = score.evaluate(kv)
-    ids = set(score.scored_ids())
-    scored = [r for r in rows if r[0] in ids]
-    hit = sum(1 for r in scored if r[3] == "HIT")
-    gaps = [r[0] for r in scored if r[3] == "INFO"]
-    return len(scored), hit, round((len(scored) - hit) / len(scored) * 100, 1), gaps
+    """走生产路径：score.py --json，读取其 total/hit/score（不在此处重算公式）。"""
+    with tempfile.TemporaryDirectory() as d:
+        probe = os.path.join(d, "p.txt")
+        js = os.path.join(d, "s.json")
+        with open(probe, "w", encoding="utf-8") as f:
+            for k, v in kv.items():
+                f.write(f"{k}={v}\n")
+        subprocess.run([sys.executable, "score.py", probe, "--json", js],
+                       cwd=ROOT, capture_output=True, text=True)
+        data = json.load(open(js, encoding="utf-8"))
+    gaps = [g["id"] for g in data.get("evidence_gaps") or []]
+    return data["total"], data["hit"], data["score"], gaps
 
 
 denom = len(score.scored_ids())
