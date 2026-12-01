@@ -47,6 +47,34 @@ check("基线与当前规则指纹一致", base.get("fingerprint") ==
 src = open(os.path.join(ROOT, "scripts/capability_trend.py"), encoding="utf-8").read()
 check("最新版本按 PROBE_VERSION 语义排序", "_ver_key" in src and "PROBE_VERSION" in src)
 
+# 反向验证：单台设备能力退化必须被门禁捕获，另一台不受影响（Codex P1 场景）
+import shutil
+import tempfile
+
+tmp = tempfile.mkdtemp()
+try:
+    for item in ("scripts", "docs", "tests", "score.py", "mask.py", "deliver.py", "report_doc.py"):
+        src = os.path.join(ROOT, item)
+        dst = os.path.join(tmp, item)
+        if os.path.isdir(src):
+            shutil.copytree(src, dst)
+        else:
+            shutil.copy2(src, dst)
+    probe = os.path.join(tmp, "docs/evidence/data/v1110-3718-probe.txt")
+    text = open(probe, encoding="utf-8").read()
+    for k in ("CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC",
+              "CODEC_AVC_ENC", "CODEC_HEVC_ENC"):
+        text = re.sub(rf"^{k}=.*$", f"{k}=count=0 hw=0 sw=0 create=NO configure=NO",
+                      text, flags=re.M)
+    open(probe, "w", encoding="utf-8").write(text)
+    r = subprocess.run([sys.executable, "scripts/capability_trend.py", "--check"],
+                       cwd=tmp, capture_output=True, text=True)
+    check("单台设备能力退化被门禁捕获", r.returncode == 1, r.stdout[-200:])
+    check("另一台设备不受影响（设备身份未合并）",
+          "SM-A5360/3878" in r.stdout and "SM-A5360/3718" in r.stdout, r.stdout[-200:])
+finally:
+    shutil.rmtree(tmp)
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")

@@ -34,12 +34,21 @@ def load_kv(path):
     return kv
 
 
-def device_key(kv):
-    """设备标识：优先 B_MODEL + 序列后缀，避免用敏感值。"""
+def device_key(kv, file_name=""):
+    """设备标识：反序列号/序列号 → 证据文件名中的设备标签 → 型号。
+
+    归档证据里两台云机同为 SM-A5360，且序列号被脱敏，只靠 B_MODEL 会把两台设备合并
+    成一条（Codex P1）。证据文件名形如 `v1110-3878-probe.txt`，其末段是设备标签。
+    """
     model = kv.get("B_MODEL") or "unknown"
     serial = (kv.get("SERIAL") or kv.get("PROBE_SERIAL") or "").strip()
     tail = serial[-4:] if len(serial) >= 4 else ""
-    return f"{model}{('/' + tail) if tail else ''}"
+    if tail:
+        return f"{model}/{tail}"
+    m = re.match(r".*-(\d{4})(?:-[a-z]+)?-probe\.txt$", file_name or "")
+    if m:
+        return f"{model}/{m.group(1)}"
+    return model
 
 
 def evidence_meta():
@@ -74,7 +83,7 @@ def sample_rows():
         info = meta.get(name, {})
         rows.append({
             "file": name,
-            "device": device_key(kv),
+            "device": device_key(kv, name),
             "version": kv.get("PROBE_VERSION") or "?",
             "fingerprint": info.get("fingerprint", "unknown"),
             "ruleset": info.get("ruleset", "?"),
