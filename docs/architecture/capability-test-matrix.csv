@@ -10,10 +10,6 @@ sensor.accel,exercised,M_SENSOR_NOISE std/样本,FAIL(0 样本，v1.6.0 时点),
 sensor.accel,sustained,M_SENSOR_NOISE accel_hz,UNKNOWN(真机未采速率),UNKNOWN(2.0Hz<25Hz),已实现(v1.7.5)，阈值待真机校准
 sensor.gyro,callable,M_SENSOR_NOISE regG,UNKNOWN(未复测/v1.6.0 证据为 accel_n=0),PASS(合成传感器),已实现(v1.6.6)
 sensor.gyro,exercised,M_SENSOR_NOISE std/样本,FAIL(0 样本),PASS(5 样本),已实现(v1.6.6)
-audio,declared,FP_AUDIO,可观测(未实现判定),可观测(未实现判定),暂不做
-audio,exercised,—,NOT_RUN,NOT_RUN,暂不做
-codec,declared,FP_CODECS,可观测(未实现判定),可观测(未实现判定),暂不做
-codec,callable,—,NOT_RUN,NOT_RUN,暂不做
 gpu,declared,G_RENDERER/FP_GPU,可观测(未实现判定),可观测(未实现判定),暂不做
 display,declared,D_MODES/D_SIZE,可观测(未实现判定),可观测(未实现判定),暂不做
 display,exercised,D_MODE 当前模式,可观测(未实现判定),可观测(未实现判定),暂不做

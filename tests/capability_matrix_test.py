@@ -18,6 +18,7 @@ LAYERS = {"declared", "discoverable", "callable", "exercised", "sustained"}
 IMPL = {
     "apk/src/com/dsh/probe/SensorCapability.kt": ["sensor.accel", "sensor.gyro"],
     "apk/src/com/dsh/probe/CameraCapability.kt": ["camera"],
+    "apk/src/com/dsh/probe/CodecAudioCapability.kt": ["codec.avc.decode", "audio.output"],
 }
 
 fails = 0
