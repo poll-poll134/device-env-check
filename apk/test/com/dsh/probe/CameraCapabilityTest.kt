@@ -3,9 +3,12 @@ import com.dsh.probe.CapabilityResult
 
 /** 相机能力分层回归（#88 Phase 2） */
 private var fails = 0
+private var checksRun = 0
 
 private fun check(name: String, cond: Boolean, detail: String = "") {
-    if (cond) println("  PASS  $name") else { println("  FAIL  $name  $detail"); fails++ }
+    
+    checksRun++
+if (cond) println("  PASS  $name") else { println("  FAIL  $name  $detail"); fails++ }
 }
 
 private fun by(rs: List<CapabilityResult>, layer: String) = rs.firstOrNull { it.layer == layer }
@@ -109,5 +112,5 @@ fun main() {
 
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
-    println("[PASS] 相机能力分层测试通过")
+    println("[PASS] 相机能力分层测试通过（$checksRun 项断言）")
 }

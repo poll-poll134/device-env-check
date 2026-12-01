@@ -2,8 +2,11 @@ import com.dsh.probe.CapabilityResult
 import com.dsh.probe.GraphicsCapability
 
 private var fails = 0
+private var checksRun = 0
 private fun check(n: String, c: Boolean, d: String = "") {
-    if (c) println("  PASS  $n") else { println("  FAIL  $n  $d"); fails++ }
+    
+    checksRun++
+if (c) println("  PASS  $n") else { println("  FAIL  $n  $d"); fails++ }
 }
 private fun by(rs: List<CapabilityResult>, l: String) = rs.firstOrNull { it.layer == l }
 
@@ -48,5 +51,5 @@ fun main() {
 
     println()
     if (fails > 0) { println("[FAIL] $fails 项"); System.exit(1) }
-    println("[PASS] 图形能力分层测试通过")
+    println("[PASS] 图形能力分层测试通过（$checksRun 项断言）")
 }

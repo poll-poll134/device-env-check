@@ -10,7 +10,9 @@
 
 报告渠道（任选其一）：
 
-- GitHub 仓库 Security 页面 → **Private vulnerability reporting**（若仓库已启用）
+- **GitHub Private vulnerability reporting（已启用）**：
+  <https://github.com/poll-poll134/device-env-check/security/advisories/new>
+  （仓库 Settings → Code security → Private vulnerability reporting）
 - 仓库维护者公布的私下联系方式（以仓库根目录/Release 说明为准）
 
 报告请包含：影响版本、问题描述、复现步骤、影响面评估；请勿包含明文敏感数据。

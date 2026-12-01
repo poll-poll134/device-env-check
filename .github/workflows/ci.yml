@@ -177,6 +177,10 @@ jobs:
           mapfile -t SRC < <(python3 scripts/kotlin_sources.py lifecycle)
           /tmp/kotlinc/bin/kotlinc -include-runtime -d /tmp/lifecycle.jar "${SRC[@]}"
           java -jar /tmp/lifecycle.jar
+      - name: 断言数量审计（发布记录 vs 实际）
+        env:
+          KOTLINC: /tmp/kotlinc/bin/kotlinc
+        run: python3 scripts/assert_count_audit.py --check
 
   kotlin-parity:
     name: 双实现一致性 + 变异测试
