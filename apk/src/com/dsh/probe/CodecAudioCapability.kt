@@ -18,30 +18,33 @@ object CodecAudioCapability {
 
     fun evaluate(kv: Map<String, String>, elapsedMs: Long = -1L): List<CapabilityResult> {
         val out = ArrayList<CapabilityResult>()
-        out += codec(kv, elapsedMs)
+        out += codec(kv, elapsedMs, "CODEC_AVC_DEC", "codec.avc.decode")
+        out += codec(kv, elapsedMs, "CODEC_HEVC_DEC", "codec.hevc.decode")
+        out += codec(kv, elapsedMs, "CODEC_AV1_DEC", "codec.av1.decode")
         out += audio(kv, elapsedMs)
         return out
     }
 
-    private fun codec(kv: Map<String, String>, elapsedMs: Long): List<CapabilityResult> {
-        val raw = (kv["CODEC_AVC_DEC"] ?: "").trim()
+    private fun codec(kv: Map<String, String>, elapsedMs: Long,
+                      key: String, cap: String): List<CapabilityResult> {
+        val raw = (kv[key] ?: "").trim()
         if (raw.isEmpty()) {
             return listOf(
-                CapabilityResult("codec.avc.decode", CapabilityResult.DECLARED, CapabilityResult.UNKNOWN,
+                CapabilityResult(cap, CapabilityResult.DECLARED, CapabilityResult.UNKNOWN,
                     reason = "not_collected"),
-                CapabilityResult("codec.avc.decode", CapabilityResult.CALLABLE, CapabilityResult.UNKNOWN,
+                CapabilityResult(cap, CapabilityResult.CALLABLE, CapabilityResult.UNKNOWN,
                     reason = "not_collected"),
-                CapabilityResult("codec.avc.decode", CapabilityResult.EXERCISED, CapabilityResult.UNKNOWN,
+                CapabilityResult(cap, CapabilityResult.EXERCISED, CapabilityResult.UNKNOWN,
                     reason = "not_collected")
             )
         }
         if (raw.startsWith("ERR:")) {
             return listOf(
-                CapabilityResult("codec.avc.decode", CapabilityResult.DECLARED, CapabilityResult.UNKNOWN,
+                CapabilityResult(cap, CapabilityResult.DECLARED, CapabilityResult.UNKNOWN,
                     evidence = raw.take(80), reason = "enumeration_error"),
-                CapabilityResult("codec.avc.decode", CapabilityResult.CALLABLE, CapabilityResult.UNKNOWN,
+                CapabilityResult(cap, CapabilityResult.CALLABLE, CapabilityResult.UNKNOWN,
                     evidence = raw.take(80), reason = "enumeration_error"),
-                CapabilityResult("codec.avc.decode", CapabilityResult.EXERCISED, CapabilityResult.UNKNOWN,
+                CapabilityResult(cap, CapabilityResult.EXERCISED, CapabilityResult.UNKNOWN,
                     reason = "enumeration_error")
             )
         }
@@ -66,13 +69,13 @@ object CodecAudioCapability {
             else -> CapabilityResult.UNKNOWN
         }
         return listOf(
-            CapabilityResult("codec.avc.decode", CapabilityResult.DECLARED, declared,
+            CapabilityResult(cap, CapabilityResult.DECLARED, declared,
                 evidence = raw.take(100),
                 reason = if (declared == CapabilityResult.FAIL) "no_decoder" else ""),
-            CapabilityResult("codec.avc.decode", CapabilityResult.CALLABLE, callable,
+            CapabilityResult(cap, CapabilityResult.CALLABLE, callable,
                 evidence = "create=$create",
                 reason = if (callable == CapabilityResult.FAIL) "create_failed" else ""),
-            CapabilityResult("codec.avc.decode", CapabilityResult.EXERCISED, exercised,
+            CapabilityResult(cap, CapabilityResult.EXERCISED, exercised,
                 evidence = "configure=$configure",
                 reason = if (exercised == CapabilityResult.FAIL) "configure_failed" else "",
                 elapsedMs = elapsedMs)

@@ -25,7 +25,7 @@ KEY_RE = re.compile(r"^[A-Z][A-Za-z0-9_]{2,}$")  # 采集键含小写（G_persis
 
 
 # 新采集键（尚未进入归档 fixture）显式登记，避免登记表落后于采集面（#76）
-EXTRA_KEYS = {"SYS_OS_VERSION", "G_ro_product_model", "G_ro_product_brand",
+EXTRA_KEYS = {"SYS_OS_VERSION", "CODEC_HEVC_DEC", "CODEC_AV1_DEC", "G_ro_product_model", "G_ro_product_brand",
               "G_ro_product_device", "G_ro_product_name",
               "G_ro_soc_model", "G_ro_soc_manufacturer"}
 

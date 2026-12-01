@@ -944,29 +944,31 @@ def _cap_camera(kv):
 
 def _cap_codec_audio(kv):
     out = []
-    raw = (kv.get("CODEC_AVC_DEC") or "").strip()
-    if not raw:
-        for layer in ("declared", "callable", "exercised"):
-            out.append(_cap("codec.avc.decode", layer, CAP_UNKNOWN, reason="not_collected"))
-    elif raw.startswith("ERR:"):
-        for layer in ("declared", "callable", "exercised"):
-            out.append(_cap("codec.avc.decode", layer, CAP_UNKNOWN, raw[:80], "enumeration_error"))
-    else:
+    for key, cap in (("CODEC_AVC_DEC", "codec.avc.decode"),
+                     ("CODEC_HEVC_DEC", "codec.hevc.decode"),
+                     ("CODEC_AV1_DEC", "codec.av1.decode")):
+        raw = (kv.get(key) or "").strip()
+        if not raw:
+            for layer in ("declared", "callable", "exercised"):
+                out.append(_cap(cap, layer, CAP_UNKNOWN, reason="not_collected"))
+            continue
+        if raw.startswith("ERR:"):
+            for layer in ("declared", "callable", "exercised"):
+                out.append(_cap(cap, layer, CAP_UNKNOWN, raw[:80], "enumeration_error"))
+            continue
         count = _cap_int(raw, "count", default=0)
         create = _kv_field(raw, "create") or "NO"
         configure = _kv_field(raw, "configure") or "NO"
         declared = CAP_PASS if count > 0 else CAP_FAIL
-        out.append(_cap("codec.avc.decode", "declared", declared, raw[:100],
+        out.append(_cap(cap, "declared", declared, raw[:100],
                         "no_decoder" if declared == CAP_FAIL else ""))
-        # 与 Kotlin 一致：有解码器但创建非 OK → FAIL；无解码器 → UNKNOWN
         callable_status = CAP_PASS if create == "OK" else (
             CAP_FAIL if (create.startswith("ERR:") or count > 0) else CAP_UNKNOWN)
-        out.append(_cap("codec.avc.decode", "callable", callable_status, "create=%s" % create,
+        out.append(_cap(cap, "callable", callable_status, "create=%s" % create,
                         "create_failed" if callable_status == CAP_FAIL else ""))
         exercised = CAP_PASS if configure == "OK" else (
             CAP_FAIL if (configure.startswith("ERR:") or callable_status == CAP_PASS) else CAP_UNKNOWN)
-        out.append(_cap("codec.avc.decode", "exercised", exercised,
-                        "configure=%s" % configure,
+        out.append(_cap(cap, "exercised", exercised, "configure=%s" % configure,
                         "configure_failed" if exercised == CAP_FAIL else ""))
 
     raw = (kv.get("AUDIO_OUT_CAPS") or "").strip()
@@ -981,9 +983,8 @@ def _cap_codec_audio(kv):
         create = _kv_field(raw, "create") or "NO"
         declared = CAP_PASS if outs > 0 else CAP_FAIL
         out.append(_cap("audio.output", "declared", declared,
-                        "outs=%s speaker=%s" % (outs, _kv_field(raw, "speaker")),
+                        "outs=%s speaker=%s" % (_kv_field(raw, "outs"), _kv_field(raw, "speaker")),
                         "no_output_device" if declared == CAP_FAIL else ""))
-        # 与 Kotlin 一致：create 非 OK 且有输出设备 → FAIL(track_init_failed)
         callable_status = CAP_PASS if create == "OK" else (
             CAP_FAIL if (create.startswith("ERR:") or outs > 0) else CAP_UNKNOWN)
         out.append(_cap("audio.output", "callable", callable_status, "create=%s" % create,

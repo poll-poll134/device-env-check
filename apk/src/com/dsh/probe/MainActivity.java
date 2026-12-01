@@ -646,7 +646,9 @@ public class MainActivity extends Activity {
         // 多帧连拍（#88 camera sustained）：独立键，不改变 CAM_FRAMES 语义与 CAM01 判据
         safe("CAM_BURST", MainActivity::cameraBurst);
         // 能力验证采集（#88）：codec / audio 的声明与可调用性（无需运行时权限）
-        safe("CODEC_AVC_DEC", MainActivity::codecAvcDec);
+        safe("CODEC_AVC_DEC", () -> codecCapability("video/avc"));
+        safe("CODEC_HEVC_DEC", () -> codecCapability("video/hevc"));
+        safe("CODEC_AV1_DEC", () -> codecCapability("video/av01"));
         safe("AUDIO_OUT_CAPS", MainActivity::audioOutCaps);
 
         // ---------------- 16. 机制自省（本轮新增） ----------------
@@ -1331,9 +1333,8 @@ public class MainActivity extends Activity {
      *
      * 无运行时权限；云机常见"能枚举但创建/配置失败"，允许分层暴露真实能力。
      */
-    private static String codecAvcDec() {
+    private static String codecCapability(String mime) {
         try {
-            final String mime = "video/avc";
             int count = 0, hw = 0, sw = 0;
             android.media.MediaCodecList list =
                     new android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS);
