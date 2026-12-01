@@ -21,3 +21,8 @@ network,declared,N_* 接口,可观测(未实现判定),可观测(未实现判定
 lifecycle,declared,T_ELAPSED_MS/T_UPTIME_MS,可观测(未实现判定),可观测(未实现判定),暂不做
 sensor.gyro,declared,sensor 列表,PASS,PASS,已实现(v1.6.6)
 sensor.gyro,sustained,M_SENSOR_NOISE gyro_hz,UNKNOWN(真机未采速率),UNKNOWN(2.0Hz<25Hz),已实现(v1.7.5)，阈值待真机校准
+codec.avc.decode,declared,CODEC_AVC_DEC count,可观测(真机未实跑),PASS(count=4 hw=2),已实现(v1.9.0)
+codec.avc.decode,callable,CODEC_AVC_DEC create,可观测(真机未实跑),PASS(create=OK),已实现(v1.9.0)
+codec.avc.decode,exercised,CODEC_AVC_DEC configure,可观测(真机未实跑),PASS(configure=OK),已实现(v1.9.0)
+audio.output,declared,AUDIO_OUT_CAPS outs,可观测(真机未实跑),PASS(outs=3 speaker=1),已实现(v1.9.0)
+audio.output,callable,AUDIO_OUT_CAPS create,可观测(真机未实跑),PASS(create=OK),已实现(v1.9.0)
