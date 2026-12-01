@@ -89,7 +89,9 @@ def check_json(paths):
             for v in node:
                 walk(v, key)
         elif isinstance(node, str):
-            if is_sensitive(key) and node and "*" not in node and not node.startswith("ERR"):
+            masked_ok = ("*" in node or node.startswith("ERR")
+                         or re.fullmatch(r"(\d)\1+", node) is not None)  # 等长全 9 占位
+            if is_sensitive(key) and node and not masked_ok:
                 print(f"[FAIL] JSON 字段 {key} 含明文：{node[:40]}")
                 bad += 1
 
