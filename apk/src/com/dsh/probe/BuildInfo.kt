@@ -6,7 +6,7 @@ package com.dsh.probe
 object BuildInfo {
     const val PROBE_VERSION = "1.16.0"
     const val RULESET_VERSION = "1.3.0"
-    const val RULESET_FINGERPRINT = "9433d27771e820b4"
+    const val RULESET_FINGERPRINT = "da37ffc7322a88c9"
     const val APK_VERSION_CODE = 11600
     const val APK_VERSION_NAME = "1.16.0"
 }
