@@ -65,6 +65,32 @@ with tempfile.TemporaryDirectory() as d:
 r = subprocess.run(["./tests/parity.sh"], cwd=ROOT, capture_output=True, text=True)
 check("双实现 parity（含能力分层）通过", r.returncode == 0, (r.stdout + r.stderr)[-300:])
 
+# 5) 畸形数值不得中断（Codex P2）：score.py 仍能产出 JSON
+import subprocess as _sp, tempfile as _tf
+with _tf.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as f:
+    f.write("B_MODEL=SM-X\nB_BRAND=samsung\nM_SENSOR_NOISE=regA=true accel_n=n/a\n"
+            "CAM_COUNT=x\nCAM_FRAMES=frames=x bytes=x/y\nCAM_BURST=n=x span_ms=y\n"
+            "CODEC_AVC_DEC=count=x create=NO configure=NO\nAUDIO_OUT_CAPS=outs=1 speaker=1 create=NO\n")
+    mal = f.name
+js2 = mal + ".json"
+r = _sp.run([sys.executable, "score.py", mal, "--json", js2], cwd=ROOT,
+            capture_output=True, text=True)
+check("畸形数值不中断评分", r.returncode in (0, 1) and os.path.exists(js2),
+      (r.stdout + r.stderr)[-200:])
+if os.path.exists(js2):
+    md = json.load(open(js2, encoding="utf-8"))
+    check("畸形输入仍产出能力结论", len(md.get("capabilities") or []) > 0)
+
+# 6) 失败回退与 App 一致（Codex P2）：create=NO 但有设备 → FAIL 而非 UNKNOWN
+caps_audio = {(c["capability"], c["layer"]): c for c in score.capabilities(
+    {"AUDIO_OUT_CAPS": "outs=1 speaker=1 create=NO"})}
+check("audio create=NO → FAIL(track_init_failed)",
+      caps_audio.get(("audio.output", "callable"), {}).get("status") == score.CAP_FAIL)
+caps_codec = {(c["capability"], c["layer"]): c for c in score.capabilities(
+    {"CODEC_AVC_DEC": "count=2 hw=0 sw=2 create=NO configure=NO"})}
+check("codec 有解码器但创建失败 → FAIL(create_failed)",
+      caps_codec.get(("codec.avc.decode", "callable"), {}).get("status") == score.CAP_FAIL)
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")

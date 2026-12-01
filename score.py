@@ -749,6 +749,17 @@ def _kv_field(raw, key):
     return None
 
 
+def _cap_int(parts, key, default=0):
+    """安全取整：非数字/缺失回默认值（与 Kotlin toIntOrNull 语义一致）。"""
+    v = _kv_field(parts, key) if isinstance(parts, str) else None
+    if v is None:
+        return default
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return default
+
+
 def capabilities(kv):
     """采集结果 → 能力分层结论（#88）。
 
@@ -808,7 +819,7 @@ def _cap_sensor(kv):
         reg_name = "regA" if cap == "sensor.accel" else "regG"
         out.append(_cap(cap, "callable", callable_status, "%s=%s" % (reg_name, reg),
                         "register_failed" if reg == "false" else ""))
-        n = int(_kv_field(raw, n_key) or 0)
+        n = _cap_int(raw, n_key)
         std = _kv_field(raw, std_key) or "n/a"
         status = CAP_PASS if (n >= 3 and std != "n/a") else (CAP_FAIL if n == 0 else CAP_UNKNOWN)
         out.append(_cap(cap, "exercised", status, "%s=%d %s=%s" % (n_key, n, std_key, std),
@@ -843,10 +854,7 @@ def _cap_camera(kv):
     frames = (kv.get("CAM_FRAMES") or "").strip()
     burst = (kv.get("CAM_BURST") or "").strip()
 
-    try:
-        count = int(count_raw)
-    except ValueError:
-        count = None
+    count = _cap_int({"__v": count_raw}, "__v", default=None) if count_raw.isdigit() else None
     if count is not None and count > 0:
         out.append(_cap("camera", "declared", CAP_PASS, "CAM_COUNT=%s" % count_raw))
     elif count == 0:
@@ -880,10 +888,12 @@ def _cap_camera(kv):
         out.append(_cap("camera", "exercised", CAP_UNKNOWN, reason="call_error"))
     else:
         out.append(_cap("camera", "callable", CAP_PASS, "capture session opened"))
-        n = int(_kv_field(frames, "frames") or 0)
+        n = _cap_int(frames, "frames")
         bytes_field = _kv_field(frames, "bytes") or "0/0"
         a, _, b = bytes_field.partition("/")
-        status = CAP_PASS if (n >= 2 and int(a or 0) > 0 and int(b or 0) > 0) else (
+        ba = _cap_int({"__v": a}, "__v") if (a or "").isdigit() else 0
+        bb = _cap_int({"__v": b}, "__v") if (b or "").isdigit() else 0
+        status = CAP_PASS if (n >= 2 and ba > 0 and bb > 0) else (
             CAP_FAIL if n == 0 else CAP_UNKNOWN)
         out.append(_cap("camera", "exercised", status,
                         "frames=%d bytes=%s identical=%s lum_std=%s" % (
@@ -901,11 +911,8 @@ def _cap_camera(kv):
     elif burst == "no-frame" or burst.startswith("ERR:") or "timeout" in burst or "failed" in burst:
         out.append(_cap("camera", "sustained", CAP_FAIL, "CAM_BURST=%s" % burst[:80], "burst_failed"))
     else:
-        try:
-            bn = int(_kv_field(burst, "n") or 0)
-            span = int(_kv_field(burst, "span_ms") or 0)
-        except ValueError:
-            bn, span = 0, 0
+        bn = _cap_int(burst, "n")
+        span = _cap_int(burst, "span_ms")
         if bn == 0:
             out.append(_cap("camera", "sustained", CAP_FAIL, "CAM_BURST=%s" % burst[:80], "burst_failed"))
         elif bn >= 4 and span >= 1000:
@@ -926,18 +933,19 @@ def _cap_codec_audio(kv):
         for layer in ("declared", "callable", "exercised"):
             out.append(_cap("codec.avc.decode", layer, CAP_UNKNOWN, raw[:80], "enumeration_error"))
     else:
-        count = _kv_field(raw, "count")
+        count = _cap_int(raw, "count", default=0)
         create = _kv_field(raw, "create") or "NO"
         configure = _kv_field(raw, "configure") or "NO"
-        declared = CAP_PASS if (count and int(count) > 0) else CAP_FAIL
+        declared = CAP_PASS if count > 0 else CAP_FAIL
         out.append(_cap("codec.avc.decode", "declared", declared, raw[:100],
                         "no_decoder" if declared == CAP_FAIL else ""))
+        # 与 Kotlin 一致：有解码器但创建非 OK → FAIL；无解码器 → UNKNOWN
         callable_status = CAP_PASS if create == "OK" else (
-            CAP_FAIL if create.startswith("ERR:") else CAP_UNKNOWN)
+            CAP_FAIL if (create.startswith("ERR:") or count > 0) else CAP_UNKNOWN)
         out.append(_cap("codec.avc.decode", "callable", callable_status, "create=%s" % create,
                         "create_failed" if callable_status == CAP_FAIL else ""))
         exercised = CAP_PASS if configure == "OK" else (
-            CAP_FAIL if configure.startswith("ERR:") else CAP_UNKNOWN)
+            CAP_FAIL if (configure.startswith("ERR:") or callable_status == CAP_PASS) else CAP_UNKNOWN)
         out.append(_cap("codec.avc.decode", "exercised", exercised,
                         "configure=%s" % configure,
                         "configure_failed" if exercised == CAP_FAIL else ""))
@@ -950,14 +958,15 @@ def _cap_codec_audio(kv):
         for layer in ("declared", "callable"):
             out.append(_cap("audio.output", layer, CAP_UNKNOWN, raw[:80], "enumeration_error"))
     else:
-        outs = _kv_field(raw, "outs")
+        outs = _cap_int(raw, "outs", default=0)
         create = _kv_field(raw, "create") or "NO"
-        declared = CAP_PASS if (outs and int(outs) > 0) else CAP_FAIL
+        declared = CAP_PASS if outs > 0 else CAP_FAIL
         out.append(_cap("audio.output", "declared", declared,
                         "outs=%s speaker=%s" % (outs, _kv_field(raw, "speaker")),
                         "no_output_device" if declared == CAP_FAIL else ""))
+        # 与 Kotlin 一致：create 非 OK 且有输出设备 → FAIL(track_init_failed)
         callable_status = CAP_PASS if create == "OK" else (
-            CAP_FAIL if create.startswith("ERR:") else CAP_UNKNOWN)
+            CAP_FAIL if (create.startswith("ERR:") or outs > 0) else CAP_UNKNOWN)
         out.append(_cap("audio.output", "callable", callable_status, "create=%s" % create,
                         "track_init_failed" if callable_status == CAP_FAIL else ""))
     return out
