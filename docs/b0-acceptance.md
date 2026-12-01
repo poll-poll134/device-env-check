@@ -77,7 +77,7 @@ $ python3 scripts/sync_docs.py --check
 | `docs/evidence/2026-11-27-real-pja110.md` | 46 / 34 / 0 命中 / 100.0 | `676a0a2131897e4c056ca843a0b338d1…` |
 | `docs/evidence/2026-11-27-cloud-a5360.md` | 46 / 35 / 14 命中 / 60.0 | 同上 |
 
-两份记录的规则指纹均为 `9433d27771e820b4`，与 commit 一致。
+两份记录的规则指纹一致（历史指纹，见 docs/ruleset-history.json），与 commit 一致。
 
 验证：
 ```
