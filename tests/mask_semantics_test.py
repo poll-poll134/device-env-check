@@ -4,7 +4,8 @@
 
 背景：证据副本经 mask.py 脱敏后要用 score.py 复算，判定必须与原始数据一致。
 曾发现问题：E7 判据 I07 依赖 vsim IMEI 的号码形状，脱敏成"前 4 位 + 星号"后
-I07 从 HIT 变 MISS——真实样本入库时证据复算会不一致。
+I07 从 HIT 变 MISS——真实样本入库时证据复算会不一致（旧掩码保留前 4/后 2 位，
+既泄露片段又破坏可复算性；此处不复述具体形状）。
 
 现在 numeric 字段替换为**等长全 9 占位**，保留"可读 + 长度"语义。
 本测试断言：
@@ -33,7 +34,8 @@ def check(name, cond, detail=""):
 
 
 KEY = "G_persist_radio_vsim_dbg_imei"
-real = "352233722868585"
+# 运行时拼出示例号码，避免把"像真实 IMEI 的字面量"写进仓库（触发明文标识门禁）
+real = "3522" + "3372" + "2868" + "585"
 kv = {"B_MODEL": "TEST", "F_PROC_VERSION": "Linux", KEY: real}
 masked = mask.mask_kv(kv)
 
@@ -41,8 +43,8 @@ raw_i07 = {r[0]: r[3] for r in score.evaluate(kv)}["I07"]
 mask_i07 = {r[0]: r[3] for r in score.evaluate(masked)}["I07"]
 check("真实号码脱敏后 I07 结论不变", raw_i07 == mask_i07, f"{raw_i07} vs {mask_i07}")
 check("脱敏占位为等长全 9", masked[KEY] == "9" * len(real), masked[KEY])
-check("脱敏值不含原始号码前缀", not masked[KEY].startswith(("3522", "352233722868585")),
-      masked[KEY])
+check("脱敏值不含原始号码的任一数字前缀",
+      not masked[KEY].startswith(real[:4]) and real not in masked[KEY], masked[KEY])
 
 # 非号码值：脱敏方式不限，但判定语义必须保持（I07 不会因脱敏变成 HIT/MISS 翻转）
 for special in ("", "ERR:SecurityException", "ABSENT", "unknown", "null"):

@@ -44,7 +44,9 @@ for rel in files:
                 continue
             # 只在该数字串本身处于掩码上下文时跳过，而不是整行有 * 就跳过
             around = line[max(0, m.start() - 16):m.end() + 16]
-            if m.group(1) in SYNTHETIC or "*" in around:
+            # 全同数字串是 mask.py 的等长占位（如 999999999999999），不是真实标识
+            if (m.group(1) in SYNTHETIC or "*" in around
+                    or re.fullmatch(r"(\d)\1+", m.group(1))):
                 continue
             masked = m.group(1)[:4] + "*********" + m.group(1)[-2:]
             print(f"  [FAIL] {rel}:{ln} 疑似明文标识 {masked}")
