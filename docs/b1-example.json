@@ -4,7 +4,7 @@
    "fingerprint": {
     "source": "score",
     "status": "OK",
-    "value": "da37ffc7322a88c9"
+    "value": "8a6f171513c2ed81"
    },
    "probe_version": {
     "source": "probe",
@@ -14,7 +14,7 @@
    "ruleset": {
     "source": "score",
     "status": "OK",
-    "value": "1.3.0"
+    "value": "1.3.1"
    }
   },
   "identity": {
@@ -53,12 +53,12 @@
   "confidence": null,
   "evidence": [],
   "kind_hint": null,
-  "rule_version": "1.3.0"
+  "rule_version": "1.3.1"
  },
  "ruleset": {
   "checks": 46,
-  "fingerprint": "da37ffc7322a88c9",
-  "version": "1.3.0"
+  "fingerprint": "8a6f171513c2ed81",
+  "version": "1.3.1"
  },
  "sample": "tests/fixtures/probe-cloud-redmi.txt",
  "summary": {

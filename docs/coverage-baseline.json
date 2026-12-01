@@ -53,6 +53,7 @@
    "assessable": false,
    "gaps": [
     "H01",
+    "I05",
     "N02",
     "S02",
     "I11",
@@ -81,7 +82,6 @@
     "H06",
     "H09",
     "I04",
-    "I05",
     "I06",
     "I07",
     "I10",
@@ -100,14 +100,13 @@
    ]
   },
   "fixture:probe-missing.txt": {
-   "ratio": 0.7826,
+   "ratio": 0.8043,
    "assessable": true,
    "gaps": [
     "K03",
     "K06",
     "CAM01",
     "H09",
-    "I05",
     "I07",
     "K04",
     "K05",

@@ -129,6 +129,18 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("opt-in 摘要仍不含能力计数",
           !ReportContent.buildFiles(optKv, result).getValue("03-summary.txt").contains("capability_"))
 
+    // #127：vSIM 三项命中时必须有"证据解读"段（解释证据、关系与边界）
+    val vsimKv = kv + mapOf(
+        "G_VSIM_PROP_COUNT" to "75",
+        "G_gsm_version_ril-impl" to "vsim-ril 1.0",
+        "G_persist_radio_vsim_dbg_imei" to ("3522" + "3372" + "2868" + "585"))
+    val vsimReport = ReportContent.buildFiles(vsimKv, Scorer.score(vsimKv)).getValue("01-report.md")
+    check("vSIM 命中输出证据解读段", vsimReport.contains("## 命中证据解读：vSIM 三项（I05/I06/I07）"))
+    check("证据解读包含三项关系", vsimReport.contains("同一根因"))
+    check("证据解读包含结论边界", vsimReport.contains("不等于") && vsimReport.contains("目标 App"))
+    check("I07 证据不含真实号码", !vsimReport.contains("3522" + "3372" + "2868" + "585"))
+    check("I07 证据说明位数与脱敏", vsimReport.contains("位数字") && vsimReport.contains("不展示号码"))
+
     // 规则集 1.3.0（P0 裁定）：固定分母 + 采集可用性单列
     check("报告含采集可用性段", report.contains("## 采集可用性（不计分）"))
     check("报告说明固定分母口径", report.contains("计分分母固定"))
@@ -367,9 +379,12 @@ fun main() {
             check("$name 不泄露任何既有 canary 明文", leakedKeys.isEmpty(), leakedKeys.toString())
         }
         val imei = canary.getValue("G_persist_radio_vsim_dbg_imei")
-        val masked = Sensitive.maskValue("G_persist_radio_vsim_dbg_imei", imei)
         val block = itemBlocks(canaryFiles.getValue("01-report.md")).toMap()["I07"] ?: ""
-        check("新增 I07 详情使用已脱敏值", masked != imei && rowText(block, "实测") == masked)
+        val detail = rowText(block, "实测")
+        // #127：I07 详情不再展示任何号码形态（连脱敏号码也不展示），只说明"可读 + 位数"
+        check("I07 详情不展示号码（仅可读性与位数）",
+              imei.isNotEmpty() && !detail.contains(imei) &&
+                  (detail.contains("位数字") || detail.contains("不可读")), detail)
     }
 
     // 合成用例：品牌冲突 / 平台别名 / release_sdk / 掩码不可用
