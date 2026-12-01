@@ -8,12 +8,11 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.6.4** | 待发布 | 补齐 App 导出报告逐项完整实测值（#82） | 修复 Activity 销毁后旧回调仍可能覆盖结果/重复导出（#80） | 修复检测无限加载、导出重试与启动开关恢复，补回报告修复建议 |
+| **v1.14.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.14.0) | 交付摘要 `03-summary.txt` 追加能力分层计数（#88） |
 
-- APK SHA-256：`3a42d2213c6904d12ebbdc65c4d895d94ba57adfa38faa84ffd0f94b6ddbe83f`（v1.6.4；v1.6.3 为 `3a42d2213c6904d12ebbdc65c4d895d94ba57adfa38faa84ffd0f94b6ddbe83f`）
-- 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0/v1.6.0 相同证书，可直接覆盖升级）
-- 历史版本：[v1.6.3](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.3) · [v1.6.2](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.2) · [v1.6.1](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.1) · [v1.6.0](https://github.com/poll-poll134/device-env-check/releases/tag/v1.6.0) · [v1.5.0](https://github.com/poll-poll134/device-env-check/releases/tag/v1.5.0)
-- 各版本变更：[docs/releases/v1.6.4.md](docs/releases/v1.6.4.md)
+- APK SHA-256：`3a42d2213c6904d12ebbdc65c4d895d94ba57adfa38faa84ffd0f94b6ddbe83f`
+- 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
+- 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
 ## 产品长期方向
 
@@ -31,6 +30,41 @@
 
 授权对照轮的作用是区分"读不到"与"不存在"：实测两台云机在授权后**没有任何判据翻转**，
 说明静默判据不是被权限挡住（详见 #48）。
+
+## 支持范围与已验证设备
+
+**支持范围**：Android 10+（minSdk 29）的 arm64-v8a 设备；以普通应用身份运行，
+不依赖 root、系统签名或隐藏 API。已实现部分能力验证（传感器、相机、编解码、音频、图形），
+详见 [能力验证目标架构](docs/architecture/capability-verification-target.md)。
+
+**已验证设备**（证据在 `docs/evidence/`，均记录 APK 哈希、commit、规则指纹）：
+
+| 设备 | 系统 | 验证状态 |
+|---|---|---|
+| 云机 SM-A5360（RK3588S + LXC，非真实手机） | Android 14 | 持续实测（当前规则版本有多次证据） |
+| OnePlus PJA110（真机） | Android 16 | 历史归档样本；近期未复测（不擅自改动其控制链） |
+| Redmi K30（样本） | Android 14 | 归档样本，用于回归对照 |
+
+> 未列出的 SoC/Android 组合**不承诺**结论；横向对比必须按规则指纹隔离（见 `trend.py` / `matrix.py`）。
+
+## 已知限制
+
+- **零权限基线**：相机、位置、电话、蓝牙名等默认读不到，记为 `ERR:SecurityException` 等证据缺失，
+  不等于设备不具备该能力；授权对照轮由 `run.sh --granted` 显式执行。
+- **容器/云机限制**：`/proc/device-tree`、`/sys/class/thermal` 等路径常不可读，
+  相关判据按"不适用/证据不足"处理，已在覆盖度处置登记中标明。
+- **能力层边界**：`NOT_RUN`（无权限未执行）不等于 `FAIL`；sustained 采样率阈值（25Hz）为首版经验值，
+  真机尚未校准。
+- **不做绕过**：不绕过 Play Integrity、硬件 Key Attestation、DRM 或第三方风控；
+  无法从普通 App 验证的能力不会被标成"已验证"。
+- 检测结果**不是**安全认证，也不能直接作为第三方平台风控结论。
+
+## 非目标
+
+- 不提供"改机/过检/刷机"工具，不协助规避平台风控；
+- 不承诺覆盖全部 Android 机型与厂商定制差异；
+- 不做性能基准或功耗评测；
+- 不收集、不上传任何设备数据（报告全部在本地生成）。
 
 ## 判据
 
