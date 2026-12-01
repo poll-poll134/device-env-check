@@ -8,9 +8,9 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.14.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.14.0) | 交付摘要含能力计数（#88；v1.15.0 起按产品裁定默认关闭泛硬件能力） |
+| **v1.15.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.15.0) | 范围隔离修正：泛硬件能力默认关闭，核心仍是设备环境风控围栏 |
 
-- APK SHA-256：`3a42d2213c6904d12ebbdc65c4d895d94ba57adfa38faa84ffd0f94b6ddbe83f`
+- APK SHA-256：`4ff762f8f460b10ad49b75f35e5a4d4c0c7e156333b266e587524df247e95daf`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
