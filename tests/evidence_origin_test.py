@@ -33,8 +33,17 @@ def check(name, cond, detail=""):
         fails += 1
 
 
-check("本仓库路径但无 buildinfo → 标注未验证",
-      "未验证" in me.apk_origin(os.path.join(ROOT, "apk", "out", "app-release.apk")))
+# 造一个 apk/out 下但**没有 buildinfo** 的文件，验证"未验证"分支
+import tempfile as _tf
+_out = os.path.join(ROOT, "apk", "out")
+os.makedirs(_out, exist_ok=True)
+_nb = os.path.join(_out, "test-no-buildinfo.apk")
+with open(_nb, "wb") as f:
+    f.write(b"dummy")
+try:
+    check("本仓库路径但无 buildinfo → 标注未验证", "未验证" in me.apk_origin(_nb))
+finally:
+    os.unlink(_nb)
 check("外部路径判为外部 APK",
       "外部 APK" in me.apk_origin("/tmp/some-release.apk"))
 
