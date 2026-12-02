@@ -8,9 +8,9 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.17.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.17.0) | 脱敏语义保持：数字类敏感字段改为等长占位，证据副本可复算 |
+| **v1.18.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.18.0) | #127：vSIM 三项命中证据解读（读到什么/为什么命中/关系/边界） |
 
-- APK SHA-256：`d91c924452f2733a916c0ff2b2cd52407d47836b1f70f6eeb2e84a03563262e7`
+- APK SHA-256：`6705b22f07a4c386bb5e0c059261830f571164217ef8acada16145c5ab7f5050`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
