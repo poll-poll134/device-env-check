@@ -16,6 +16,7 @@
   P03 发布记录「状态：已发布 / 待发布」合法
   P04 发布记录含版本号
   P05 证据产物清单 docs/evidence/<version>-manifest.json 存在
+  P05b manifest.probe_version 与 --version 一致
   P06 提供 APK 时：APK 存在
   P07 提供 APK 时：manifest.apk_sha256 == 实际哈希
   P08 提供 APK 时：BuildInfo versionName 与版本一致
@@ -99,6 +100,10 @@ def main():
     ok(os.path.exists(man_path), "P05", f"产物清单存在：docs/evidence/{ver}-manifest.json")
     if os.path.exists(man_path):
         man = json.load(open(man_path, encoding="utf-8"))
+
+    if man:
+        ok(man.get("probe_version") == ver.lstrip("v"), "P05b",
+           f"manifest.probe_version == {ver.lstrip('v')}（实际 {man.get('probe_version')}）")
 
     if a.apk:
         ok(os.path.exists(a.apk), "P06", f"APK 存在：{a.apk}")
