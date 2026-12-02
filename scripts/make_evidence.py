@@ -118,6 +118,17 @@ def build_tools_version(apk):
         return "unknown"
 
 
+def detect_variant(apk):
+    """判定 APK 变体：按**签名/安全属性**判断，不依赖文件名。
+
+    背景：证据曾因 APK 文件名为 v1180b.apk（不含 "release"）而被标成 dev，
+    导致正式签名 APK 的复测记录写着「开发构建」。文件名不可信。
+    """
+    rel = subprocess.run(["bash", "apk/verify_apk.sh", apk, "release"],
+                         cwd=ROOT, capture_output=True, text=True)
+    return "release" if rel.returncode == 0 else "dev"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
@@ -127,6 +138,8 @@ def main():
     ap.add_argument("--env", required=True)
     ap.add_argument("--batch", default="B0",
                     help="验收批次（默认 B0；后续阶段用 B1/B2…，B0 之外不参与 B0 验收交叉校验）")
+    ap.add_argument("--variant", choices=("auto", "dev", "release"), default="auto",
+                    help="APK 变体；auto 按签名自动判定（默认），不依赖文件名")
     ap.add_argument("--allow-dirty", action="store_true",
                     help="允许从有未提交改动的工作树生成证据（会标记为不可复现）")
     a = ap.parse_args()
@@ -149,8 +162,10 @@ def main():
         return 2
     diff_hash = sh("git diff HEAD -- . ':(exclude)docs/evidence' | shasum -a 256 | cut -d' ' -f1") if dirty else "clean"
     apk_sha = sha256_file(apk)
-    verify = sh(f"bash apk/verify_apk.sh {os.path.relpath(apk, ROOT)} "
-                f"{'release' if 'release' in os.path.basename(apk) else 'dev'}")
+    variant = a.variant
+    if variant == "auto":
+        variant = detect_variant(os.path.relpath(apk, ROOT))
+    verify = sh(f"bash apk/verify_apk.sh {os.path.relpath(apk, ROOT)} {variant}")
 
     data_dir = os.path.join(ROOT, "docs/evidence/data")
     os.makedirs(data_dir, exist_ok=True)
@@ -177,7 +192,7 @@ def main():
         f"| 代码 commit | `{commit}` |",
         f"| 工作树 | {'dirty（不可复现）' if dirty else 'clean'} |",
         f"| 源码 diff 摘要 | `{diff_hash}` |",
-        f"| APK | `{os.path.basename(apk)}` |",
+        f"| APK | `{os.path.basename(apk)}`（{variant} 变体，按签名自动判定） |",
         f"| APK SHA-256 | `{apk_sha}` |",
         f"| build-tools | {build_tools_version(apk)} |",
         f"| 探针版本 | {j['probe']['version']} |",
