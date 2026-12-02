@@ -118,6 +118,19 @@ def build_tools_version(apk):
         return "unknown"
 
 
+def apk_origin(apk):
+    """判定 APK 来源：本仓库构建产物 vs 外部 APK。
+
+    本仓库构建产物（apk/out/ 下）才与当前 HEAD 直接对应；外部 APK 只能按 SHA-256 锚定，
+    构建 commit 未知——证据里必须如实标注，避免把"生成证据的 commit"误读成"构建 APK 的 commit"。
+    """
+    out_dir = os.path.realpath(os.path.join(ROOT, "apk", "out"))
+    real = os.path.realpath(apk)
+    if real == out_dir or real.startswith(out_dir + os.sep):
+        return "本仓库构建产物（与本次证据的 commit 对应）"
+    return "外部 APK（按 SHA-256 锚定；构建 commit 未知）"
+
+
 def detect_variant(apk):
     """判定 APK 变体：按**签名/安全属性**判断，不依赖文件名。
 
@@ -194,6 +207,7 @@ def main():
         f"| 源码 diff 摘要 | `{diff_hash}` |",
         f"| APK | `{os.path.basename(apk)}`（{variant} 变体，按签名自动判定） |",
         f"| APK SHA-256 | `{apk_sha}` |",
+        f"| APK 来源 | {apk_origin(apk)} |",
         f"| build-tools | {build_tools_version(apk)} |",
         f"| 探针版本 | {j['probe']['version']} |",
         f"| 规则集 | {j['ruleset']['version']} / `{j['ruleset']['fingerprint']}` |",
