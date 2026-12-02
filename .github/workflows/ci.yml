@@ -169,6 +169,8 @@ jobs:
         run: python3 tests/frozen_replay_test.py
       - name: 发布资产校验工具
         run: python3 tests/release_assets_test.py
+      - name: 客户多轮归因运行器（#156）
+        run: python3 tests/attribution_run_test.py
       - name: 脱敏语义保持
         run: python3 tests/mask_semantics_test.py
 

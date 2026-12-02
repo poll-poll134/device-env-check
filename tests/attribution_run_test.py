@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""客户多轮归因运行器门禁（#156 P0）
+
+用合成导出包（2 轮 A/B）验证：
+1. 能读取 zip 内 02-raw-data.txt 并重放
+2. 三轮聚合分类正确：K04–K07 → scope_stable；无 impl_stable
+3. 版本不一致时给出 WARN 但不中断
+4. 不修改工作区
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+fails = 0
+
+
+def check(name, cond, detail=""):
+    global fails
+    if cond:
+        print(f"  PASS  {name}")
+    else:
+        print(f"  FAIL  {name}  {detail}")
+        fails += 1
+
+
+before = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
+                        capture_output=True, text=True).stdout
+
+A_SRC = os.path.join(ROOT, "docs/evidence/data/v160-redmi-probe.txt")
+B_SRC = os.path.join(ROOT, "docs/evidence/data/v1180-cloud-3878-1202-probe.txt")
+
+
+def make(src, ver, out):
+    text = open(src, encoding="utf-8").read()
+    text = "\n".join((f"PROBE_VERSION={ver}") if l.startswith("PROBE_VERSION=") else l
+                     for l in text.splitlines()) + "\n"
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("02-raw-data.txt", text)
+        z.writestr("03-summary.txt", "model=SYNTH\nscore=0\nhit=0\nscored=0\n")
+
+
+with tempfile.TemporaryDirectory() as d:
+    A = [os.path.join(d, f"A{i}.zip") for i in (1, 2)]
+    B = [os.path.join(d, f"B{i}.zip") for i in (1, 2)]
+    for i, p in enumerate(A, 1):
+        make(A_SRC, "1.7.5", p)
+    for i, p in enumerate(B, 1):
+        make(B_SRC, "1.18.0", p)
+    md, js = os.path.join(d, "r.md"), os.path.join(d, "r.json")
+    r = subprocess.run([sys.executable, "scripts/attribution_run.py",
+                        "--a", *A, "--b", *B, "--md", md, "--json", js],
+                       cwd=ROOT, capture_output=True, text=True)
+    check("多轮归因可运行", r.returncode == 0, (r.stdout + r.stderr)[-400:])
+    data = json.load(open(js, encoding="utf-8")) if os.path.exists(js) else {}
+    check("处理 2 轮", len(data.get("rounds", [])) == 2)
+    prov = data.get("provenance", {})
+    check("A 组版本 1.7.5", all(x["version"] == "1.7.5" for x in prov.get("A", [])))
+    check("B 组版本 1.18.0", all(x["version"] == "1.18.0" for x in prov.get("B", [])))
+
+    agg = {x["rule_id"]: x["flag"] for x in data.get("aggregate", [])}
+    scope = {k for k, v in agg.items() if v == "scope_stable"}
+    check("K04–K07 判为 scope_stable", scope == {"K04", "K05", "K06", "K07"}, str(sorted(scope)))
+    check("无 impl_stable", not any(v == "impl_stable" for v in agg.values()))
+    check("报告包含输入核对与聚合分类",
+          os.path.exists(md) and "## 输入核对" in open(md, encoding="utf-8").read()
+          and "## 三轮聚合分类" in open(md, encoding="utf-8").read())
+
+    # 版本不一致 → WARN 但不中断
+    bad = os.path.join(d, "badA.zip")
+    make(A_SRC, "1.18.0", bad)
+    r2 = subprocess.run([sys.executable, "scripts/attribution_run.py",
+                         "--a", bad, A[1], "--b", B[0], B[1], "--json", os.path.join(d, "r2.json")],
+                        cwd=ROOT, capture_output=True, text=True)
+    check("版本不一致给出 WARN 且不中断",
+          r2.returncode == 0 and "[WARN] 版本不一致" in (r2.stdout + r2.stderr),
+          (r2.stdout + r2.stderr)[-200:])
+
+after = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
+                       capture_output=True, text=True).stdout
+check("归因运行不修改工作区", before == after)
+
+print()
+if fails:
+    print(f"[FAIL] {fails} 项")
+    sys.exit(1)
+print("[PASS] 客户多轮归因运行器门禁通过")
