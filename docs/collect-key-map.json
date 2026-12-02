@@ -729,6 +729,11 @@
    "role": "diagnostic",
    "used_by": []
   },
+  "PROBE_RI_OPT_IN": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
   "PROBE_SELINUX": {
    "role": "diagnostic",
    "used_by": []
@@ -801,6 +806,21 @@
    ]
   },
   "RG_TZ_OFFSET_H": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "RI_MAPS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "RI_MOUNTINFO": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "RI_STATUS": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },

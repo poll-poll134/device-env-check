@@ -320,3 +320,9 @@ suspect = 可执行(perms x) ∧ 关键词命中 ∧ 不在 allowlist（/system/
 
 - 权限状态本身会改变命中与指数（合法、可解释）；
 - 归因客户历史分数时必须核对每次运行的**授权状态**，否则会把权限变化误判为环境变化。
+
+## 13. 机器可读登记（2026-12-02）
+
+`RI_*` 与 `PROBE_RI_OPT_IN` 已进入 `docs/collect-key-map.json`（`role=diagnostic`、`opt_in=true`），
+由 `scripts/gen_collect_key_map.py` 生成，`tests/b1_model_test.py` 校验最新性。
+这样运行时完整性诊断键与其它采集键一样可被机器读取，不再只存在于审计文档。
