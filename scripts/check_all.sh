@@ -79,6 +79,7 @@ step "公开历史敏感值扫描" python3 tests/public_history_scan_test.py
 step "信号耐久性分析" python3 tests/signal_durability_test.py
 step "工具索引" python3 tests/tooling_index_test.py
 step "文档数字一致" python3 tests/doc_counts_test.py
+step "证据 APK 来源" python3 tests/evidence_origin_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh
