@@ -51,6 +51,14 @@ check("脚本支持 --no-download", '"--no-download"' in src)
 for token in ("digest", "SHA256SUMS", "apksigner", "badging"):
     check(f"脚本校验 {token}", token in src)
 
+# Codex P1/P2：缺失输入必须失败，不能静默通过
+check("缺少 SHA256SUMS 时失败", "缺少 SHA256SUMS 资产" in src)
+check("SHA256SUMS 缺条目时失败", "中缺少" in src)
+check("API 无 digest 时失败", "未提供 APK digest" in src)
+check("aapt2 失败时失败", "无法读取 APK versionName" in src)
+check("apksigner 失败时失败", "无法读取 APK 签名证书" in src)
+check("无 build-tools 时失败", "无法完成版本/签名校验" in src)
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")

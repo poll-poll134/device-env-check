@@ -102,8 +102,12 @@ def verify_tag(tag, download=True):
         with urllib.request.urlopen(url, timeout=30) as r:
             sums_text = r.read().decode()
     sums = parse_sha256sums(sums_text)
+    if "SHA256SUMS" not in assets:
+        errors.append("release 缺少 SHA256SUMS 资产，无法交叉校验")
+    elif not sums.get(apk_name):
+        errors.append(f"SHA256SUMS 中缺少 {apk_name} 的条目")
     if not api_digest:
-        notes.append("API 未提供 digest")
+        errors.append("GitHub API 未提供 APK digest，无法校验")
     elif sums.get(apk_name) and sums[apk_name] != api_digest:
         errors.append(f"SHA256SUMS 与 API digest 不一致：{sums.get(apk_name)} vs {api_digest}")
 
@@ -125,12 +129,17 @@ def verify_tag(tag, download=True):
             if bt:
                 version = apk_version(apk, bt)
                 cert = apk_cert(apk, bt)
-                if version and tag.lstrip("v") != version:
+                # P1：工具失败时返回 None 必须视为失败，不能静默通过
+                if not version:
+                    errors.append("无法读取 APK versionName（aapt2 失败）")
+                elif tag.lstrip("v") != version:
                     errors.append(f"APK versionName={version} 与 tag {tag} 不一致")
-                if cert and cert != EXPECTED_CERT:
+                if not cert:
+                    errors.append("无法读取 APK 签名证书（apksigner 失败）")
+                elif cert != EXPECTED_CERT:
                     errors.append(f"签名证书不是正式证书：{cert}")
             else:
-                notes.append("找不到 build-tools，跳过版本/签名校验")
+                errors.append("找不到 Android build-tools，无法完成版本/签名校验")
 
     return {"tag": tag, "apk": apk_name, "api_digest": api_digest, "actual": actual,
             "version": version, "cert": cert, "ok": not errors, "errors": errors, "notes": notes}
