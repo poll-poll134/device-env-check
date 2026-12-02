@@ -171,6 +171,14 @@ object Ui {
             setPadding(0, 2, 0, 4)
         })
 
+        // 图例：避免"✓ + 否定式检查名"被读成"确认了问题"
+        if (r.hit > 0) {
+            root.addView(tv(ctx, "✓ 未命中（正常）   ✗ 命中（异常）", 11f, FAINT).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, 6, 0, 0)
+            })
+        }
+
         val cons = Consistency.identity(kv)
         root.addView(tv(ctx, "探针 v${BuildInfo.PROBE_VERSION} · 规则 ${BuildInfo.RULESET_VERSION}", 11f, FAINT).apply {
             gravity = Gravity.CENTER
@@ -243,7 +251,7 @@ object Ui {
         header.addView(status)
 
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        items.forEach { body.addView(row(ctx, it)) }
+        Scorer.orderForDisplay(items).forEach { body.addView(row(ctx, it)) }
         body.visibility = if (hitN > 0) View.VISIBLE else View.GONE
 
         header.setOnClickListener {

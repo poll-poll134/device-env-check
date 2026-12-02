@@ -141,6 +141,15 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("I07 证据不含真实号码", !vsimReport.contains("3522" + "3372" + "2868" + "585"))
     check("I07 证据说明位数与脱敏", vsimReport.contains("位数字") && vsimReport.contains("不展示号码"))
 
+    // 首页分组展示：异常在前、同组保持原顺序（避免 ✓/✗ 混淆时看不到重点）
+    val orderItems = listOf(
+        Scorer.Item("A", "a", "I", "P1", "MISS", ""),
+        Scorer.Item("B", "b", "I", "P1", "HIT", ""),
+        Scorer.Item("C", "c", "I", "P1", "INFO", ""),
+        Scorer.Item("D", "d", "I", "P1", "HIT", ""))
+    check("展示排序：命中在前且组内稳定",
+          Scorer.orderForDisplay(orderItems).map { it.id } == listOf("B", "D", "A", "C"))
+
     // 规则集 1.3.0（P0 裁定）：固定分母 + 采集可用性单列
     check("报告含采集可用性段", report.contains("## 采集可用性（不计分）"))
     check("报告说明固定分母口径", report.contains("计分分母固定"))

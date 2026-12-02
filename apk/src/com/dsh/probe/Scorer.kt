@@ -84,6 +84,16 @@ object Scorer {
     private fun isErr(s: String?): Boolean = s == null || s.isEmpty() || s.startsWith("ERR")
 
     @JvmStatic
+    /** 首页分组展示排序：命中（异常）在前，其次未命中，INFO 最后；同组保持原顺序。 */
+    fun orderForDisplay(items: List<Item>): List<Item> {
+        fun rank(v: String) = when (v) {
+            "HIT" -> 0
+            "MISS" -> 1
+            else -> 2
+        }
+        return items.sortedWith(compareBy({ rank(it.verdict) }))
+    }
+
     fun score(kv: Map<String, String>): Result {
         val items = ArrayList<Item>()
 
