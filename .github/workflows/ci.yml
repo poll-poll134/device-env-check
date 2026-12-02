@@ -153,6 +153,8 @@ jobs:
         run: python3 tests/readme_dir_block_test.py
       - name: 评分可比性口径（#156）
         run: python3 tests/score_comparability_test.py
+      - name: 判据风险映射（#158）
+        run: python3 tests/rule_families_test.py
       - name: 脱敏语义保持
         run: python3 tests/mask_semantics_test.py
 

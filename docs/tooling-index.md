@@ -14,6 +14,7 @@
 | `scripts/gen_collect_key_map.py` | 生成 docs/collect-key-map.json：采集键 → 用途角色 |
 | `scripts/gen_judge_keys.py` | 从 docs/collect-key-map.json 生成 App 侧判据依赖表（单一数据源，避免双份漂移） |
 | `scripts/gen_platform_aliases.py` | 生成 docs/platform-aliases.json：平台别名表（实现常量的文档镜像） |
+| `scripts/gen_rule_families.py` | 生成机器可读判据映射（#158 交付 2） |
 | `scripts/gen_sources.py` | 从 docs/b1-design.md §11 生成 docs/sources.json（来源注册表） |
 | `scripts/gen_tooling_index.py` | 生成工程工具索引（docs/tooling-index.md） |
 | `scripts/generate_suggestions.py` | （缺少 docstring） |
