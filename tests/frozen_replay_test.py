@@ -64,6 +64,27 @@ with tempfile.TemporaryDirectory() as d:
     scope = [x["rule_id"] for x in data.get("matrix", []) if x["flag"] == "scope"]
     check("K04–K07 归类为 scope", set(scope) == {"K04", "K05", "K06", "K07"}, str(scope))
 
+# 同名输入的矩阵标签必须可区分（Codex P2）
+with tempfile.TemporaryDirectory() as d2:
+    import shutil
+    a = os.path.join(d2, "a"); b = os.path.join(d2, "b")
+    os.makedirs(a); os.makedirs(b)
+    shutil.copy(os.path.join(ROOT, "docs/evidence/data/v160-redmi-probe.txt"),
+                os.path.join(a, "probe.txt"))
+    shutil.copy(os.path.join(ROOT, "docs/evidence/data/v1180-cloud-3878-1202-probe.txt"),
+                os.path.join(b, "probe.txt"))
+    js2 = os.path.join(d2, "m.json")
+    r2 = subprocess.run([sys.executable, "scripts/frozen_replay.py",
+                         "--old", "v1.7.5", "--new", "v1.18.0",
+                         "--probe", os.path.join(a, "probe.txt"),
+                         "--probe", os.path.join(b, "probe.txt"),
+                         "--json", js2], cwd=ROOT, capture_output=True, text=True)
+    check("同名输入矩阵可运行", r2.returncode == 0, (r2.stdout + r2.stderr)[-300:])
+    d2data = json.load(open(js2, encoding="utf-8")) if os.path.exists(js2) else {}
+    check("同名输入标签唯一（不互相覆盖）",
+          len(d2data.get("old", {})) == 2 and len(d2data.get("new", {})) == 2,
+          str(list(d2data.get("old", {}).keys())))
+
 after = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
                        capture_output=True, text=True).stdout
 check("重放不修改工作区", before == after)

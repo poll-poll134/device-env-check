@@ -102,11 +102,21 @@ def run(tag, probe):
     }
 
 
+def probe_labels(probes):
+    """给每个输入一个唯一标签：basename 冲突时改用完整路径（Codex P2）。"""
+    bases = [os.path.basename(p) for p in probes]
+    labels = []
+    for p, b in zip(probes, bases):
+        labels.append(b if bases.count(b) == 1 else p)
+    return labels
+
+
 def matrix(old, new, probes):
+    labels = probe_labels(probes)
     cells = {"old": {}, "new": {}}
     for impl in ("old", "new"):
         tag = old if impl == "old" else new
-        cells[impl] = {os.path.basename(p): run(tag, p) for p in probes}
+        cells[impl] = {label: run(tag, p) for label, p in zip(labels, probes)}
 
     meta_old, meta_new = impl_meta(old), impl_meta(new)
     ids = sorted(set(meta_old["checks"]) | set(meta_new["checks"]))
@@ -119,7 +129,7 @@ def matrix(old, new, probes):
     old_scored = set(meta_old["checks"]) - set(meta_old["info"]) - set(meta_old["availability"])
     new_scored = set(meta_new["checks"]) - set(meta_new["info"]) - set(meta_new["availability"])
 
-    probe_names = [os.path.basename(p) for p in probes]
+    probe_names = labels
     rows = []
     for rid in ids:
         row = {"rule_id": rid}
@@ -151,11 +161,12 @@ def classify(row, probe_names):
     a_new, b_new = (row.get(f"new::{p}") for p in probe_names)
     if row["scope"] == "old_only":
         return "scope"
-    if a_old is None or a_new is None:
+    if None in (a_old, a_new, b_old, b_new):
         return "unknown"
-    if a_old != a_new:
+    # 任一输入出现"同输入换实现"的 verdict 变化，都算 impl（Codex P2）
+    if a_old != a_new or b_old != b_new:
         return "impl"
-    if a_new != b_new or a_old != b_old:
+    if a_new != b_new:
         return "input"
     return "none"
 
