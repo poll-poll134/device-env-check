@@ -27,6 +27,9 @@ import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
 import android.opengl.GLES20;
 import android.security.keystore.KeyGenParameterSpec;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
 import android.security.keystore.KeyProperties;
 
 import java.security.KeyPairGenerator;
@@ -43,6 +46,7 @@ import android.view.Display;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
@@ -98,9 +102,29 @@ public class MainActivity extends Activity {
 
     private static final int RI_MAX_LINES = 4000;
 
-    /** 按行流式读取并按上限截断；返回值带 capped 标记。 */
+    /** 按行流式读取并按上限截断；返回值带 capped 标记。
+
+     * 用 {@link Os#open} 保留 errno：EACCES 才是权限拒绝，ENOENT 才是不存在——
+     * FileInputStream 把两者都抛成 FileNotFoundException，无法区分（Codex P2）。
+     */
     private String[] readLinesCapped(String path, int maxLines) {
-        try (FileInputStream fis = new FileInputStream(path);
+        FileDescriptor fd = null;
+        try {
+            fd = Os.open(path, OsConstants.O_RDONLY, 0);
+        } catch (ErrnoException e) {
+            String reason;
+            if (e.errno == OsConstants.EACCES || e.errno == OsConstants.EPERM) {
+                reason = "PERMISSION_DENIED";
+            } else if (e.errno == OsConstants.ENOENT) {
+                reason = "NOT_FOUND";
+            } else {
+                reason = "OPEN_ERROR";
+            }
+            return new String[]{"", "0", reason};
+        } catch (Throwable t) {
+            return new String[]{"", "0", "OPEN_ERROR"};
+        }
+        try (FileInputStream fis = new FileInputStream(fd);
              BufferedReader br = new BufferedReader(new InputStreamReader(fis))) {
             java.util.ArrayList<String> lines = new java.util.ArrayList<>();
             String line;
@@ -109,14 +133,11 @@ public class MainActivity extends Activity {
                 if (lines.size() >= maxLines) { capped = true; break; }
                 lines.add(line);
             }
-            return new String[]{String.join("\n", lines), capped ? "1" : "0",
-                    "OK"};
-        } catch (java.io.FileNotFoundException e) {
-            return new String[]{"", "0", "NOT_FOUND"};
-        } catch (SecurityException e) {
-            return new String[]{"", "0", "PERMISSION_DENIED"};
+            return new String[]{String.join("\n", lines), capped ? "1" : "0", "OK"};
         } catch (Throwable t) {
             return new String[]{"", "0", "PARSE_ERROR"};
+        } finally {
+            try { Os.close(fd); } catch (Throwable ignored) { }
         }
     }
 

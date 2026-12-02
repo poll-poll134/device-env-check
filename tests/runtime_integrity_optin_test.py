@@ -59,6 +59,14 @@ check("现有证据/fixtures 不含 RI_ 键（默认不受影响）", not bad, s
 check("RI maps 使用独立行上限", "RI_MAX_LINES" in src)
 check("RI 读取带 reason code", any(x in src for x in ("NOT_FOUND", "PERMISSION_DENIED", "PARSE_ERROR")))
 
+# Codex P2：权限拒绝必须靠 errno 区分，而不是 FileNotFoundException 一律当 NOT_FOUND
+check("用 Os.open 保留 errno", "Os.open(" in src)
+check("EACCES/EPERM 映射为 PERMISSION_DENIED",
+      "OsConstants.EACCES" in src and "OsConstants.EPERM" in src
+      and "PERMISSION_DENIED" in src)
+check("ENOENT 才映射为 NOT_FOUND", "OsConstants.ENOENT" in src)
+check("未知 errno 不得伪装成 NOT_FOUND", "OPEN_ERROR" in src)
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")

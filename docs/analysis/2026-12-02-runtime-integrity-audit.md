@@ -151,7 +151,7 @@ adb shell am start -n com.dsh.probe/.MainActivity --ez auto true --ez runtime_in
 |---|---|
 | `PROBE_RI_OPT_IN` | `1`（仅 opt-in 时写入） |
 | `RI_STATUS` | `tracer=0 seccomp=2 nonewprivs=0 state=S (sleeping)` |
-| `RI_MAPS` | `total=3279 exec=328 anonExec=1 capped=0 system_lib=1068 jit=5 other=571 app_lib=10 suspect=…` |
+| `RI_MAPS` | `total=3320 exec=328 anonExec=1 capped=0 system_lib=1068 jit=5 other=570 app_lib=10 suspect=…` |
 | `RI_MOUNTINFO` | `mountinfo=lt100 lines=88 capped=0` |
 
 对照：
@@ -168,6 +168,19 @@ adb shell am start -n com.dsh.probe/.MainActivity --ez auto true --ez runtime_in
   并对 `hook`/`shim` 等关键词做「合法系统路径」反例表，否则会把系统文件当可疑映射。
 
 该实测已作为 Phase 1B 的负例加入验收要求（§6）。
+
+### 8.3 失败原因码（Codex P2 修正）
+
+`FileInputStream` 会把 **EACCES（权限/SELinux 拒绝）** 和 **ENOENT（文件不存在）** 都抛成
+`FileNotFoundException`，无法区分。实现已改为 `Os.open(...)` 保留 errno：
+
+| errno | reason code |
+|---|---|
+| `EACCES` / `EPERM` | `PERMISSION_DENIED` |
+| `ENOENT` | `NOT_FOUND` |
+| 其它 | `OPEN_ERROR`（不再伪装成 NOT_FOUND） |
+
+这样 `RI_STATUS` / `RI_MAPS` / `RI_MOUNTINFO` 才能把"不可读"与"不存在"分开。
 
 ### 8.2 边界确认
 
