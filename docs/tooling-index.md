@@ -31,3 +31,4 @@
 | `scripts/signal_gap_audit.py` | 漏报面审计：找出「区分云机/真机但未被任何判据使用」的采集键（P1） |
 | `scripts/stability.py` | stability.py —— 多轮运行稳定性分析 |
 | `scripts/sync_docs.py` | sync_docs.py —— 从 score.py 的判据定义生成机器可读映射与文档数字 |
+| `scripts/verify_release_assets.py` | 发布资产校验：下载并核对 GitHub Release 的 APK 哈希、SHA256SUMS、签名证书与版本号 |
