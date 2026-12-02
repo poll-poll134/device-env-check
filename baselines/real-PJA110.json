@@ -1,16 +1,117 @@
 {
- "at": "2026-11-27T21:58:48",
+ "at": "2026-12-02T13:14:25",
  "model": "PJA110",
  "brand": "OnePlus",
- "uid": "10371",
+ "uid": "10372",
  "score": 100.0,
+ "assessable": true,
+ "coverage": {
+  "checks_with_keys": 46,
+  "checks_with_evidence": 41,
+  "ratio": 0.8913,
+  "assessable": true,
+  "min_assessable_ratio": 0.6,
+  "missing": [
+   {
+    "id": "K06",
+    "missing_keys": 2,
+    "total_keys": 2
+   },
+   {
+    "id": "CAM01",
+    "missing_keys": 1,
+    "total_keys": 1
+   },
+   {
+    "id": "K04",
+    "missing_keys": 1,
+    "total_keys": 1
+   },
+   {
+    "id": "K05",
+    "missing_keys": 1,
+    "total_keys": 1
+   },
+   {
+    "id": "K07",
+    "missing_keys": 1,
+    "total_keys": 1
+   }
+  ]
+ },
  "rows_total": 46,
  "hard_hit": 0,
  "hard_total": 7,
  "heur_hit": 0,
- "heur_total": 27,
+ "heur_total": 24,
  "hit": 0,
- "total": 34,
+ "total": 31,
+ "scored_ids": [
+  "ATT01",
+  "CAM01",
+  "H01",
+  "H03",
+  "H04",
+  "H05",
+  "H06",
+  "H07",
+  "H09",
+  "I01",
+  "I02",
+  "I03",
+  "I04",
+  "I05",
+  "I06",
+  "I07",
+  "I10",
+  "I11",
+  "K01",
+  "K02",
+  "K09",
+  "N02",
+  "N03",
+  "RG01",
+  "S01",
+  "S02",
+  "S03",
+  "SI01",
+  "SI02",
+  "SI03",
+  "SI04"
+ ],
+ "evidence_gaps": [
+  {
+   "id": "CAM01",
+   "name": "相机两帧字节相同 / 画面纯色（假相机）",
+   "detail": "ERR:SecurityException:validateClientPermissionsLocked:1834: Caller \"com.dsh.prob"
+  }
+ ],
+ "availability": [
+  {
+   "id": "K04",
+   "name": "/proc/device-tree 对 App 可读",
+   "verdict": "MISS",
+   "detail": "ERR:FileNotFoundException:/proc/device-tree/model: open failed: EACCES (Permission denied)"
+  },
+  {
+   "id": "K05",
+   "name": "/proc/version 对 App 可读",
+   "verdict": "MISS",
+   "detail": "ERR:FileNotFoundException:/proc/version: open failed: EACCES (Permissi"
+  },
+  {
+   "id": "K06",
+   "name": "/dev 目录可枚举",
+   "verdict": "MISS",
+   "detail": "count=ERR:null board_nodes=ERR:null"
+  },
+  {
+   "id": "K07",
+   "name": "/proc/bus/input/devices 可读",
+   "verdict": "MISS",
+   "detail": "ERR:FileNotFoundException:/proc/bus/input/devices: open failed: EACCES"
+  }
+ ],
  "rows": [
   {
    "id": "K01",
@@ -31,7 +132,7 @@
    "cat": "K",
    "name": "累计深度睡眠时长（elapsedRealtime - uptimeMillis，仅记录）",
    "verdict": "INFO",
-   "detail": "elapsed=26.4d uptime=17.9d delta=8.5d"
+   "detail": "elapsed=30.9d uptime=21.1d delta=9.8d"
   },
   {
    "id": "K04",
@@ -87,7 +188,7 @@
    "cat": "I",
    "name": "Build.DISPLAY 带 test-keys 但 TAGS=release-keys",
    "verdict": "MISS",
-   "detail": "DISPLAY=PJA110_<REDACTED_IP>(CN01) TAGS=release-keys"
+   "detail": "DISPLAY=PJA110_16.0.5.702(CN01) TAGS=release-keys"
   },
   {
    "id": "I03",
@@ -108,21 +209,21 @@
    "cat": "I",
    "name": "虚拟 SIM 属性泄漏（vsim）",
    "verdict": "MISS",
-   "detail": "count=0"
+   "detail": "getprop 中 vsim 属性行数=0；已知键可读 3/4"
   },
   {
    "id": "I06",
    "cat": "I",
    "name": "RIL 实现名自带 vsim",
    "verdict": "MISS",
-   "detail": "ABSENT"
+   "detail": "gsm.version.ril-impl=ABSENT"
   },
   {
    "id": "I07",
    "cat": "I",
    "name": "App 可直接读到 vsim IMEI",
    "verdict": "MISS",
-   "detail": "******"
+   "detail": "不可读（值不可用作号码）"
   },
   {
    "id": "I08",
@@ -164,7 +265,7 @@
    "cat": "H",
    "name": "显示设备名为通用中文串",
    "verdict": "INFO",
-   "detail": "内置屏幕  1240x2772@120.00001"
+   "detail": "内置屏幕  1240x2772@90.0"
   },
   {
    "id": "H03",
@@ -213,7 +314,7 @@
    "cat": "B",
    "name": "传感器吞吐/方差不像真实 MEMS",
    "verdict": "INFO",
-   "detail": "regA=true regG=true accel_n=0 accel_std=n/a gyro_n=0 gyro_std=n/a"
+   "detail": "regA=true regG=true accel_n=100 accel_std=0.003432,0.003305,0.006918 accel_hz=49.8 gyro_n="
   },
   {
    "id": "H09",
@@ -248,14 +349,14 @@
    "cat": "A",
    "name": "KeyStore 证明缺失或非硬件级",
    "verdict": "MISS",
-   "detail": "chain=4 ext=true issuer=<REDACTED_IP>=#13206235383338376637623535373262366562623138396"
+   "detail": "chain=4 ext=true issuer=2.5.4.5=#13206235383338376637623535373262366562623138396"
   },
   {
    "id": "ATT02",
    "cat": "A",
    "name": "证明链签发者非可信硬件根",
    "verdict": "INFO",
-   "detail": "chain=4 ext=true issuer=<REDACTED_IP>=#13206235383338376637623535373262366562623138396"
+   "detail": "chain=4 ext=true issuer=2.5.4.5=#13206235383338376637623535373262366562623138396"
   },
   {
    "id": "SI01",
@@ -290,7 +391,7 @@
    "cat": "N",
    "name": "wlan0 使用容器私网地址",
    "verdict": "INFO",
-   "detail": "<REDACTED_IP>/64 <REDACTED_IP>/24 iface=wlan0"
+   "detail": "fe80::ac13:e0ff:fee8:f214/64 192.168.3.70/24 iface=wlan0"
   },
   {
    "id": "N02",
@@ -335,19 +436,1738 @@
    "detail": "packages=1 features=141"
   }
  ],
+ "tests": [
+  {
+   "test_id": "K01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/container",
+   "cat": "K",
+   "name": "lxcfs 挂载对 App 可见",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "proc.mounts"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "K02",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/container",
+   "cat": "K",
+   "name": "cgroup 暴露 systemd 宿主机",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "proc.cgroup"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "K03",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/container",
+   "cat": "K",
+   "name": "累计深度睡眠时长（elapsedRealtime - uptimeMillis，仅记录）",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "api.clock"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "legacy_downgraded",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "K04",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/container",
+   "cat": "K",
+   "name": "/proc/device-tree 对 App 可读",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "proc.devicetree"
+   ],
+   "judges_availability": true,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "K05",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/container",
+   "cat": "K",
+   "name": "/proc/version 对 App 可读",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "proc.version"
+   ],
+   "judges_availability": true,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "K06",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/container",
+   "cat": "K",
+   "name": "/dev 目录可枚举",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "fs.dev"
+   ],
+   "judges_availability": true,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "K07",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/container",
+   "cat": "K",
+   "name": "/proc/bus/input/devices 可读",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "proc.input"
+   ],
+   "judges_availability": true,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "K08",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/container",
+   "cat": "K",
+   "name": "/sys/class/thermal 可读",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "sys.thermal"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "insufficient_evidence",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "K09",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/container",
+   "cat": "K",
+   "name": "uname() 系统调用暴露宿主内核与主机名",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "native.uname"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "fingerprint 版本与 RELEASE 不符",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.build"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I02",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "Build.DISPLAY 带 test-keys 但 TAGS=release-keys",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.build"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I03",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "安全补丁晚于构建日期",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I04",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "OTA 指向内网地址",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I05",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "虚拟 SIM 属性泄漏（vsim）",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I06",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "RIL 实现名自带 vsim",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I07",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "App 可直接读到 vsim IMEI",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I08",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "board.platform 与 SOC_MODEL 不属于同一代",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "api.build",
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "superseded",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I09",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "first_api_level 被改成 34",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "api.build",
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "non_discriminative",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I10",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "存在名为 fake_sensor 的属性",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "I11",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/identity",
+   "cat": "I",
+   "name": "display 属性与 framebuffer 分辨率矛盾",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "proc.cpuinfo",
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "H01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/hardware",
+   "cat": "H",
+   "name": "CPU 拓扑与宣称 SoC 不符",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.build",
+    "proc.cpuinfo",
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "H02",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/hardware",
+   "cat": "H",
+   "name": "显示设备名为通用中文串",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "api.display"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "non_discriminative",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "H03",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/hardware",
+   "cat": "H",
+   "name": "所有相机分辨率都低于 2MP",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.camera2"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "H04",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/hardware",
+   "cat": "H",
+   "name": "传感器列表存在重复项",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.sensor"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "H05",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/hardware",
+   "cat": "H",
+   "name": "无马达但宣称有指纹/NFC",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.pkgmanager",
+    "api.vibrator"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "H06",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/hardware",
+   "cat": "H",
+   "name": "厂商私有 feature 泄漏（rockchip=true）",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.pkgmanager"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "H07",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/hardware",
+   "cat": "H",
+   "name": "GL 渲染器厂商与 SoC 厂商不一致",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.build",
+    "api.gles",
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "R01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/hardware",
+   "cat": "H",
+   "name": "Widevine 声称支持但实为不可用",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "api.drm"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "deferred",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "B01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/behavior",
+   "cat": "B",
+   "name": "传感器吞吐/方差不像真实 MEMS",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "api.sensor"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "insufficient_evidence",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "H09",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/hardware",
+   "cat": "H",
+   "name": "传感器 vendor 全部相同（非真实器件型号）",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.sensor"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "CAM01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/behavior",
+   "cat": "B",
+   "name": "相机两帧字节相同 / 画面纯色（假相机）",
+   "execution_status": "UNKNOWN",
+   "finding": null,
+   "sources": [
+    "api.camera2"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": "permission_denied",
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "DENIED",
+   "permission_state": "denied",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "RG01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/region",
+   "cat": "R",
+   "name": "SIM 国家与系统时区不符",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.telephony"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "RG02",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/region",
+   "cat": "R",
+   "name": "语言区域与系统时区不符",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "api.telephony"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "non_discriminative",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "ATT01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/attestation",
+   "cat": "A",
+   "name": "KeyStore 证明缺失或非硬件级",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.keystore"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "ATT02",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/attestation",
+   "cat": "A",
+   "name": "证明链签发者非可信硬件根",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "api.keystore"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "insufficient_evidence",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "SI01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/system",
+   "cat": "S",
+   "name": "构建为 test-keys",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.build"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "SI02",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/system",
+   "cat": "S",
+   "name": "本机 Frida 端口开放",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "net.loopback"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "SI03",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/system",
+   "cat": "S",
+   "name": "可见 hook / 多开相关包",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.pkgmanager"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "SI04",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/system",
+   "cat": "S",
+   "name": "存在模拟器相关属性",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "prop"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "N01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/network",
+   "cat": "N",
+   "name": "wlan0 使用容器私网地址",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "net.iface"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "non_discriminative",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "N02",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/network",
+   "cat": "N",
+   "name": "蓝牙名是耳机型号",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.settings"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "N03",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/network",
+   "cat": "N",
+   "name": "系统包可见 Launcher3（非厂商桌面）",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.pkgmanager"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "S01",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/system",
+   "cat": "S",
+   "name": "NikGapps 刷机痕迹",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "fs.system"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "S02",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/system",
+   "cat": "S",
+   "name": "su 二进制对 App 可见",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "fs.system"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "S03",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/system",
+   "cat": "S",
+   "name": "云机控制端 App 可见",
+   "execution_status": "COMPLETED",
+   "finding": "MISS",
+   "sources": [
+    "api.pkgmanager"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": null,
+   "result_reason": null,
+   "legacy_verdict": "MISS",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  },
+  {
+   "test_id": "S04",
+   "test_version": 1,
+   "chain": "environment",
+   "category": "environment/system",
+   "cat": "S",
+   "name": "系统包数量远低于目标机型",
+   "execution_status": "COMPLETED",
+   "finding": "INFO",
+   "sources": [
+    "api.pkgmanager"
+   ],
+   "judges_availability": false,
+   "rule_info_reason": "non_discriminative",
+   "result_reason": null,
+   "legacy_verdict": "INFO",
+   "evidence": null,
+   "collection_status": "OK",
+   "permission_state": "unknown",
+   "applicable": true,
+   "error_code": null,
+   "duration_ms": null
+  }
+ ],
+ "device_profile": {
+  "identity": {
+   "model": {
+    "value": "PJA110",
+    "source": "Build.MODEL",
+    "status": "OK"
+   },
+   "soc_claimed": {
+    "value": "SM8550",
+    "source": "Build.SOC_MODEL",
+    "status": "OK"
+   }
+  },
+  "system": {
+   "android": {
+    "value": "16",
+    "source": "Build.VERSION.RELEASE",
+    "status": "OK"
+   },
+   "security_patch": {
+    "value": "2026-05-01",
+    "source": "ro.build.version.security_patch",
+    "status": "OK"
+   }
+  },
+  "runtime": {
+   "selinux": {
+    "value": "u:r:untrusted_app:s0:c116,c257,c512,c768",
+    "source": "/proc/self/attr/current",
+    "status": "OK"
+   }
+  },
+  "collector": {
+   "probe_version": {
+    "value": "1.18.0",
+    "source": "probe",
+    "status": "OK"
+   },
+   "ruleset": {
+    "value": "1.3.1",
+    "source": "score",
+    "status": "OK"
+   },
+   "fingerprint": {
+    "value": "8a6f171513c2ed81",
+    "source": "score",
+    "status": "OK"
+   }
+  }
+ },
+ "environment_assessment": {
+  "kind_hint": null,
+  "confidence": null,
+  "rule_version": "1.3.1",
+  "evidence": []
+ },
+ "identity_consistency": {
+  "facts": [
+   {
+    "fact": "model",
+    "conclusion": "consistent",
+    "sources": {
+     "B_MODEL": {
+      "value": "PJA110",
+      "source": "B_MODEL",
+      "status": "OK"
+     },
+     "F_DT_MODEL": {
+      "value": null,
+      "source": "F_DT_MODEL",
+      "status": "UNKNOWN"
+     },
+     "N_DT_MODEL": {
+      "value": null,
+      "source": "N_DT_MODEL",
+      "status": "UNKNOWN"
+     },
+     "G_ro_product_model": {
+      "value": "PJA110",
+      "source": "G_ro_product_model",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "device_name",
+    "conclusion": "insufficient",
+    "sources": {
+     "S_DEVICE_NAME": {
+      "value": null,
+      "source": "S_DEVICE_NAME",
+      "status": "UNKNOWN"
+     }
+    },
+    "reason": "value_masked"
+   },
+   {
+    "fact": "brand",
+    "conclusion": "consistent",
+    "sources": {
+     "B_BRAND": {
+      "value": "OnePlus",
+      "source": "B_BRAND",
+      "status": "OK"
+     },
+     "FP_BRAND": {
+      "value": "OnePlus",
+      "source": "FP_BRAND",
+      "status": "OK"
+     },
+     "G_ro_product_brand": {
+      "value": "OnePlus",
+      "source": "G_ro_product_brand",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "product",
+    "conclusion": "consistent",
+    "sources": {
+     "B_PRODUCT": {
+      "value": "PJA110",
+      "source": "B_PRODUCT",
+      "status": "OK"
+     },
+     "FP_PRODUCT": {
+      "value": "PJA110",
+      "source": "FP_PRODUCT",
+      "status": "OK"
+     },
+     "G_ro_product_name": {
+      "value": "PJA110",
+      "source": "G_ro_product_name",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "device_codename",
+    "conclusion": "consistent",
+    "sources": {
+     "B_DEVICE": {
+      "value": "OP5943L1",
+      "source": "B_DEVICE",
+      "status": "OK"
+     },
+     "FP_DEVICE": {
+      "value": "OP5943L1",
+      "source": "FP_DEVICE",
+      "status": "OK"
+     },
+     "G_ro_product_device": {
+      "value": "OP5943L1",
+      "source": "G_ro_product_device",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "android_release",
+    "conclusion": "consistent",
+    "sources": {
+     "B_RELEASE": {
+      "value": "16",
+      "source": "B_RELEASE",
+      "status": "OK"
+     },
+     "FP_RELEASE": {
+      "value": "16",
+      "source": "FP_RELEASE",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "release_sdk",
+    "conclusion": "consistent",
+    "sources": {
+     "B_RELEASE": {
+      "value": "16",
+      "source": "B_RELEASE",
+      "status": "OK"
+     },
+     "B_SDK": {
+      "value": "36",
+      "source": "B_SDK",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "build_id",
+    "conclusion": "consistent",
+    "sources": {
+     "B_ID": {
+      "value": "BP2A.250605.015",
+      "source": "B_ID",
+      "status": "OK"
+     },
+     "FP_ID": {
+      "value": "BP2A.250605.015",
+      "source": "FP_ID",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "incremental",
+    "conclusion": "consistent",
+    "sources": {
+     "B_INCREMENTAL": {
+      "value": "T.4668907-22a0229-225984e",
+      "source": "B_INCREMENTAL",
+      "status": "OK"
+     },
+     "FP_INCREMENTAL": {
+      "value": "T.4668907-22a0229-225984e",
+      "source": "FP_INCREMENTAL",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "build_type",
+    "conclusion": "consistent",
+    "sources": {
+     "B_TYPE": {
+      "value": "user",
+      "source": "B_TYPE",
+      "status": "OK"
+     },
+     "FP_TYPE": {
+      "value": "user",
+      "source": "FP_TYPE",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "security_patch",
+    "conclusion": "consistent",
+    "sources": {
+     "B_SECPATCH": {
+      "value": "2026-05-01",
+      "source": "B_SECPATCH",
+      "status": "OK"
+     },
+     "G_ro_build_version_security_patch": {
+      "value": "2026-05-01",
+      "source": "G_ro_build_version_security_patch",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "soc_platform",
+    "conclusion": "consistent",
+    "sources": {
+     "B_SOC_MODEL": {
+      "value": "SM8550",
+      "source": "B_SOC_MODEL",
+      "status": "OK"
+     },
+     "G_ro_soc_model": {
+      "value": "SM8550",
+      "source": "G_ro_soc_model",
+      "status": "OK"
+     },
+     "G_ro_board_platform": {
+      "value": "kalama",
+      "source": "G_ro_board_platform",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "gpu_renderer",
+    "conclusion": "insufficient",
+    "sources": {
+     "G_RENDERER": {
+      "value": "Adreno (TM) 740 | vendor=Qualcomm | ver=OpenGL ES 3.2 V@0676.76.1 (GIT@bad34dcf83, I1064ae0a1f, 1764326394) (Date:11/28/25)",
+      "source": "G_RENDERER",
+      "status": "OK"
+     },
+     "G_persist_gpu_renderer": {
+      "value": null,
+      "source": "G_persist_gpu_renderer",
+      "status": "UNKNOWN"
+     }
+    },
+    "reason": "single_source"
+   },
+   {
+    "fact": "display_resolution",
+    "conclusion": "insufficient",
+    "sources": {
+     "SYS_WxH": {
+      "value": null,
+      "source": "SYS_WxH",
+      "status": "NOT_COLLECTED"
+     },
+     "G_persist_vendor_resolution_main": {
+      "value": null,
+      "source": "G_persist_vendor_resolution_main",
+      "status": "UNKNOWN"
+     }
+    },
+    "reason": "no_usable_source"
+   },
+   {
+    "fact": "hardware_vendor",
+    "conclusion": "consistent",
+    "sources": {
+     "B_HARDWARE": {
+      "value": "qcom",
+      "source": "B_HARDWARE",
+      "status": "OK"
+     },
+     "G_ro_hardware": {
+      "value": "qcom",
+      "source": "G_ro_hardware",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   },
+   {
+    "fact": "kernel_version",
+    "conclusion": "consistent",
+    "sources": {
+     "F_PROC_VERSION": {
+      "value": null,
+      "source": "F_PROC_VERSION",
+      "status": "UNKNOWN"
+     },
+     "N_PROC_VERSION": {
+      "value": null,
+      "source": "N_PROC_VERSION",
+      "status": "UNKNOWN"
+     },
+     "N_UNAME": {
+      "value": "Linux|localhost|5.15.180-android13-8-o-01178-g721d9de77b80|aarch64",
+      "source": "N_UNAME",
+      "status": "OK"
+     },
+     "SYS_OS_VERSION": {
+      "value": "5.15.180-android13-8-o-01178-g721d9de77b80",
+      "source": "SYS_OS_VERSION",
+      "status": "OK"
+     }
+    },
+    "reason": null
+   }
+  ],
+  "summary": {
+   "consistent": 13,
+   "conflict": 0,
+   "insufficient": 3
+  }
+ },
+ "capabilities": [
+  {
+   "capability": "sensor.accel",
+   "layer": "declared",
+   "status": "PASS",
+   "evidence": "sensor 列表含该类型",
+   "reason": "",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "sensor.gyro",
+   "layer": "declared",
+   "status": "PASS",
+   "evidence": "sensor 列表含该类型",
+   "reason": "",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "sensor.accel",
+   "layer": "callable",
+   "status": "PASS",
+   "evidence": "regA=true",
+   "reason": "",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "sensor.accel",
+   "layer": "exercised",
+   "status": "PASS",
+   "evidence": "accel_n=100 accel_std=0.003432,0.003305,0.006918",
+   "reason": "",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "sensor.accel",
+   "layer": "sustained",
+   "status": "PASS",
+   "evidence": "accel_hz=49.8（请求 ≈50Hz）",
+   "reason": "",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "sensor.gyro",
+   "layer": "callable",
+   "status": "PASS",
+   "evidence": "regG=true",
+   "reason": "",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "sensor.gyro",
+   "layer": "exercised",
+   "status": "PASS",
+   "evidence": "gyro_n=96 gyro_std=0.000489,0.000573,0.000448",
+   "reason": "",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "sensor.gyro",
+   "layer": "sustained",
+   "status": "PASS",
+   "evidence": "gyro_hz=49.8（请求 ≈50Hz）",
+   "reason": "",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "camera",
+   "layer": "declared",
+   "status": "PASS",
+   "evidence": "CAM_COUNT=2",
+   "reason": "",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "camera",
+   "layer": "discoverable",
+   "status": "PASS",
+   "evidence": "CAM_IDS=0:face=1,flash=true,px=4096x3072,fl=5.59 1:face=0,flash=false,px=4608x3456,fl=3.",
+   "reason": "",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "camera",
+   "layer": "callable",
+   "status": "NOT_RUN",
+   "evidence": "",
+   "reason": "permission_denied",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "camera",
+   "layer": "exercised",
+   "status": "NOT_RUN",
+   "evidence": "",
+   "reason": "permission_denied",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "camera",
+   "layer": "sustained",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.avc.decode",
+   "layer": "declared",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.avc.decode",
+   "layer": "callable",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.avc.decode",
+   "layer": "exercised",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.hevc.decode",
+   "layer": "declared",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.hevc.decode",
+   "layer": "callable",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.hevc.decode",
+   "layer": "exercised",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.av1.decode",
+   "layer": "declared",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.av1.decode",
+   "layer": "callable",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.av1.decode",
+   "layer": "exercised",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.avc.encode",
+   "layer": "declared",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.avc.encode",
+   "layer": "callable",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.avc.encode",
+   "layer": "exercised",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.hevc.encode",
+   "layer": "declared",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.hevc.encode",
+   "layer": "callable",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "codec.hevc.encode",
+   "layer": "exercised",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "audio.output",
+   "layer": "declared",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "audio.output",
+   "layer": "callable",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "audio.output",
+   "layer": "exercised",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "graphics.egl",
+   "layer": "declared",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "graphics.egl",
+   "layer": "callable",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  },
+  {
+   "capability": "graphics.egl",
+   "layer": "exercised",
+   "status": "UNKNOWN",
+   "evidence": "",
+   "reason": "not_collected",
+   "elapsedMs": -1
+  }
+ ],
+ "capability_summary": {
+  "PASS": 10,
+  "NOT_RUN": 2,
+  "UNKNOWN": 22
+ },
  "ruleset": {
-  "version": "1.3.0",
-  "fingerprint": "da37ffc7322a88c9",
+  "version": "1.3.1",
+  "fingerprint": "8a6f171513c2ed81",
   "checks": 46
  },
  "probe": {
-  "version": "1.5.0"
+  "version": "1.18.0"
  },
  "raw": {
-  "PROBE_UID": "10371",
-  "PROBE_VERSION": "1.5.0",
-  "PROBE_PID": "17804",
-  "PROBE_SELINUX": "u:r:untrusted_app:s0:c115,c257,c512,c768",
+  "PROBE_UID": "10372",
+  "PROBE_VERSION": "1.18.0",
+  "PROBE_PID": "27692",
+  "PROBE_SELINUX": "u:r:untrusted_app:s0:c116,c257,c512,c768",
   "B_MANUFACTURER": "OnePlus",
   "B_BRAND": "OnePlus",
   "B_MODEL": "PJA110",
@@ -357,7 +2177,7 @@
   "B_HARDWARE": "qcom",
   "B_FINGERPRINT": "OnePlus/PJA110/OP5943L1:16/BP2A.250605.015/T.4668907-22a0229-225984e:user/release-keys",
   "B_ID": "BP2A.250605.015",
-  "B_DISPLAY": "PJA110_<REDACTED_IP>(CN01)",
+  "B_DISPLAY": "PJA110_16.0.5.702(CN01)",
   "B_TAGS": "release-keys",
   "B_TYPE": "user",
   "B_HOST": "kvm-slave-build-s-system-10985963",
@@ -389,7 +2209,7 @@
   "F_CPU_PARTS": "0xd46,0xd46,0xd46,0xd4d,0xd4d,0xd47,0xd47,0xd4e,",
   "F_CPU_CORES": "8",
   "F_THERMAL_TYPE": "pa",
-  "F_THERMAL_TEMP": "31016",
+  "F_THERMAL_TEMP": "32212",
   "F_DEV_COUNT": "ERR:null",
   "F_DEV_BOARD_NODES": "ERR:null",
   "F_DEV_LOOP_COUNT": "ERR:null",
@@ -404,12 +2224,12 @@
   "F_PROC_UPTIME": "ERR:FileNotFoundException:/proc/uptime:",
   "F_BTIME": "none",
   "F_MEMTOTAL_KB": "15497888",
-  "T_ELAPSED_MS": "2280219925",
-  "T_WALL_MS": "1795787925585",
-  "T_UPTIME_MS": "1543488923",
+  "T_ELAPSED_MS": "2671409885",
+  "T_WALL_MS": "1796179114520",
+  "T_UPTIME_MS": "1826307884",
   "T_UPTIME_VS_PROC": "ERR:NumberFormatException:For input string: \"ERR:FileNotFoundException:/proc/uptime:\"",
   "S_DEVICE_NAME": "一加**********",
-  "S_ANDROID_ID": "95a7**********3b",
+  "S_ANDROID_ID": "0123**********ef",
   "S_BT_ADDRESS": "ERR:S**************************************************************************************************************************31",
   "S_BT_NAME": "ERR:SecurityException:Settings key: <bluetooth_name> is only readable to apps with targetSdkVersion lower than or equal to: 31",
   "S_WIFI_ON": "1",
@@ -426,27 +2246,27 @@
   "CAM_COUNT": "2",
   "CAM_IDS": "0:face=1,flash=true,px=4096x3072,fl=5.59 1:face=0,flash=false,px=4608x3456,fl=3.23",
   "D_NAME": "内置屏幕",
-  "D_MODE": "1240x2772@120.00001",
+  "D_MODE": "1240x2772@90.0",
   "D_MODES": "1240x2772@120.00001 1240x2772@60.000004 1240x2772@90.0",
   "D_SIZE": "1240x2772 dpi=560",
   "D_HDR": "3",
   "D_IDENTIFICATION": "DeviceProductInfo{name=, manufacturerPnpId=QCM, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=1}",
   "N_WIFI_ENABLED": "true",
   "N_CONN_TRANSPORTS": "WIFI,",
-  "N_LINK_ADDR": "<REDACTED_IP>/64 <REDACTED_IP>/24 iface=wlan0",
-  "N_IFACES": "ERR:NullPointerException:Attempt to invoke interface method 'boolean java.util.Enumeration.hasMoreElements()' on a null object reference",
+  "N_LINK_ADDR": "fe80::ac13:e0ff:fee8:f214/64 192.168.3.70/24 iface=wlan0",
+  "N_IFACES": "ERR:NO_IFACES",
   "BT_ADDRESS_API": "ERR:*******************************************************************************************************************************ss",
-  "BT_NAME_API": "ERR:SecurityException:Need android.permission.BLUETOOTH_CONNECT permission for android.content.AttributionSource@94f09300: getName",
+  "BT_NAME_API": "ERR:SecurityException:Need android.permission.BLUETOOTH_CONNECT permission for android.content.AttributionSource@c2d02c3c: getName",
   "L_PROVIDERS": "",
-  "L_GPS_LAST": "ERR:SecurityException:uid 10371 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.",
-  "L_NET_LAST": "ERR:SecurityException:uid 10371 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.",
+  "L_GPS_LAST": "<REDACTED_COORD>",
+  "L_NET_LAST": "<REDACTED_COORD>",
   "PH_PHONE_TYPE": "1",
   "PH_SIM_STATE": "1",
   "PH_OPERATOR": "",
-  "PH_NETWORK_TYPE": "ERR:SecurityException:getDataNetworkTypeForSubscriber: uid 10371 does not have android.permission.READ_PHONE_STATE.",
+  "PH_NETWORK_TYPE": "ERR:SecurityException:getDataNetworkTypeForSubscriber: uid 10372 does not have android.permission.READ_PHONE_STATE.",
   "PH_IMEI": "ERR:************************************************************************************************s.",
-  "PH_SUBSCRIBER_ID": "ERR:SecurityException:getSubscriberIdForSubscriber: The uid 10371 does not meet the requirements to access device identifiers.",
-  "PH_LINE_NUMBER": "ERR:SecurityException:getLine1NumberForDisplay: Neither user 10371 nor current process has android.permission.READ_PHONE_STATE, android.permission.READ_SMS, or an",
+  "PH_SUBSCRIBER_ID": "ERR:SecurityException:getSubscriberIdForSubscriber: The uid 10372 does not meet the requirements to access device identifiers.",
+  "PH_LINE_NUMBER": "ERR:SecurityException:getLine1NumberForDisplay: Neither user 10372 nor current process has android.permission.READ_PHONE_STATE, android.permission.READ_SMS, or an",
   "G_RENDERER": "Adreno (TM) 740 | vendor=Qualcomm | ver=OpenGL ES 3.2 V@0676.76.1 (GIT@bad34dcf83, I1064ae0a1f, 1764326394) (Date:11/28/25)",
   "R_WIDEVINE": "true",
   "R_CLEARKEY": "true",
@@ -459,6 +2279,7 @@
   "N_DT_MODEL": "ERR:errno=13:EACCES",
   "N_DT_COMPAT": "ERR:errno=13:EACCES",
   "N_UNAME": "Linux|localhost|5.15.180-android13-8-o-01178-g721d9de77b80|aarch64",
+  "SYS_OS_VERSION": "5.15.180-android13-8-o-01178-g721d9de77b80",
   "N_MOUNTS_LXC": "0",
   "N_CGROUP_SYSTEMD": "0",
   "N_CPU_PARTS": "d0b=0 d05=0",
@@ -488,9 +2309,15 @@
   "G_persist_vendor_resolution_main": "ABSENT",
   "G_ro_build_version_security_patch": "2026-05-01",
   "G_ro_build_date": "Sun May 10 10:50:33 CST 2026",
+  "G_ro_product_model": "PJA110",
+  "G_ro_product_brand": "OnePlus",
+  "G_ro_product_device": "OP5943L1",
+  "G_ro_product_name": "PJA110",
+  "G_ro_soc_model": "SM8550",
+  "G_ro_soc_manufacturer": "QTI",
   "G_VSIM_PROP_COUNT": "0",
   "X_GETPROP_OK": "1799",
-  "CAM_FRAMES": "ERR:SecurityException:validateClientPermissionsLocked:1834: Caller \"com.dsh.probe\" (PID 17804, UID 10371) cannot open camera \"0\" without camera permission",
+  "CAM_FRAMES": "ERR:SecurityException:validateClientPermissionsLocked:1834: Caller \"com.dsh.probe\" (PID 27692, UID 10372) cannot open camera \"0\" without camera permission",
   "M_STATUS_SECCOMP": "Seccomp:\t2",
   "M_SELF_CMDLINE": "com.dsh.probe",
   "M_MAPS_LINES": "400",
@@ -503,7 +2330,7 @@
   "M_SVC_COUNT": "464",
   "M_SVC_ALL": "AtlasService,DockObserver,ISubsysRadio,IVirtualComm,MMListService,OPLUSExService,OplusLocationManager,OplusShoulderPressureManagerService,SpecailizerPLService,SurfaceFlinger,SurfaceFlingerAIDL,accessibility,account,activity,activity_task,adb,additionald,adservices_manager,advanced_protection,aiwidget,alarm,alipay,android.frameworks.cameraservice.service.ICameraService/default,android.frameworks.devicestate.IDeviceStateService/default,android.frameworks.location.altitude.IAltitudeService/default,android.frameworks.sensorservice.ISensorManager/default,android.frameworks.stats.IStats/default,android.frameworks.vibrator.IVibratorControlService/default,android.hardware.biometrics.face.IFace/default,android.hardware.biometrics.fingerprint.IFingerprint/default,android.hardware.bluetooth.audio.IBluetoothAudioProviderFactory/default,android.hardware.camera.provider.ICameraProvider/vendor_qti/0,android.hardware.drm.IDrmFactory/clearkey,android.hardware.drm.IDrmFactory/widevine,android.hardware.gnss.IGnss/default,android.hardware.health.IHealth/default,android.hardware.ir.IConsumerIr/default,android.hardware.light.ILights/default,android.hardware.media.c2.IComponentStore/software,android.hardware.memtrack.IMemtrack/default,android.hardware.power.IPower/default,android.hardware.power.stats.IPowerStats/default,android.hardware.radio.config.IRadioConfig/default,android.hardware.radio.data.IRadioData/slot1,android.hardware.radio.data.IRadioData/slot2,android.hardware.radio.messaging.IRadioMessaging/slot1,android.hardware.radio.messaging.IRadioMessaging/slot2,android.hardware.radio.modem.IRadioModem/slot1,android.hardware.radio.modem.IRadioModem/slot2,android.hardware.radio.network.IRadioNetwork/slot1,android.hardware.radio.network.IRadioNetwork/slot2,android.hardware.radio.sim.IRadioSim/slot1,android.hardware.radio.sim.IRadioSim/slot2,android.hardware.radio.voice.IRadioVoice/slot1,android.hardware.radio.voice.IRadioVoice/slot2,android.hardware.security.keymint.IKeyMintDevice/default,android.hardware.security.keymint.IRemotelyProvisionedComponent/default,android.hardware.security.secureclock.ISecureClock/default,android.hardware.security.sharedsecret.ISharedSecret/default,android.hardware.sensors.ISensors/default,android.hardware.vibrator.IVibrator/default,android.hardware.wifi.supplicant.ISupplicant/default,android.media.audio.IHalAdapterVendorExtension/default,android.os.UpdateEngineService,android.os.UpdateEngineStableService,android.security.apc,android.security.authorization,android.security.compat,android.security.identity,android.security.legacykeystore,android.security.maintenance,android.security.metrics,android.service.gatekeeper.IGateKeeperService,android.system.keystore2.IKeystoreService/default,android.system.net.netd.INetd/default,android.system.suspend.ISystemSuspend/default,android.system.vmtethering.IVmTethering,android.system.vold.IVold/default,anti_root_dialog,app_binding,app_compatibility,app_function,app_hibernation,app_integrity,app_search,appops,appwidget,artd,athenaservice,atomacq,attention,attestation_verification,audio,auth,authentication_policy,autofill,background_install_control,backup,battery,batteryproperties,batterystats,binder_calls_stats,biometric,blob_store,bluetooth_manager,bugreport,cabc,cacheinfo,carrier_config,clipboard,cmcc5gslice,color_display,color_screenshot,commscene,companiondevice,connectivity,connectivity_native,connmetrics,consumer_ir,content,country_detector,cpuinfo,credential,critical.log,cross_device_service,crossprofileapps,dataloader_manager,dbinfo,device_config,device_identifiers,device_lock,device_policy,device_state,deviceidle,devicestoragemonitor,diskstats,display,display.smomoservice,dnsresolver,domain_verification,dpmservice,dreams,drm.drmManager,dropbox,dynamic_filter,dynamic_instrumentation,dynamic_system,ecm_enhanced_confirmation,emergency_affordance,engineer,engineer_fw,ethernet,external_vibrator_service,face,feature_flags,file_integrity,fingerprint,font,gaiad,game,gfxinfo,gpu,grammatical_inflection,graphicsstats,gsiservice,guardelfthermalcontrol,hardware_properties,healthconnect,heimdall,horae,imms,incident,incidentcompanion,incremental,input,input_method,inputflinger,installd,intrusion_detection,ions,iopgp.service,iphonesubinfo,ipsec,isms,isms_ext,isub,isub_ext,jobscheduler,launcherapps,legacy_permission,lights,linearmotor,locale,location,location_time_zone_manager,lock_settings,logcat,looper_stats,manager,mdns,media.aaudio,media.audio_flinger,media.audio_policy,media.camera,media.camera.proxy,media.extractor,media.metrics,media.player,media.resource_manager,media.resource_observer,media_communication,media_metrics,media_projection,media_resource_monitor,media_router,media_session,meminfo,memtrack.proxy,midasd,midi,mount,multimediaDaemon,nearby,netd,netd_listener,netpolicy,netstats,network_management,network_score,network_stack,network_time_update_service,network_watchlist,networking_control,networkless,neuronsystem,nfc,nfcextnsservice,notification,oappnetcontrol,obrain,ocvt_system_service,oem_lock,oemlinklatency,oiface,olc,olowlatency,on_device_intelligence,ondevicepersonalization_system_service,onetrace,operator,oplus.hans.IHansComunication,oplus_accesscontrol,oplus_app_cache_service,oplus_app_data_service,oplus_app_stability_service,oplus_battery_stats_service,oplus_freeze,oplus_mdlog,oplus_media_control,oplus_nec,oplus_perf_service,oplus_sandbox,oplus_sensor_service,oplus_systemanropt_service,oplus_telephony_ext,oplus_telephony_internal_ext,oplus_tile,oplus_vrr_service,opluscustomize,opluscvt,oplusdatalimit,oplusdevicepolicy,oplusdynamicvsync,opluslinkkit,oplusnaspower,oplusnetcmd,oplusnetd,oplusnetworkengineer,oplusnetworkmanagement,oplusnetworkstack,oplusnetworkstats,oplusoiface,opluspreodex,oplusscreenmode,oplusstoragemanagerservice,opluswifikitservice,osensemanager,ostats_pullerd,ostats_tpd,ostatsd,osysnetcontrol,overlay,pac_proxy,package,package_native,people,performance_hint,permission,permission_checker,permissionmgr,persistent_data_block,phone,pinner,platform_compat,platform_compat_native,power,power_monitor,powerstats,print,processinfo,procstats,profiling_service,ranging,reboot_readiness,recovery,remote_provisioning,render_accelerating,resources,restrictions,role,rollback,runtime,safety_center,scheduling_policy,sdk_sandbox,search,sec_key_att_app_id_provider,secrecy,security_permission,security_state,sensitive_content_protection_service,sensor_privacy,sensorservice,serial,servicediscovery,settings,shortcut,simphonebook,slice,soundtrigger,soundtrigger_middleware,speech_recognition,stamp_service,stats,statsbootstrap,statscompanion,statsmanager,statusbar,storage_healthinfo,storagecompressdedup,storaged,storaged_pri,storagestats,supervision,suspend_control,suspend_control_internal,system_config,system_server_dumper,system_update,telecom,telephony.registry,telephony_ims,telephony_registry_ext,testharness,tethering,textclassification,textservices,texttospeech,theia,thermalservice,time_detector,time_zone_detector,tracing.proxy,tradeinmode,transparency,trust,tsa_bpf_service,uimode,updatelock,uri_grants,usage,usagestats,usb,user,vcn_management,vendor.oplus.hardware.appradioaidl.IAppRadioStable/OplusAppRadio0,vendor.oplus.hardware.appradioaidl.IAppRadioStable/OplusAppRadio1,vendor.oplus.hardware.binaural_record.IBinauralRecordProviderFactory/default,vendor.oplus.hardware.biometrics.fingerprintpay.IFingerprintPay/default,vendor.oplus.hardware.camera_rfi.ICameraRfiService/default,vendor.oplus.hardware.cameraextension.ICameraExtensionService/default,vendor.oplus.hardware.cammidasservice.IMIDASService/default,vendor.oplus.hardware.charger.ICharger/default,vendor.oplus.hardware.commondcs.ICommonDcsAidlHalService/default,vendor.oplus.hardware.communicationcenter.IDmtpService/default,vendor.oplus.hardware.cryptoeng.ICryptoeng/default,vendor.oplus.hardware.eid.IEidDevice/default,vendor.oplus.hardware.engineer.IEngineer/default,vendor.oplus.hardware.fido.fido2ca.IFidoDaemon/default,vendor.oplus.hardware.fido.fidoca.IFidoDaemon/default,vendor.oplus.hardware.gameopt.IGameOptHalService/default,vendor.oplus.hardware.handlefactory.IHandleFactory/default,vendor.oplus.hardware.ims.IImsStable/OplusImsRadio0,vendor.oplus.hardware.ims.IImsStable/OplusImsRadio1,vendor.oplus.hardware.location.IOplusLocation/default,vendor.oplus.hardware.misc.IOplusMisc/default,vendor.oplus.hardware.nfc.IOplusNfc/default,vendor.oplus.hardware.nfcExtns.INfcExtns/default,vendor.oplus.hardware.olc2.IOplusLogCore/default,vendor.oplus.hardware.oplusSensor.ISensorFeature/default,vendor.oplus.hardware.ormsHalService.IOrmsAidlHalService/default,vendor.oplus.hardware.performance.IPerformance/default,vendor.oplus.hardware.power.powermonitor.IPowerMonitor/default,vendor.oplus.hardware.radio.IRadioStable/OplusRadio0,vendor.oplus.hardware.radio.IRadioStable/OplusRadio1,vendor.oplus.hardware.riskdetect.IRiskDetect/default,vendor.oplus.hardware.rpmh.IRpmh/default,vendor.oplus.hardware.sendextcamcmd.ISendExtCamCmdService/default,vendor.oplus.hardware.stability.oplus_project.IOplusProject/default,vendor.oplus.hardware.subsys_interface.subsys.ISubsys/default,vendor.oplus.hardware.subsys_interface.subsys_radio.ISubsysRadio/slot1,vendor.oplus.hardware.subsys_interface.subsys_radio.ISubsysRadio/slot2,vendor.oplus.hardware.touch.IOplusTouch/default,vendor.oplus.hardware.urcc.IUrcc/default,vendor.oplus.hardware.virtual_device.audio.IStatusProvider/default,vendor.oplus.hardware.wifi.IOplusWifiService/default,vendor.oplus.hardware.wifi.supplicant.IOplusSupplicant/default,vendor.perfservice,vendor.qspmsvc,vendor.qti.data.txpwrservice.ITxPwrService/default,vendor.qti.gnss.ILocAidlGnss/default,vendor.qti.hardware.bttpi.IBtTpi/default,vendor.qti.hardware.data.connectionfactory.IFactory/slot0,vendor.qti.hardware.data.connectionfactory.IFactory/slot1,vendor.qti.hardware.display.config.IDisplayConfig/default,vendor.qti.hardware.qspa.IQspa/default,vendor.qti.hardware.radio.am.IQcRilAudio/slot1,vendor.qti.hardware.radio.am.IQcRilAudio/slot2,vendor.qti.hardware.radio.atcmdfwd.IAtCmdFwd/AtCmdFwdAidl,vendor.qti.hardware.radio.ims.IImsRadio/imsradio0,vendor.qti.hardware.radio.ims.IImsRadio/imsradio1,vendor.qti.hardware.radio.internal.deviceinfo.IDeviceInfo/deviceinfo,vendor.qti.hardware.radio.qcrilhook.IQtiOemHook/oemhook0,vendor.qti.hardware.radio.qcrilhook.IQtiOemHook/oemhook1,vendor.qti.hardware.radio.qtiradio.IQtiRadioStable/slot1,vendor.qti.hardware.radio.qtiradio.IQtiRadioStable/slot2,vendor.qti.hardware.radio.qtiradioconfig.IQtiRadioConfig/default,vendor.qti.hardware.wifi.supplicant.ISupplicantVendor/default,vendor.qti.ims.datachannelservice.IDataChannelService/default,vendor.qti.qesdsys.IQesdSys/default,vibrator_manager,virtualdevice,virtualdevice_native,voiceinteraction,vold,vpn_management,wallpaper,wearable_sensing,webviewupdate,wifi,wifinl80211,wifip2p,wifiscanner,window",
   "M_SVC_SUSPECT": "gfxinfo stamp_service",
-  "M_SENSOR_NOISE": "regA=true regG=true accel_n=0 accel_std=n/a gyro_n=0 gyro_std=n/a",
+  "M_SENSOR_NOISE": "regA=true regG=true accel_n=100 accel_std=0.003432,0.003305,0.006918 accel_hz=49.8 gyro_n=96 gyro_std=0.000489,0.000573,0.000448 gyro_hz=49.8",
   "_PHASE": "sysintegrity",
   "RG_SIM_COUNTRY": "",
   "RG_NET_COUNTRY": "cn",
@@ -511,7 +2338,7 @@
   "RG_LOCALE_COUNTRY": "CN",
   "RG_TZ": "Asia/Shanghai",
   "RG_TZ_OFFSET_H": "8",
-  "ATT_RESULT": "chain=4 ext=true issuer=<REDACTED_IP>=#13206235383338376637623535373262366562623138396462313635353534396137,<REDACTED_IP>=#0c03544545",
+  "ATT_RESULT": "chain=4 ext=true issuer=2.5.4.5=#13206235383338376637623535373262366562623138396462313635353534396137,2.5.4.12=#0c03544545",
   "SI_TAGS": "release-keys",
   "SI_DEBUGGABLE": "false",
   "SI_FRIDA_27042": "closed",
@@ -522,7 +2349,7 @@
   "FP_WEBVIEW": "com.google.android.webview@138.0.7204.179",
   "FP_CODECS": "110:c02182d4",
   "FP_AUDIO": "3:2,1,18,",
-  "FP_BATTERY": "tech=9 volt=4097 temp=289 health=2",
+  "FP_BATTERY": "tech=9 volt=4051 temp=313 health=2",
   "FP_SYSLIB": "936:2539cd8",
   "FP_FRAMEWORK": "190:604ea7b",
   "FP_PKGS": "14:4d306ede",
@@ -532,6 +2359,5 @@
   "V_HAS_VIBRATOR": "true",
   "V_AMPLITUDE": "true"
  },
- "raw_masked": true,
- "fingerprint": "9433d27771e820b4"
+ "raw_masked": true
 }
