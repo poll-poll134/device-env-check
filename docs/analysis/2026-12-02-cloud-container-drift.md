@@ -58,3 +58,24 @@ python3 scripts/score_attribution.py \
   docs/evidence/data/v1180-3878-default-probe.txt /tmp/verify-3878-probe.txt \
   --label-old 12-01 --label-new 12-02
 ```
+
+## 6. 判据耐久性（新增工具）
+
+`scripts/signal_durability.py` 按「环境重建前后」比较每条计分判据的结论：
+
+```
+python3 scripts/signal_durability.py \
+  docs/evidence/data/v1180-3878-default-probe.txt \
+  docs/evidence/data/v1180-cloud-3878-1202-probe.txt
+```
+
+| 分类 | 判据 | 含义 |
+|---|---|---|
+| **耐久命中**（HIT→HIT） | `I03`、`H01`、`H03`、`H05`、`N02`、`N03`、`RG01`、`S01` | 容器重建后仍命中，可承担较长期承诺 |
+| **环境注入型**（HIT→MISS） | `I04`、`I05`、`I06`、`I07`、`I10`、`H06` | 只存在于被重建掉的伪环境中**不应该单独作为长期判据** |
+| 新增命中（MISS→HIT） | 无 | 重建未引入新信号 |
+| 证据缺口 | `CAM01`（INFO→INFO） | 零权限相机，符合预期 |
+
+**产品含义**：vSIM/RK 属性类信号（I04/I05/I06/I07/I10/H06）的检出价值依赖平台是否注入伪环境；
+把它们当作"长期稳定判据"会随容器重建而失效。耐久信号（身份/系统/传感器/区域类）才是主体。
+这条结论同时支撑候选判据门槛：**新增判据必须区分"环境存在时的附加证据"与"耐久信号"**。
