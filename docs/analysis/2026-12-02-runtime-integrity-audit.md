@@ -232,3 +232,23 @@ suspect = 可执行(perms x) ∧ 关键词命中 ∧ 不在 allowlist（/system/
 - opt-in 实测该段正常渲染，值与原始采集一致
 - 门禁：`tests/ri_report_test.py`（CLI 段存在性/评分不变/指纹不变）、
   `ReportContentTest`（App 段存在性 + 声明）
+
+## 11. 反例矩阵（#162 C，2026-12-02 实测）
+
+| 样本 | 构建 | exec | anonExec | system_lib | jit | app_lib | suspect | mountinfo |
+|---|---|---|---|---|---|---|---|---|
+| 云机 3878（release） | 正式签名 | 328 | 1 | 1068 | 5 | 10 | none | 88 行 |
+| 云机 3878（**debuggable dev**） | debug 签名 + `--debug-mode` | 328 | 1 | 1068 | 5 | 6 | none | 88 行 |
+
+- **debuggable 构建没有产生任何"可疑"信号**（`suspect=none`），`exec/anonExec/system_lib/jit` 完全一致；
+  仅 `app_lib` 与 `total` 有差异（依赖打包/堆状态），不能当风险信号。
+- **JIT 存在（jit=5）是正常现象**：正常 release 与 debuggable 构建都有，不能把"可执行匿名映射/JIT"当风险。
+- `build_apk.sh` 的 dev 变体现在真正带 `--debug-mode`（正式包不受影响），
+  使"调试构建反例"可复现；此前 dev 只是 debug 签名、并未标记 debuggable。
+
+### 仍未取得的反例
+
+- **真机 PJA110**：16:10 仍离线，`RI_*` 真机对照缺失；
+- 正常应用（第三方）JIT/匿名映射样本：本轮用自身 App 的 JIT 代替，严格说还需要"另一个正常 App"的对照。
+
+结论不变：`RI_*` 维持 opt-in 诊断，**不立项判据**。
