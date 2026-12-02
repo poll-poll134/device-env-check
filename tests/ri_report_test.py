@@ -69,6 +69,25 @@ with tempfile.TemporaryDirectory() as d:
           f"{(d1['total'], d1['hit'], d1['score'])} vs {(d2['total'], d2['hit'], d2['score'])}")
     check("RI_* 不改变规则指纹", d1["ruleset"] == d2["ruleset"])
 
+    # Codex P2：长 suspect 路径不得被静默截断
+    long_probe = os.path.join(d, "plong.txt")
+    long_path = "/data/app/~~abcdefghijklmnop==/com.example.verylongpackage-$RANDOM/base.apk!/lib/arm64-v8a/libfrida-gadget.so"
+    long_maps = "total=3298 exec=328 anonExec=1 capped=0 system_lib=1068 " \
+                "suspect=" + long_path + "," + long_path.replace("gadget", "gadget2")
+    open(long_probe, "w", encoding="utf-8").write(
+        ri_text.replace("RI_MAPS=total=3298 exec=328 anonExec=1 suspect=none",
+                        "RI_MAPS=" + long_maps))
+    lj = os.path.join(d, "sl.json")
+    lm = os.path.join(d, "rl.md")
+    subprocess.run([sys.executable, "score.py", long_probe, "--json", lj], cwd=ROOT,
+                   capture_output=True, text=True)
+    subprocess.run([sys.executable, "report_doc.py", long_probe, lj, lm], cwd=ROOT,
+                   capture_output=True, text=True)
+    long_report = open(lm, encoding="utf-8").read() if os.path.exists(lm) else ""
+    check("长 suspect 路径完整保留（不静默截断）",
+          long_path in long_report and long_path.replace("gadget", "gadget2") in long_report,
+          "报告未完整包含 suspect 路径")
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")

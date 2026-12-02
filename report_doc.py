@@ -182,7 +182,12 @@ def main():
         a("| 观测 | 值 |")
         a("|---|---|")
         for k in ri_keys:
-            a(f"| `{k}` | {str(kv.get(k))[:160]} |")
+            raw = str(kv.get(k))
+            # 诊断证据不静默截断：suspect 路径可能很长且多条（Codex P2）；
+            # 仅在极端长度时显式标注截断并指向原始数据
+            if len(raw) > 2000:
+                raw = raw[:2000] + "…（截断，完整值见 02-raw-data.txt）"
+            a(f"| `{k}` | `{raw}` |")
         a("")
 
     a("## 3. 维度覆盖")
