@@ -284,6 +284,7 @@ scripts/sync_docs.py        从 score.CHECKS 生成 check-mapping.json 与文档
 scripts/make_evidence.py    从真实运行生成复测记录（commit/APK/数据哈希均为计算值）
 scripts/check_all.sh        本地一键复现全部 CI 检查
 docs/               产品方向、Phase 1 设计、B1 设计、验收证据、协作约定
+                    工程工具索引见 docs/tooling-index.md（自动生成）
 tests/              双实现比对、变异、canary、指纹、文档、证据、Shell 检查
 tests/fixtures/     脱敏样本数据
 archive/            历史归档（未脱敏，勿外发）

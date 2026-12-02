@@ -77,6 +77,7 @@ step "发布前检查" python3 tests/release_preflight_test.py
 step "证据变体判定" python3 tests/evidence_variant_test.py
 step "公开历史敏感值扫描" python3 tests/public_history_scan_test.py
 step "信号耐久性分析" python3 tests/signal_durability_test.py
+step "工具索引" python3 tests/tooling_index_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh
