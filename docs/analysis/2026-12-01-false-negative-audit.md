@@ -69,3 +69,26 @@ RIL 实现名 `vsim-ril` 由 **I06** 覆盖（本轮修正采集键表归类后�
 python3 scripts/signal_gap_audit.py            # 打印候选清单
 python3 scripts/signal_gap_audit.py --json /tmp/gaps.json
 ```
+
+## 真机反例评估（A/B 档候选的误报面）
+
+用归档真机样本（PJA110，1.5.0/1.6.0/脱敏 fixture，共 3 份）复核候选判据的误报风险：
+
+| 候选键 | 真机实测 | 误报风险 | 结论 |
+|---|---|---|---|
+| `S_BT_ADDRESS` | `ERR:SecurityException`（权限拒绝） | **低**：真机给出真实 MAC 或 ERR，均非 `02:00:…` 占位 | **可进入判据设计**（HIT 条件应为"值等于占位地址"） |
+| `BT_ADDRESS_API` / `BT_NAME_API` | `ERR:SecurityException`（需 BLUETOOTH_CONNECT） | 低（ERR 不命中） | 可选：与 S_BT_ADDRESS 同源，避免重复计数 |
+| `P_HAS_VENDING` | `false`（国行无 Play） | **高**：海外真机/Pixel 通常为 `true`，会误报 | **不建议作为判据**（只能作画像字段） |
+| `PH_SIM_STATE` | `1`（ABSENT） | **高**：真机插卡即为 `5`(READY)，与云机状态重叠 | **不建议单独成判据** |
+| `F_THERMAL_TEMP` | `29787–33807`（可读） | 中：云机不可读，但部分真机内核也可能不可读 | 可作**辅助**信号，需更多真机样本 |
+| `F_MEMTOTAL_KB` / `F_MOUNTS_TOTAL` / `F_PRIVAPP_COUNT` | 15.5GB / 215–217 / 25 | 高（机型差异） | 仅画像，不作判据 |
+
+**结论**：A 档 4 个候选中，只有 `S_BT_ADDRESS` 在现有真机反例下具备低误报风险；
+`P_HAS_VENDING` / `PH_SIM_STATE` 明确不适合作为风控判据（真实设备常见状态与"云机特征"重叠）。
+
+### 真机样本限制
+
+- 3 份样本均来自同一台 PJA110（历史归档），**不能代表全部真机**；
+- 真机当前已重新在线（`ff2d98c8`，Android 16，探针已安装），但按既定约束
+  「不碰一加真机控制链」，**未经确认不运行新采集**；
+- 因此上述评估是"基于历史归档的下界估计"，正式立项仍需真机复测。
