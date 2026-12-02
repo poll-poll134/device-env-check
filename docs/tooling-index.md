@@ -10,6 +10,7 @@
 | `scripts/capability_trend.py` | 能力分层趋势（#88） |
 | `scripts/coverage_report.py` | 证据覆盖度看板（#76） |
 | `scripts/fence_discrimination.py` | 风控围栏判别力审计（P1） |
+| `scripts/frozen_replay.py` | 冻结规则版本重放与四格矩阵（#156 P0 工具） |
 | `scripts/gen_b1_example.py` | 生成 docs/b1-example.json：B1 结果模型的真实样例（供评审参考） |
 | `scripts/gen_collect_key_map.py` | 生成 docs/collect-key-map.json：采集键 → 用途角色 |
 | `scripts/gen_judge_keys.py` | 从 docs/collect-key-map.json 生成 App 侧判据依赖表（单一数据源，避免双份漂移） |
