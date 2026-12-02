@@ -180,7 +180,7 @@ object Ui {
         }
 
         val cons = Consistency.identity(kv)
-        root.addView(tv(ctx, "探针 v${BuildInfo.PROBE_VERSION} · 规则 ${BuildInfo.RULESET_VERSION}", 11f, FAINT).apply {
+        root.addView(tv(ctx, "探针 v${BuildInfo.PROBE_VERSION} · 规则 ${BuildInfo.RULESET_VERSION} · 分数仅同规则可比", 11f, FAINT).apply {
             gravity = Gravity.CENTER
             setPadding(0, 8, 0, 0)
         })

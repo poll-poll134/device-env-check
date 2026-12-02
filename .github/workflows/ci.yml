@@ -151,6 +151,8 @@ jobs:
         run: python3 tests/baseline_fingerprint_test.py
       - name: README 目录块路径
         run: python3 tests/readme_dir_block_test.py
+      - name: 评分可比性口径（#156）
+        run: python3 tests/score_comparability_test.py
       - name: 脱敏语义保持
         run: python3 tests/mask_semantics_test.py
 
