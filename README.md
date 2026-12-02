@@ -16,7 +16,7 @@
 
 ## 产品长期方向
 
-本项目的最终方向不止于真机/云机识别，而是建设面向 Android 设备、容器与云手机研发的**设备环境分析、功能能力验证、兼容性诊断与持续质量评估平台**。长期目标、核心结论链、工程原则与演进路线见 [产品长期方向](docs/product-vision.md)，方向基准 Issue：[ #35 ](https://github.com/poll-poll134/device-env-check/issues/35)。
+本项目是**面向社媒等目标 App 的设备环境风控围栏与安全入口**：在普通 App 可读权限边界内识别云手机、容器、虚拟化与设备身份伪装，输出可解释、可复核的风险证据。Camera / 录音 / Audio / Codec / Graphics 等泛硬件能力仅作为 **optional diagnostic（默认关闭、不计分、不进首页与交付摘要）** 保留，不属核心主线。完整方向与边界见 [产品长期方向](docs/product-vision.md)，方向基准 Issue：[ #35 ](https://github.com/poll-poll134/device-env-check/issues/35)、[#88](https://github.com/poll-poll134/device-env-check/issues/88)。
 
 ## 运行视角与权限边界
 

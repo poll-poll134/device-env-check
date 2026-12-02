@@ -72,6 +72,7 @@ step "CI/check_all 清单对账" python3 tests/check_parity_test.py
 step "漏报面审计" python3 tests/signal_gap_test.py
 step "评分稳定性证据" python3 tests/stability_evidence_test.py
 step "脱敏语义保持" python3 tests/mask_semantics_test.py
+step "产品方向边界" python3 tests/product_vision_boundary_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh
