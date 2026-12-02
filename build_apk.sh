@@ -97,4 +97,12 @@ fi
 cp -f signed.apk "$OUT_NAME"
 bash "$ROOT/apk/verify_apk.sh" "$ROOT/apk/out/$OUT_NAME" "$VARIANT" || { echo "[FAIL] APK 安全属性校验未通过"; exit 2; }
 
+# 构建记录：把「哪个 commit 构建了哪个 APK」固定下来，供证据链路校验
+COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+SHA="$(shasum -a 256 "$OUT_NAME" | cut -d' ' -f1)"
+cat > "${OUT_NAME}.buildinfo" <<EOF
+{"commit": "${COMMIT}", "variant": "${VARIANT}", "apk": "${OUT_NAME}", "apk_sha256": "${SHA}", "built_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+EOF
+
 echo "OK -> apk/out/${OUT_NAME} ($(du -h "$OUT_NAME" | cut -f1)，${VARIANT})"
+echo "     buildinfo: apk/out/${OUT_NAME}.buildinfo (commit ${COMMIT:0:7})"

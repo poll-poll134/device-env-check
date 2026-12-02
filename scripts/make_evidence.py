@@ -118,16 +118,32 @@ def build_tools_version(apk):
         return "unknown"
 
 
-def apk_origin(apk):
-    """判定 APK 来源：本仓库构建产物 vs 外部 APK。
+def apk_origin(apk, apk_sha=None):
+    """判定 APK 来源，并尽量给出**构建 commit**（而不是证据生成 commit）。
 
-    本仓库构建产物（apk/out/ 下）才与当前 HEAD 直接对应；外部 APK 只能按 SHA-256 锚定，
-    构建 commit 未知——证据里必须如实标注，避免把"生成证据的 commit"误读成"构建 APK 的 commit"。
+    优先级：
+    1. 同目录存在 `<apk>.buildinfo` 且 sha256 与 APK 实际哈希一致 → 构建 commit 已校验
+    2. apk/out 下产物但无 buildinfo / 哈希不符 → 未验证构建记录（按 SHA-256 锚定）
+    3. 其它路径 → 外部 APK（构建 commit 未知）
+
+    背景（Codex P2）：仅凭"路径在 apk/out 下"不能断言与当前 commit 对应——APK 可能是更早构建的。
     """
-    out_dir = os.path.realpath(os.path.join(ROOT, "apk", "out"))
+    import json as _json
     real = os.path.realpath(apk)
-    if real == out_dir or real.startswith(out_dir + os.sep):
-        return "本仓库构建产物（与本次证据的 commit 对应）"
+    out_dir = os.path.realpath(os.path.join(ROOT, "apk", "out"))
+    in_out = real == out_dir or real.startswith(out_dir + os.sep)
+    info_path = apk + ".buildinfo"
+    if os.path.exists(info_path):
+        try:
+            info = _json.load(open(info_path, encoding="utf-8"))
+            recorded = info.get("apk_sha256")
+            commit = (info.get("commit") or "")[:12]
+            if recorded and (apk_sha is None or recorded == apk_sha) and commit:
+                return f"本仓库构建产物（构建 commit `{commit}`，buildinfo 校验一致）"
+        except Exception:
+            pass
+    if in_out:
+        return "本仓库构建产物（未找到匹配 buildinfo；构建 commit 未验证，按 SHA-256 锚定）"
     return "外部 APK（按 SHA-256 锚定；构建 commit 未知）"
 
 
@@ -207,7 +223,7 @@ def main():
         f"| 源码 diff 摘要 | `{diff_hash}` |",
         f"| APK | `{os.path.basename(apk)}`（{variant} 变体，按签名自动判定） |",
         f"| APK SHA-256 | `{apk_sha}` |",
-        f"| APK 来源 | {apk_origin(apk)} |",
+        f"| APK 来源 | {apk_origin(apk, apk_sha)} |",
         f"| build-tools | {build_tools_version(apk)} |",
         f"| 探针版本 | {j['probe']['version']} |",
         f"| 规则集 | {j['ruleset']['version']} / `{j['ruleset']['fingerprint']}` |",
