@@ -47,7 +47,10 @@ def bundle_probe(bundle, workdir):
             raw_name = next((n for n in names if n.endswith("02-raw-data.txt")), None)
             if not raw_name:
                 raise SystemExit(f"[FAIL] {bundle} 缺少 02-raw-data.txt")
-            raw = os.path.join(workdir, os.path.basename(bundle).replace(".zip", "") + ".txt")
+            # 唯一输出名：不同目录的同名 zip 不能互相覆盖（Codex P1）
+            import tempfile as _tf
+            fd, raw = _tf.mkstemp(prefix="bundle-", suffix=".txt", dir=workdir)
+            os.close(fd)
             open(raw, "wb").write(z.read(raw_name))
             sm_name = next((n for n in names if n.endswith("03-summary.txt")), None)
             if sm_name:
@@ -170,7 +173,10 @@ def main():
         if bad:
             print("[WARN] 版本不一致：" + "；".join(bad))
 
-        n = min(len(pa), len(pb))
+        if len(pa) != len(pb):
+            raise SystemExit(f"[FAIL] A/B 组数量不一致（{len(pa)} vs {len(pb)}）："
+                             f"请补足到相同轮次，不能静默丢弃多余输入")
+        n = len(pa)
         rounds = [run([pa[i][0], pb[i][0]], a.old, a.new) for i in range(n)]
         # 供 aggregate 使用的固定格名
         for r in rounds:

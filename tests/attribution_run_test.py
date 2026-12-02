@@ -80,6 +80,41 @@ with tempfile.TemporaryDirectory() as d:
           r2.returncode == 0 and "[WARN] 版本不一致" in (r2.stdout + r2.stderr),
           (r2.stdout + r2.stderr)[-200:])
 
+# P1：不同目录同名 zip 不能互相覆盖
+with tempfile.TemporaryDirectory() as d3:
+    da, db = os.path.join(d3, "A"), os.path.join(d3, "B")
+    os.makedirs(da); os.makedirs(db)
+    same_a = os.path.join(da, "export.zip")
+    same_b = os.path.join(db, "export.zip")
+    make(A_SRC, "1.7.5", same_a)
+    make(B_SRC, "1.18.0", same_b)
+    js3 = os.path.join(d3, "r3.json")
+    r3 = subprocess.run([sys.executable, "scripts/attribution_run.py",
+                         "--a", same_a, "--b", same_b, "--json", js3],
+                        cwd=ROOT, capture_output=True, text=True)
+    check("同名 zip（不同目录）可运行", r3.returncode == 0, (r3.stdout + r3.stderr)[-300:])
+    d3data = json.load(open(js3, encoding="utf-8")) if os.path.exists(js3) else {}
+    a0 = d3data.get("rounds", [{}])[0].get("old", {}).get("A", {}) if d3data else {}
+    b0 = d3data.get("rounds", [{}])[0].get("old", {}).get("B", {}) if d3data else {}
+    check("同名 zip 解析出两个不同输入",
+          bool(a0) and bool(b0) and a0.get("score") != b0.get("score"),
+          f"{a0.get('score')} vs {b0.get('score')}")
+
+# P2：A/B 数量不一致必须报错（重新生成输入，避免引用已关闭的临时目录）
+with tempfile.TemporaryDirectory() as d4:
+    a4 = os.path.join(d4, "A.zip")
+    b4 = [os.path.join(d4, f"B{i}.zip") for i in (1, 2)]
+    make(A_SRC, "1.7.5", a4)
+    for p in b4:
+        make(B_SRC, "1.18.0", p)
+    r4 = subprocess.run([sys.executable, "scripts/attribution_run.py",
+                         "--a", a4, "--b", *b4,
+                         "--json", os.path.join(d4, "r4.json")],
+                        cwd=ROOT, capture_output=True, text=True)
+    check("A/B 数量不一致时报错",
+          r4.returncode != 0 and "数量不一致" in (r4.stdout + r4.stderr),
+          (r4.stdout + r4.stderr)[-200:])
+
 after = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
                        capture_output=True, text=True).stdout
 check("归因运行不修改工作区", before == after)
