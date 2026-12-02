@@ -6,7 +6,7 @@
 #
 # 用法：
 #   ./scripts/multiround.sh <serial> [轮数] [输出根目录]
-#   例：./scripts/multiround.sh 183.62.127.90:3878 3 /tmp/stability
+#   例：./scripts/multiround.sh 192.0.2.10:3878 3 /tmp/stability
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
