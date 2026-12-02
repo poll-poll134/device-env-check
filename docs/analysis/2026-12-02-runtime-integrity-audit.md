@@ -221,3 +221,14 @@ suspect = 可执行(perms x) ∧ 关键词命中 ∧ 不在 allowlist（/system/
    待真机在线后用同一 opt-in 流程取 ≥3 轮对照，若 `exec/anonExec/system_lib/suspect` 在真机与云机间稳定不同，
    再讨论判据化（且需独立反例：正常 JIT、匿名可执行、debug 构建）。
 4. `total` 这类瞬时量应排除在判据输入之外（不稳定）。
+
+## 10. 报告呈现（opt-in，不计分）
+
+`--ez runtime_integrity true` 的导出报告新增「运行时完整性诊断（可选，不计分）」段
+（App `01-report.md` 与 CLI 报告一致），列出 `RI_STATUS` / `RI_MAPS` / `RI_MOUNTINFO`，
+并明确标注「不进入评分、不构成风险结论」。
+
+- 默认运行报告**不出现**该段（设备实测 0 处）
+- opt-in 实测该段正常渲染，值与原始采集一致
+- 门禁：`tests/ri_report_test.py`（CLI 段存在性/评分不变/指纹不变）、
+  `ReportContentTest`（App 段存在性 + 声明）

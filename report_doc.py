@@ -172,6 +172,24 @@ def main():
         a("- 号码类值在交付包内统一脱敏，报告只显示「可读 + 位数」，不展示号码")
         a("")
 
+    # #162：运行时完整性诊断（opt-in，不计分）
+    ri_keys = [k for k in ("RI_STATUS", "RI_MAPS", "RI_MOUNTINFO") if kv.get(k)]
+    if kv.get("PROBE_RI_OPT_IN") == "1" and ri_keys:
+        a("## 2.3 运行时完整性诊断（可选，不计分）")
+        a("")
+        a("> 只记录自身进程观察，用于专项排查；**不进入评分，不构成风险结论**。")
+        a("")
+        a("| 观测 | 值 |")
+        a("|---|---|")
+        for k in ri_keys:
+            raw = str(kv.get(k))
+            # 诊断证据不静默截断：suspect 路径可能很长且多条（Codex P2）；
+            # 仅在极端长度时显式标注截断并指向原始数据
+            if len(raw) > 2000:
+                raw = raw[:2000] + "…（截断，完整值见 02-raw-data.txt）"
+            a(f"| `{k}` | `{raw}` |")
+        a("")
+
     a("## 3. 维度覆盖")
     a("")
     a("| 维度 | 项数 | 状态 |")
