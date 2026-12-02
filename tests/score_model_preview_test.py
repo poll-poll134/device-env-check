@@ -28,9 +28,12 @@ def check(name, cond, detail=""):
 
 
 SAMPLES = {
-    "docs/evidence/data/v1180-cloud-3878-1202-probe.txt": {"hits": 8, "amp": 3, "current": 74.2},
-    "docs/evidence/data/v160-redmi-probe.txt": {"hits": 20, "amp": 12, "current": 35.5},
-    "docs/evidence/data/real-pja110-v1180-probe.txt": {"hits": 0, "amp": 0, "current": 100.0},
+    "docs/evidence/data/v1180-cloud-3878-1202-probe.txt": {"hits": 8, "amp": 3, "current": 74.2,
+                                                          "unknown": 3},
+    "docs/evidence/data/v160-redmi-probe.txt": {"hits": 20, "amp": 12, "current": 35.5,
+                                               "unknown": 1},
+    "docs/evidence/data/real-pja110-v1180-probe.txt": {"hits": 0, "amp": 0, "current": 100.0,
+                                                       "unknown": 5},
 }
 
 with tempfile.TemporaryDirectory() as d:
@@ -51,6 +54,8 @@ with tempfile.TemporaryDirectory() as d:
               str(x and x["duplicate_amplification"]))
         check(f"{name} 当前指数 {expect['current']}", x and x["current_index"] == expect["current"],
               str(x and x["current_index"]))
+        check(f"{name} 未知项 {expect['unknown']}",
+              x and len(x["unknown"]) == expect["unknown"], str(x and x["unknown"]))
         check(f"{name} 区间下限 ≤ 当前指数 ≤ 100",
               x and 0 <= x["safety_range"][0] <= x["current_index"] <= 100,
               str(x and x["safety_range"]))
@@ -59,6 +64,19 @@ with tempfile.TemporaryDirectory() as d:
 
     real = by_name.get("real-pja110-v1180-probe.txt")
     check("真机样本主题命中为 0", real and real["families_hit"] == 0)
+
+    # 覆盖不足的样本必须抑制数值视图（Codex P2）
+    low = os.path.join(d, "low.json")
+    r2 = subprocess.run([sys.executable, "scripts/score_model_preview.py",
+                         "tests/fixtures/probe-minimal.txt", "--json", low],
+                        cwd=ROOT, capture_output=True, text=True)
+    check("低覆盖样本可运行", r2.returncode == 0, (r2.stdout + r2.stderr)[-200:])
+    low_data = json.load(open(low, encoding="utf-8"))[0] if os.path.exists(low) else {}
+    check("低覆盖样本 assessable=False", low_data.get("assessable") is False)
+    check("低覆盖样本不给出数值视图",
+          low_data.get("current_index") is None and low_data.get("safety_range") is None
+          and low_data.get("family_index") is None)
+    check("低覆盖样本仍列出未知项", len(low_data.get("unknown") or []) == 31)
 
 # 只读保证：预览脚本不得包含写入 score.py / 规则集的行为
 src = open(os.path.join(ROOT, "scripts", "score_model_preview.py"), encoding="utf-8").read()
