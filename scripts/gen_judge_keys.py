@@ -52,6 +52,12 @@ def main():
         lines.append(f'        "{cid}",')
     lines.append("    )")
     lines.append("")
+    lines.append("    /** 固定 INFO 原因码（与 score.py INFO_REASON 一致，供报告解释证据缺口） */")
+    lines.append("    val INFO_REASON: Map<String, String> = mapOf(")
+    for cid in sorted(_score.INFO_REASON):
+        lines.append(f'        "{cid}" to "{_score.INFO_REASON[cid]}",')
+    lines.append("    )")
+    lines.append("")
     lines.append("    /** 采集可用性判据（方案 B）：不计分，单独展示 */")
     lines.append("    val AVAILABILITY: Set<String> = setOf(")
     for cid in availability:

@@ -78,6 +78,24 @@ object ReportContent {
     }
 
     /** 交付包内的三个文件内容；原始数据在此处统一脱敏 */
+    /**
+     * 证据缺口原因码（#158 C）：固定 INFO 用与 score.py 同源的映射；
+     * 动态 INFO（CAM01/H01 等）从观测文本推断，仅用于解释，不参与判定。
+     */
+    private fun infoReason(id: String, detail: String): String {
+        // 固定 INFO 用同源映射；CAM01/H01 是动态 INFO，实际原因以本次观测为准
+        if (id !in setOf("CAM01", "H01")) JudgeKeys.INFO_REASON[id]?.let { return it }
+        val d = detail.trim()
+        return when {
+            d.contains("SecurityException") || d.contains("permission", ignoreCase = true) ->
+                "permission_denied"
+            d.contains("timeout", ignoreCase = true) -> "timeout"
+            d.startsWith("ERR:") -> "collection_error"
+            d.isEmpty() -> "insufficient_evidence"
+            else -> "unknown"
+        }
+    }
+
     fun buildFiles(kv: Map<String, String>, r: Scorer.Result): Map<String, String> {
         val masked = Sensitive.maskKv(kv)
         return linkedMapOf(
@@ -174,8 +192,14 @@ object ReportContent {
                 l()
             }
             if (evidenceGaps.isNotEmpty()) {
-                l("证据缺口（计分项缺证据，按未命中处理）："
-                        + evidenceGaps.joinToString("、") { codeCell(it.id) })
+                l("证据缺口（计分项缺证据，按未命中处理）：")
+                l()
+                l("| 判据 | 原因码 | 说明 |")
+                l("|---|---|---|")
+                evidenceGaps.forEach { item ->
+                    l("| ${codeCell(item.id)} | ${codeCell(infoReason(item.id, item.detail))} | "
+                            + "${valueCell(item.detail.ifBlank { "-" })} |")
+                }
                 l()
             }
         }

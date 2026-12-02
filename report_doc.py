@@ -129,10 +129,15 @@ def main():
     a(f"- 采集可用性项（不计分）：{len(avail)} 项")
     a("")
     if gaps:
-        a("| 证据缺口项 | 说明 |")
-        a("|---|---|")
+        a("| 证据缺口项 | 原因码 | 说明 |")
+        a("|---|---|---|")
+        # 原因码优先取 B1 tests[] 的结构化字段（#158 C：未知项必须带原因）
+        reasons = {}
+        for t in (js.get("tests") or []):
+            reasons[t.get("test_id")] = t.get("result_reason") or t.get("rule_info_reason") or "unknown"
         for g in gaps:
-            a(f"| `{g['id']}` | {g.get('name') or ''}（{g.get('detail') or '采集不可用'}） |")
+            reason = reasons.get(g["id"], "unknown")
+            a(f"| `{g['id']}` | `{reason}` | {g.get('name') or ''}（{g.get('detail') or '采集不可用'}） |")
         a("")
     if avail:
         a("| 采集可用性项 | 观测 |")

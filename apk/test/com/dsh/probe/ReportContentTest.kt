@@ -154,6 +154,15 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("报告标注规则集内相对指数", report.contains("内相对指数"))
     check("报告说明跨规则集不可直接比较", report.contains("不可直接比较"))
 
+    // #158 C：证据缺口必须带原因码（固定 INFO 用同源映射，动态从观测推断）
+    val gapReport = ReportContent.buildFiles(
+        kv + mapOf("CAM_FRAMES" to "ERR:SecurityException:no permission",
+                   "F_CPU_PARTS" to ""),
+        Scorer.score(kv + mapOf("CAM_FRAMES" to "ERR:SecurityException:no permission",
+                                "F_CPU_PARTS" to ""))).getValue("01-report.md")
+    check("证据缺口表格存在", gapReport.contains("| 判据 | 原因码 | 说明 |"))
+    check("CAM01 原因码为 permission_denied", gapReport.contains("permission_denied"))
+
     // #162：运行时完整性诊断段（opt-in，不计分）
     check("默认报告不含运行时完整性段", !report.contains("运行时完整性诊断"))
     val riKv = kv + mapOf(

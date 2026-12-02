@@ -95,6 +95,22 @@ object JudgeKeys {
         "S03",
     )
 
+    /** 固定 INFO 原因码（与 score.py INFO_REASON 一致，供报告解释证据缺口） */
+    val INFO_REASON: Map<String, String> = mapOf(
+        "ATT02" to "insufficient_evidence",
+        "B01" to "insufficient_evidence",
+        "CAM01" to "insufficient_evidence",
+        "H02" to "non_discriminative",
+        "I08" to "superseded",
+        "I09" to "non_discriminative",
+        "K03" to "legacy_downgraded",
+        "K08" to "insufficient_evidence",
+        "N01" to "non_discriminative",
+        "R01" to "deferred",
+        "RG02" to "non_discriminative",
+        "S04" to "non_discriminative",
+    )
+
     /** 采集可用性判据（方案 B）：不计分，单独展示 */
     val AVAILABILITY: Set<String> = setOf(
         "K04",
