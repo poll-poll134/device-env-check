@@ -154,6 +154,19 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("报告标注规则集内相对指数", report.contains("内相对指数"))
     check("报告说明跨规则集不可直接比较", report.contains("不可直接比较"))
 
+    // #162：运行时完整性诊断段（opt-in，不计分）
+    check("默认报告不含运行时完整性段", !report.contains("运行时完整性诊断"))
+    val riKv = kv + mapOf(
+        "PROBE_RI_OPT_IN" to "1",
+        "RI_STATUS" to "tracer=0 seccomp=2 nonewprivs=0 state=S",
+        "RI_MAPS" to "total=3298 exec=328 anonExec=1 suspect=none",
+        "RI_MOUNTINFO" to "mountinfo=lt100 lines=88")
+    val riReport = ReportContent.buildFiles(riKv, Scorer.score(riKv)).getValue("01-report.md")
+    check("opt-in 报告含运行时完整性段", riReport.contains("## 运行时完整性诊断（可选，不计分）"))
+    check("RI 段声明不进入评分", riReport.contains("不进入评分"))
+    check("RI 段列出三项观测",
+          listOf("RI_STATUS", "RI_MAPS", "RI_MOUNTINFO").all { riReport.contains(it) })
+
     // 规则集 1.3.0（P0 裁定）：固定分母 + 采集可用性单列
     check("报告含采集可用性段", report.contains("## 采集可用性（不计分）"))
     check("报告说明固定分母口径", report.contains("计分分母固定"))

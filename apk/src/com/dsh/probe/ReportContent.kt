@@ -214,6 +214,23 @@ object ReportContent {
             l()
         }
 
+        // ---- 运行时完整性诊断（#162，opt-in，不计分） ----
+        val riKeys = listOf("RI_STATUS", "RI_MAPS", "RI_MOUNTINFO").filter { kv[it] != null }
+        if (kv["PROBE_RI_OPT_IN"] == "1" && riKeys.isNotEmpty()) {
+            l("## 运行时完整性诊断（可选，不计分）")
+            l()
+            l("> 本节只记录**自身进程**的运行时观察，用于专项排查；**不进入评分、不构成风险结论**。")
+            l("> 观测值需要在真机/云机反例齐全后才可能作为判据候选（见 #162）。")
+            l()
+            l("| 观测 | 值 |")
+            l("|---|---|")
+            riKeys.forEach { key ->
+                val raw = (kv[key] ?: "").trim()
+                l("| ${codeCell(key)} | ${valueCell(raw.ifBlank { "-" })} |")
+            }
+            l()
+        }
+
         // ---- 数据质量 ----
         val q = Consistency.quality(r)
         if (!r.assessable) {
