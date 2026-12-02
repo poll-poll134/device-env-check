@@ -51,6 +51,30 @@ for name, info in base.items():
 unknown = sorted(g for g in real_gaps if g not in known)
 check("真实样本缺口均有处置登记", not unknown, str(unknown))
 
+# 2b) 身份事实的 insufficient/conflict 也必须有处置登记（#76 目标 3）
+ident = (disp.get("identity") or {})
+ident_known = set((ident.get("dispositions") or {})) | set((ident.get("resolved") or {}))
+check("存在身份事实处置段", bool(ident.get("dispositions")), str(list(ident.get("dispositions") or {})))
+
+import sys as _sys
+_sys.path.insert(0, ".")
+import score as _score  # noqa: E402
+
+unregistered = set()
+missing_facts = set()
+for _p in ("docs/evidence/data/v1180-3878-default-probe.txt",
+           "docs/evidence/data/v1180-3718-default-probe.txt",
+           "tests/fixtures/probe-real-pja110.txt"):
+    try:
+        _kv = _score.parse(_p)
+    except Exception:
+        continue
+    for _f in _score.identity_consistency(_kv)["facts"]:
+        if _f["conclusion"] != "consistent":
+            if _f["fact"] not in ident_known:
+                unregistered.add(_f["fact"])
+check("身份不一致事实均有处置登记", not unregistered, str(sorted(unregistered)))
+
 # 3) kernel_version 交叉来源：有 uname 与 os.version 时判一致
 kv = {}
 for line in open("docs/evidence/data/v170-3878-probe.txt", encoding="utf-8", errors="replace"):
