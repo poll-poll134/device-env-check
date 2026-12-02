@@ -122,3 +122,18 @@
 | `android_release ↔ SDK` 映射表范围 | 建议只收录当前支持的 Android 12–16 |
 | 报告位置 | 建议放在"环境判据"小节内、标记不计分；待评审 |
 | 是否影响 `environment_assessment` | 建议不合并：一致性是"独立派生结论"，与 kind_hint 分开 |
+
+## 5. 缺口处置（#76 联动）
+
+所有 `insufficient` / `conflict` 事实必须在 `docs/coverage-disposition.json` 的
+`identity.dispositions` 中登记原因与动作（`tests/coverage_gate_test.py` 门禁），
+不允许长期悬空。当前登记：
+
+| fact | 原因类别 | 处置 |
+|---|---|---|
+| `device_name` | design_expected | S_DEVICE_NAME 是用户可改名，不与 model 比对 |
+| `model` | permission_limited | 零权限真机仅 Build.MODEL 可用 |
+| `soc_platform` | vendor_api_missing | 云机 ro.soc.model 缺失，仅 board.platform |
+| `gpu_renderer` | vendor_api_missing | 云机 EGL 初始化依赖，偶发单来源 |
+| `display_resolution` | vendor_api_missing | 零权限真机属性不可读 |
+| `kernel_version` | resolved | 已补 N_UNAME / SYS_OS_VERSION 交叉来源 |
