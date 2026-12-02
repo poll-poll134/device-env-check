@@ -163,6 +163,8 @@ jobs:
         run: python3 tests/runtime_integrity_optin_test.py
       - name: 运行时完整性报告段（#162）
         run: python3 tests/ri_report_test.py
+      - name: 构建变体 debuggable（#162）
+        run: python3 tests/build_variant_debuggable_test.py
       - name: 脱敏语义保持
         run: python3 tests/mask_semantics_test.py
 

@@ -88,6 +88,7 @@ step "评分模型预览" python3 tests/score_model_preview_test.py
 step "模型对照报告" python3 tests/model_comparison_report_test.py
 step "运行时完整性 opt-in 边界" python3 tests/runtime_integrity_optin_test.py
 step "运行时完整性报告段" python3 tests/ri_report_test.py
+step "构建变体 debuggable" python3 tests/build_variant_debuggable_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh

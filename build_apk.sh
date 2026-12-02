@@ -66,8 +66,11 @@ echo "[3/6] d8"
   $(find out/classes out/kotlin -name '*.class') "$KSTD"
 
 echo "[4/6] aapt2 link"
+# dev 变体额外标记 debuggable，用于「调试构建反例」（#162 C）：正式包绝不带该标记
+AAPT_DEBUG=""
+[ "$VARIANT" = "dev" ] && AAPT_DEBUG="--debug-mode"
 "$BT/aapt2" link -o out/base.apk -I "$JAR" --manifest AndroidManifest.xml \
-    --min-sdk-version 29 --target-sdk-version 34
+    --min-sdk-version 29 --target-sdk-version 34 $AAPT_DEBUG
 
 echo "[5/6] package"
 cd out
