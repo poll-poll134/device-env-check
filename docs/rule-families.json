@@ -1,0 +1,1356 @@
+{
+ "version": 1,
+ "source": "score.CHECKS + JudgeKeys.MAP + check-mapping.json（本文件由脚本生成）",
+ "note": "#158 交付 2：判据 → 风险主题/证据键/同源组/验证状态/权重依据。当前权重一律等权未校准；本文件不改变评分行为。",
+ "weights": {
+  "model": "equal_uncalibrated",
+  "recalibrated": false
+ },
+ "risk_families": {
+  "container_virtualization": "容器 / 虚拟化隔离缺失（挂载、cgroup、内核路径、uname）",
+  "virtual_sim": "虚拟 SIM / vSIM 栈痕迹（属性、RIL 实现、可读 IMEI）",
+  "vendor_image_forgery": "厂商镜像伪造注入（fake_sensor、RK 私有 feature）",
+  "build_provenance": "构建来源与 OTA/包管理异常（test-keys、补丁、桌面、系统包）",
+  "hardware_profile": "硬件档案与宣称不符（SoC 拓扑、平台代际、渲染器、显示）",
+  "camera_media": "相机/媒体真实性（假相机帧、DRM 可用性、相机分辨率）",
+  "sensor_attestation": "传感器与设备证明（重复传感器、vendor 单调、KeyStore 链）",
+  "runtime_integrity": "运行时完整性（root、hook、多开、模拟器属性）",
+  "region_network": "区域与网络配置矛盾（SIM/时区、私网 wlan、蓝牙名）"
+ },
+ "related_groups": {
+  "vsim_stack": [
+   "I05",
+   "I06",
+   "I07"
+  ],
+  "rk_injected_image": [
+   "I10",
+   "H06"
+  ],
+  "container_paths": [
+   "K01",
+   "K02",
+   "K04",
+   "K05",
+   "K06",
+   "K07",
+   "K09"
+  ],
+  "build_mismatch": [
+   "I01",
+   "I02",
+   "I03",
+   "SI01",
+   "S01",
+   "S04",
+   "N03",
+   "S03"
+  ],
+  "camera_authenticity": [
+   "CAM01",
+   "H03"
+  ],
+  "sensor_duplication": [
+   "H04",
+   "H09"
+  ],
+  "attestation_chain": [
+   "ATT01",
+   "ATT02"
+  ],
+  "runtime_hooks": [
+   "SI02",
+   "SI03",
+   "SI04",
+   "S02"
+  ],
+  "region_config": [
+   "RG01",
+   "RG02",
+   "N01"
+  ]
+ },
+ "rules": [
+  {
+   "rule_id": "K01",
+   "name": "lxcfs 挂载对 App 可见",
+   "category": "K",
+   "dimension": "环境/容器",
+   "risk_family": "container_virtualization",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": true,
+   "required_keys": [
+    "F_MOUNTS_LXC_COUNT",
+    "F_MOUNTS_LXC_SAMPLE"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "K02",
+    "K04",
+    "K05",
+    "K06",
+    "K07",
+    "K09"
+   ],
+   "related_groups": [
+    "container_paths"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "K02",
+   "name": "cgroup 暴露 systemd 宿主机",
+   "category": "K",
+   "dimension": "环境/容器",
+   "risk_family": "container_virtualization",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": true,
+   "required_keys": [
+    "F_CGROUP_HEAD",
+    "F_CGROUP_SYSTEMD"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "K01",
+    "K04",
+    "K05",
+    "K06",
+    "K07",
+    "K09"
+   ],
+   "related_groups": [
+    "container_paths"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "K03",
+   "name": "累计深度睡眠时长（elapsedRealtime - uptimeMillis，仅记录）",
+   "category": "K",
+   "dimension": "证据/低置信",
+   "risk_family": "container_virtualization",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "T_ELAPSED_MS",
+    "T_UPTIME_MS"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "K04",
+   "name": "/proc/device-tree 对 App 可读",
+   "category": "K",
+   "dimension": "环境/容器",
+   "risk_family": "container_virtualization",
+   "scored": false,
+   "fixed_info": false,
+   "availability": true,
+   "hard": false,
+   "required_keys": [
+    "F_DT_MODEL"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "K01",
+    "K02",
+    "K05",
+    "K06",
+    "K07",
+    "K09"
+   ],
+   "related_groups": [
+    "container_paths"
+   ],
+   "verification": "unknown",
+   "applicability": "readability_probe"
+  },
+  {
+   "rule_id": "K05",
+   "name": "/proc/version 对 App 可读",
+   "category": "K",
+   "dimension": "环境/容器",
+   "risk_family": "container_virtualization",
+   "scored": false,
+   "fixed_info": false,
+   "availability": true,
+   "hard": false,
+   "required_keys": [
+    "F_PROC_VERSION"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "K01",
+    "K02",
+    "K04",
+    "K06",
+    "K07",
+    "K09"
+   ],
+   "related_groups": [
+    "container_paths"
+   ],
+   "verification": "unknown",
+   "applicability": "readability_probe"
+  },
+  {
+   "rule_id": "K06",
+   "name": "/dev 目录可枚举",
+   "category": "K",
+   "dimension": "环境/容器",
+   "risk_family": "container_virtualization",
+   "scored": false,
+   "fixed_info": false,
+   "availability": true,
+   "hard": false,
+   "required_keys": [
+    "F_DEV_BOARD_NODES",
+    "F_DEV_COUNT"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "K01",
+    "K02",
+    "K04",
+    "K05",
+    "K07",
+    "K09"
+   ],
+   "related_groups": [
+    "container_paths"
+   ],
+   "verification": "unknown",
+   "applicability": "readability_probe"
+  },
+  {
+   "rule_id": "K07",
+   "name": "/proc/bus/input/devices 可读",
+   "category": "K",
+   "dimension": "环境/容器",
+   "risk_family": "container_virtualization",
+   "scored": false,
+   "fixed_info": false,
+   "availability": true,
+   "hard": false,
+   "required_keys": [
+    "F_INPUT_READ"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "K01",
+    "K02",
+    "K04",
+    "K05",
+    "K06",
+    "K09"
+   ],
+   "related_groups": [
+    "container_paths"
+   ],
+   "verification": "unknown",
+   "applicability": "readability_probe"
+  },
+  {
+   "rule_id": "K08",
+   "name": "/sys/class/thermal 可读",
+   "category": "K",
+   "dimension": "证据/低置信",
+   "risk_family": "container_virtualization",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "F_THERMAL_TYPE"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "K09",
+   "name": "uname() 系统调用暴露宿主内核与主机名",
+   "category": "K",
+   "dimension": "环境/容器",
+   "risk_family": "container_virtualization",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": true,
+   "required_keys": [
+    "N_UNAME"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "K01",
+    "K02",
+    "K04",
+    "K05",
+    "K06",
+    "K07"
+   ],
+   "related_groups": [
+    "container_paths"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I01",
+   "name": "fingerprint 版本与 RELEASE 不符",
+   "category": "I",
+   "dimension": "环境/身份",
+   "risk_family": "build_provenance",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "B_FINGERPRINT",
+    "B_FP_SELF_CONSISTENT",
+    "B_RELEASE"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I02",
+    "I03",
+    "SI01",
+    "S01",
+    "S04",
+    "N03",
+    "S03"
+   ],
+   "related_groups": [
+    "build_mismatch"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I02",
+   "name": "Build.DISPLAY 带 test-keys 但 TAGS=release-keys",
+   "category": "I",
+   "dimension": "环境/身份",
+   "risk_family": "build_provenance",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "B_DISPLAY",
+    "B_TAGS"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I01",
+    "I03",
+    "SI01",
+    "S01",
+    "S04",
+    "N03",
+    "S03"
+   ],
+   "related_groups": [
+    "build_mismatch"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I03",
+   "name": "安全补丁晚于构建日期",
+   "category": "I",
+   "dimension": "环境/身份",
+   "risk_family": "build_provenance",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "G_ro_build_date",
+    "G_ro_build_version_security_patch"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I01",
+    "I02",
+    "SI01",
+    "S01",
+    "S04",
+    "N03",
+    "S03"
+   ],
+   "related_groups": [
+    "build_mismatch"
+   ],
+   "verification": "durable",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I04",
+   "name": "OTA 指向内网地址",
+   "category": "I",
+   "dimension": "环境/身份",
+   "risk_family": "build_provenance",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "G_ro_product_ota_host"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "fragile",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I05",
+   "name": "虚拟 SIM 属性泄漏（vsim）",
+   "category": "I",
+   "dimension": "环境/身份",
+   "risk_family": "virtual_sim",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": true,
+   "required_keys": [
+    "G_VSIM_PROP_COUNT",
+    "G_persist_radio_vsim_dbg_iccid",
+    "G_persist_radio_vsim_dbg_imei",
+    "G_persist_radio_vsim_dbg_imsi",
+    "G_persist_radio_vsim_msisdn"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I06",
+    "I07"
+   ],
+   "related_groups": [
+    "vsim_stack"
+   ],
+   "verification": "fragile",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I06",
+   "name": "RIL 实现名自带 vsim",
+   "category": "I",
+   "dimension": "环境/身份",
+   "risk_family": "virtual_sim",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": true,
+   "required_keys": [
+    "G_gsm_version_ril-impl"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I05",
+    "I07"
+   ],
+   "related_groups": [
+    "vsim_stack"
+   ],
+   "verification": "fragile",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I07",
+   "name": "App 可直接读到 vsim IMEI",
+   "category": "I",
+   "dimension": "环境/身份",
+   "risk_family": "virtual_sim",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": true,
+   "required_keys": [
+    "G_persist_radio_vsim_dbg_imei"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I05",
+    "I06"
+   ],
+   "related_groups": [
+    "vsim_stack"
+   ],
+   "verification": "fragile",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I08",
+   "name": "board.platform 与 SOC_MODEL 不属于同一代",
+   "category": "I",
+   "dimension": "环境/身份",
+   "risk_family": "hardware_profile",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "B_SOC_MODEL",
+    "G_ro_board_platform"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I09",
+   "name": "first_api_level 被改成 34",
+   "category": "I",
+   "dimension": "证据/低置信",
+   "risk_family": "build_provenance",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "B_SDK",
+    "G_ro_product_first_api_level"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I10",
+   "name": "存在名为 fake_sensor 的属性",
+   "category": "I",
+   "dimension": "环境/身份",
+   "risk_family": "vendor_image_forgery",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": true,
+   "required_keys": [
+    "G_persist_sys_fake_sensor"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "H06"
+   ],
+   "related_groups": [
+    "rk_injected_image"
+   ],
+   "verification": "fragile",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "I11",
+   "name": "display 属性与 framebuffer 分辨率矛盾",
+   "category": "I",
+   "dimension": "环境/显示",
+   "risk_family": "hardware_profile",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "G_persist_sys_display_height",
+    "G_persist_sys_display_width",
+    "G_persist_vendor_resolution_main"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "H01",
+   "name": "CPU 拓扑与宣称 SoC 不符",
+   "category": "H",
+   "dimension": "环境/身份",
+   "risk_family": "hardware_profile",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "B_BOARD",
+    "B_SOC_MODEL",
+    "F_CPU_CORES",
+    "F_CPU_PARTS",
+    "G_ro_board_platform"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "durable",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "H02",
+   "name": "显示设备名为通用中文串",
+   "category": "H",
+   "dimension": "—",
+   "risk_family": "hardware_profile",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "D_MODE",
+    "D_NAME"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "H03",
+   "name": "所有相机分辨率都低于 2MP",
+   "category": "H",
+   "dimension": "环境/硬件",
+   "risk_family": "camera_media",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "CAM_COUNT",
+    "CAM_IDS"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "CAM01"
+   ],
+   "related_groups": [
+    "camera_authenticity"
+   ],
+   "verification": "durable",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "H04",
+   "name": "传感器列表存在重复项",
+   "category": "H",
+   "dimension": "环境/硬件",
+   "risk_family": "sensor_attestation",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "SEN_COUNT",
+    "SEN_LIST"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "H09"
+   ],
+   "related_groups": [
+    "sensor_duplication"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "H05",
+   "name": "无马达但宣称有指纹/NFC",
+   "category": "H",
+   "dimension": "环境/硬件",
+   "risk_family": "sensor_attestation",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "P_FEATURES",
+    "V_HAS_VIBRATOR"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "durable",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "H06",
+   "name": "厂商私有 feature 泄漏（rockchip=true）",
+   "category": "H",
+   "dimension": "环境/身份",
+   "risk_family": "vendor_image_forgery",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "P_FEATURES"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I10"
+   ],
+   "related_groups": [
+    "rk_injected_image"
+   ],
+   "verification": "fragile",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "H07",
+   "name": "GL 渲染器厂商与 SoC 厂商不一致",
+   "category": "H",
+   "dimension": "环境/硬件",
+   "risk_family": "hardware_profile",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "B_SOC_MODEL",
+    "G_RENDERER"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "R01",
+   "name": "Widevine 声称支持但实为不可用",
+   "category": "H",
+   "dimension": "能力/DRM",
+   "risk_family": "camera_media",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "R_WIDEVINE",
+    "R_WV_LEVEL"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "B01",
+   "name": "传感器吞吐/方差不像真实 MEMS",
+   "category": "B",
+   "dimension": "证据/低置信",
+   "risk_family": "sensor_attestation",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "M_SENSOR_NOISE"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "H09",
+   "name": "传感器 vendor 全部相同（非真实器件型号）",
+   "category": "H",
+   "dimension": "环境/硬件",
+   "risk_family": "sensor_attestation",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "SEN_LIST"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "H04"
+   ],
+   "related_groups": [
+    "sensor_duplication"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "CAM01",
+   "name": "相机两帧字节相同 / 画面纯色（假相机）",
+   "category": "B",
+   "dimension": "环境/行为",
+   "risk_family": "camera_media",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "CAM_FRAMES"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "H03"
+   ],
+   "related_groups": [
+    "camera_authenticity"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "RG01",
+   "name": "SIM 国家与系统时区不符",
+   "category": "R",
+   "dimension": "环境/区域",
+   "risk_family": "region_network",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "RG_LOCALE",
+    "RG_SIM_COUNTRY",
+    "RG_TZ"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "RG02",
+    "N01"
+   ],
+   "related_groups": [
+    "region_config"
+   ],
+   "verification": "durable",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "RG02",
+   "name": "语言区域与系统时区不符",
+   "category": "R",
+   "dimension": "证据/低置信",
+   "risk_family": "region_network",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "RG_LOCALE",
+    "RG_LOCALE_COUNTRY",
+    "RG_TZ"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "RG01",
+    "N01"
+   ],
+   "related_groups": [
+    "region_config"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "ATT01",
+   "name": "KeyStore 证明缺失或非硬件级",
+   "category": "A",
+   "dimension": "环境/证明",
+   "risk_family": "sensor_attestation",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "ATT_RESULT"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "ATT02"
+   ],
+   "related_groups": [
+    "attestation_chain"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "ATT02",
+   "name": "证明链签发者非可信硬件根",
+   "category": "A",
+   "dimension": "证据/低置信",
+   "risk_family": "sensor_attestation",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "ATT_RESULT"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "ATT01"
+   ],
+   "related_groups": [
+    "attestation_chain"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "SI01",
+   "name": "构建为 test-keys",
+   "category": "S",
+   "dimension": "环境/完整性",
+   "risk_family": "build_provenance",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "SI_TAGS"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I01",
+    "I02",
+    "I03",
+    "S01",
+    "S04",
+    "N03",
+    "S03"
+   ],
+   "related_groups": [
+    "build_mismatch"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "SI02",
+   "name": "本机 Frida 端口开放",
+   "category": "S",
+   "dimension": "环境/完整性",
+   "risk_family": "runtime_integrity",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "SI_FRIDA_27042",
+    "SI_FRIDA_27043"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "SI03",
+    "SI04",
+    "S02"
+   ],
+   "related_groups": [
+    "runtime_hooks"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "SI03",
+   "name": "可见 hook / 多开相关包",
+   "category": "S",
+   "dimension": "环境/完整性",
+   "risk_family": "runtime_integrity",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "SI_HOOK_PKGS"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "SI02",
+    "SI04",
+    "S02"
+   ],
+   "related_groups": [
+    "runtime_hooks"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "SI04",
+   "name": "存在模拟器相关属性",
+   "category": "S",
+   "dimension": "环境/完整性",
+   "risk_family": "runtime_integrity",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "SI_EMU_PROPS"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "SI02",
+    "SI03",
+    "S02"
+   ],
+   "related_groups": [
+    "runtime_hooks"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "N01",
+   "name": "wlan0 使用容器私网地址",
+   "category": "N",
+   "dimension": "证据/低置信",
+   "risk_family": "region_network",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "N_LINK_ADDR"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "RG01",
+    "RG02"
+   ],
+   "related_groups": [
+    "region_config"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "N02",
+   "name": "蓝牙名是耳机型号",
+   "category": "N",
+   "dimension": "环境/外设",
+   "risk_family": "region_network",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "B_BRAND",
+    "B_DEVICE",
+    "B_MANUFACTURER",
+    "B_MODEL",
+    "B_PRODUCT",
+    "S_BT_NAME"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [],
+   "related_groups": [],
+   "verification": "durable",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "N03",
+   "name": "系统包可见 Launcher3（非厂商桌面）",
+   "category": "N",
+   "dimension": "环境/镜像",
+   "risk_family": "build_provenance",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "F_PRIVAPP_LAUNCHER"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I01",
+    "I02",
+    "I03",
+    "SI01",
+    "S01",
+    "S04",
+    "S03"
+   ],
+   "related_groups": [
+    "build_mismatch"
+   ],
+   "verification": "durable",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "S01",
+   "name": "NikGapps 刷机痕迹",
+   "category": "S",
+   "dimension": "环境/镜像",
+   "risk_family": "build_provenance",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "F_PERMS_NIKGAPPS"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I01",
+    "I02",
+    "I03",
+    "SI01",
+    "S04",
+    "N03",
+    "S03"
+   ],
+   "related_groups": [
+    "build_mismatch"
+   ],
+   "verification": "durable",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "S02",
+   "name": "su 二进制对 App 可见",
+   "category": "S",
+   "dimension": "环境/完整性",
+   "risk_family": "runtime_integrity",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "F_SU_SBIN",
+    "F_SU_SUPERUSER",
+    "F_SU_SYSTEM_BIN",
+    "F_SU_SYSTEM_XBIN"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "SI02",
+    "SI03",
+    "SI04"
+   ],
+   "related_groups": [
+    "runtime_hooks"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "S03",
+   "name": "云机控制端 App 可见",
+   "category": "S",
+   "dimension": "环境/镜像",
+   "risk_family": "build_provenance",
+   "scored": true,
+   "fixed_info": false,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "P_HAS_CLOUDPHONE"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I01",
+    "I02",
+    "I03",
+    "SI01",
+    "S01",
+    "S04",
+    "N03"
+   ],
+   "related_groups": [
+    "build_mismatch"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  },
+  {
+   "rule_id": "S04",
+   "name": "系统包数量远低于目标机型",
+   "category": "S",
+   "dimension": "证据/低置信",
+   "risk_family": "build_provenance",
+   "scored": false,
+   "fixed_info": true,
+   "availability": false,
+   "hard": false,
+   "required_keys": [
+    "P_FEATURE_COUNT",
+    "P_PKG_COUNT"
+   ],
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
+   "evidence_uniform_ratio_heuristic": true,
+   "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
+   "related_rules": [
+    "I01",
+    "I02",
+    "I03",
+    "SI01",
+    "S01",
+    "N03",
+    "S03"
+   ],
+   "related_groups": [
+    "build_mismatch"
+   ],
+   "verification": "unknown",
+   "applicability": "all_devices"
+  }
+ ]
+}
