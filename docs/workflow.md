@@ -144,3 +144,17 @@ Goal 是持续研发驱动，不是执行一次任务后等待用户重新启动
 ## 当前阶段
 
 B0 独立验收通过后进入 B1（结果模型与设备画像）；具体状态以最新验收 Issue、PR 和 CI 为准。
+
+## 发布流程（v1.18.0 起）
+
+发布前先跑预检，避免「构建/证据/README/tag」不一致：
+
+```bash
+# 1. 构建并实测（证据来自 clean commit + 正式签名 APK）
+./build_apk.sh --variant release
+# 2. 发布前检查（APK 哈希、BuildInfo 版本、README、发布记录、tag、规则指纹）
+python3 scripts/release_preflight.py --version vX.Y.Z --apk apk/out/app-release.apk
+# 3. 打 tag / 发布 / 回读校验
+```
+
+预检失败时不要发布；`--allow-dirty` 仅用于排查。
