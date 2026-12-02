@@ -36,5 +36,21 @@ If any exposed value is an authentication secret or credential, rotate/revoke it
 - [ ] Merge this current-tree cleanup PR after review.
 - [ ] Repository owner decides whether to perform coordinated history rewrite.
 - [ ] Rotate any credential found in history, if applicable.
-- [ ] Add automated public-repository scanning to CI and review its allowlist.
+- [x] Add automated public-repository scanning to CI and review its allowlist（`tests/public_history_scan_test.py`）
 - [ ] Confirm LICENSE / copyright policy separately; Public visibility does not itself grant a license.
+
+## History rewrite status and ongoing scan
+
+- The coordinated history rewrite (#71) was executed before this review; current refs point at rewritten history.
+- **Automated history scan added**: `scripts/public_history_scan.py` scans every text blob reachable from
+  remote refs (`origin/*` + tags) for identifier / MAC / public IP / coordinates / credential patterns.
+  It prints only category counts and locations, never the values.
+- Gate: `tests/public_history_scan_test.py` (also in `check_all.sh` and CI) enforces that counts never grow
+  beyond `docs/history-scan-baseline.json`, and includes positive controls (planted IMEI/MAC/private key/public IP
+  must be detected) and negative controls (placeholder MAC, synthetic IMEI, OID hex, documentation IPs must not fire).
+- Current findings: **0 credential, 0 device-identifier, 0 MAC, 0 coordinates** in reachable history;
+  44 historical occurrences of public test-endpoint IPs remain in archived evidence (documented as accepted
+  residual in the baseline). The current tree has replaced those endpoints with documentation address `192.0.2.10`.
+- **Limitations (not covered by the scan)**: GitHub PR refs, caches, forks, and existing clones may still contain
+  pre-rewrite objects. No credential was found; if one is ever found, rotate it — rewriting history is not a
+  substitute for rotation.

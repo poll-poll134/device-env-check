@@ -1,0 +1,15 @@
+{
+ "note": "公开历史扫描基线（#71 收尾）。历史残留仅:公开测试端点 IP（云机/旧归档）与文档示例地址；identifier/credential/mac/coords 应为 0。新增计数超过基线即失败（防止新的敏感值进入历史或当前树）。",
+ "generated_at": "2026-12-02",
+ "counts": {
+  "ip": 44
+ },
+ "category_expectation": {
+  "identifier": "0（设备标识；含合成/示例值已在扫描器内部允许）",
+  "mac": "0（占位 MAC 已允许）",
+  "ip": "44（历史归档中的公开测试端点地址；当前树已改为文档占位地址）",
+  "coords": "0",
+  "credential": "0"
+ },
+ "limitations": "只覆盖本仓库远端可达 refs（origin/* + tags）的文本 blob；不含 GitHub PR refs、缓存、fork、已有 clone。"
+}
