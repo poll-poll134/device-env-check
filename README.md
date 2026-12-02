@@ -8,9 +8,9 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.18.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.18.0) | #127：vSIM 三项命中证据解读（读到什么/为什么命中/关系/边界） |
+| **v1.19.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.19.0) | 首页状态图例与异常优先排序（仅 UI，判据/评分不变） |
 
-- APK SHA-256：`6705b22f07a4c386bb5e0c059261830f571164217ef8acada16145c5ab7f5050`
+- APK SHA-256：`6ccd1ba2c16c63a650bd8dbe4349e05b9365a7ff559ec3076cc4643d7b175a3f`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
