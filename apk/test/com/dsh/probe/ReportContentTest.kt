@@ -150,6 +150,10 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("展示排序：命中在前且组内稳定",
           Scorer.orderForDisplay(orderItems).map { it.id } == listOf("B", "D", "A", "C"))
 
+    // #156：相对指数必须标注规则集限定，防止跨规则集误读
+    check("报告标注规则集内相对指数", report.contains("内相对指数"))
+    check("报告说明跨规则集不可直接比较", report.contains("不可直接比较"))
+
     // 规则集 1.3.0（P0 裁定）：固定分母 + 采集可用性单列
     check("报告含采集可用性段", report.contains("## 采集可用性（不计分）"))
     check("报告说明固定分母口径", report.contains("计分分母固定"))
