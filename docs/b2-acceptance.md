@@ -62,3 +62,14 @@ B2 身份一致性已进入 Android App：
 | Redmi K30（云机，零权限） | 11 | 2 | 3 | `android_release`、`display_resolution` |
 
 App 与 CLI 的 16 类事实结论逐项一致（parity 对拍覆盖 7 个 fixture）。
+
+## 真机基线维护（2026-12-02）
+
+规则集升级会改变判据语义，`baselines/real-*.json` 必须同步刷新，否则 `compare_multi.py`
+会以"规则指纹不符"拒绝计算判别力（工具静默不可用）。
+
+- 当前基线：`baselines/real-PJA110.json`（OnePlus PJA110 / 规则集 1.3.1 / `8a6f171513c2ed81`，
+  零权限 31/0/100.0，来源 `docs/evidence/2026-12-02-real-pja110-v1180.md`）
+- 门禁：`tests/baseline_fingerprint_test.py`（指纹/版本一致 + `compare_multi` 冒烟）
+- 刷新方式：真机运行 `./run.sh --serial <serial> --set-baseline`，或从复测证据的
+  `score-zero.json` 复制（必须是 score.py 产物，含 rows/tests/ruleset）
