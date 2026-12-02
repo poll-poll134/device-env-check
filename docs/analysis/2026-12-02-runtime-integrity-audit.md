@@ -187,3 +187,37 @@ adb shell am start -n com.dsh.probe/.MainActivity --ez auto true --ez runtime_in
 - `RI_*` 不进入 `score.py` 判定路径、不进入规则集指纹、不进首页/摘要；
 - 仅在显式 `--ez runtime_integrity true` 时采集，默认 APK 行为与 v1.19.0 一致（仅版本号递增）；
 - 未发布 v1.20.0（#156 P0 期间暂停发布，代码在 master，发布需另行确认）。
+
+## 9. D6 修复与跨设备验证（2026-12-02）
+
+### 9.1 D6 修复
+
+`RI_MAPS` 的 suspect 判定改为**只针对可执行映射**，并加入合法系统可执行路径反例表：
+
+```
+suspect = 可执行(perms x) ∧ 关键词命中 ∧ 不在 allowlist（/system/lib、/apex、/vendor/lib、
+          /data/dalvik-cache、/memfd:、/dev/ashmem 等）
+```
+
+修复前：`/dev/__properties__/…vendor_socket_hook_prop`（属性文件，含 "hook"）误报；
+修复后云机实测 `suspect=none`。
+
+### 9.2 跨容器验证（opt-in，各 3 轮）
+
+| 设备 | exec | anonExec | system_lib | jit | app_lib | mountinfo | suspect |
+|---|---|---|---|---|---|---|---|
+| 3878 r1–r3 | 328 | 1 | 1068 | 5 | 10 | 88 行 | none |
+| 3718 r1–r3 | 328 | 1 | 1068 | 5 | 10 | 88 行 | none |
+
+- `total` 每次不同（3273–3311）：它是**瞬时映射总数**，受堆/GC 影响，不适合作为判据
+- 其余分类计数在两台不同云机、6 轮采样中**完全一致**
+- `tracer=0 seccomp=2 nonewprivs=0 state=S` 亦一致
+
+### 9.3 结论（对"是否立项"的回答）
+
+1. **当前 RI_* 对两个云机容器没有任何区分度**：稳定字段在两台机器上同值。
+2. 真机 PJA110 于 2026-12-02 下午再次离线，**真机反例尚未取得**——这是立项前的必要条件。
+3. 因此：`RI_*` 继续只作为 opt-in 诊断证据，**不进入评分、不立项判据**；
+   待真机在线后用同一 opt-in 流程取 ≥3 轮对照，若 `exec/anonExec/system_lib/suspect` 在真机与云机间稳定不同，
+   再讨论判据化（且需独立反例：正常 JIT、匿名可执行、debug 构建）。
+4. `total` 这类瞬时量应排除在判据输入之外（不稳定）。

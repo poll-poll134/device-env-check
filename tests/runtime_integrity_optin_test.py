@@ -67,6 +67,11 @@ check("EACCES/EPERM 映射为 PERMISSION_DENIED",
 check("ENOENT 才映射为 NOT_FOUND", "OsConstants.ENOENT" in src)
 check("未知 errno 不得伪装成 NOT_FOUND", "OPEN_ERROR" in src)
 
+# D6：suspect 只针对可执行映射 + 系统路径反例表
+check("suspect 要求可执行映射", "isExec && keyword" in src)
+check("存在系统可执行路径反例表", "isKnownSystemExec" in src)
+check("反例表含 /system/lib 与 /apex", "/system/lib" in src and "/apex/" in src)
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
