@@ -181,10 +181,13 @@ public class MainActivity extends Activity {
                 else if (path.contains("/data/dalvik-cache")) type = "dalvik";
                 else type = "other";
                 fileTypes.merge(type, 1, Integer::sum);
+                // D6：可疑路径只针对**可执行映射**——属性文件/数据文件即使名字含 hook 也不会执行，
+                // 把它们当 hook 是误报（实测 /dev/__properties__/…vendor_socket_hook_prop）。
                 String low = path.toLowerCase();
-                if (low.contains("hook") || low.contains("shim") || low.contains("inject")
+                boolean keyword = low.contains("hook") || low.contains("shim") || low.contains("inject")
                         || low.contains("xposed") || low.contains("frida") || low.contains("substrate")
-                        || low.contains("sandhook") || low.contains("dobby") || low.contains("whale")) {
+                        || low.contains("sandhook") || low.contains("dobby") || low.contains("whale");
+                if (isExec && keyword && !isKnownSystemExec(path)) {
                     if (suspects.size() < 10) suspects.add(path);
                 }
             }
@@ -196,6 +199,17 @@ public class MainActivity extends Activity {
         for (var e : fileTypes.entrySet()) sb.append(' ').append(e.getKey()).append('=').append(e.getValue());
         sb.append(" suspect=").append(suspects.isEmpty() ? "none" : String.join(",", suspects));
         return sb.toString();
+    }
+
+    /** 合法系统可执行路径反例（D6）：这些目录下的库即使是厂商实现也不是 hook 框架。 */
+    private static boolean isKnownSystemExec(String path) {
+        String[] allow = {
+                "/system/lib", "/system/framework", "/apex/", "/vendor/lib", "/vendor/framework",
+                "/odm/lib", "/product/lib", "/system_ext/lib", "/data/dalvik-cache/",
+                "/memfd:", "/dev/ashmem"
+        };
+        for (String a : allow) if (path.startsWith(a)) return true;
+        return false;
     }
 
     /** 自身 mount namespace 可见性：只给分档，不导出 mountinfo 原文。 */
