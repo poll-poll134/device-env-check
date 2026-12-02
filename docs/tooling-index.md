@@ -20,6 +20,7 @@
 | `scripts/generate_suggestions.py` | （缺少 docstring） |
 | `scripts/kotlin_sources.py` | Kotlin/JVM 编译源集合（单一事实来源） |
 | `scripts/make_evidence.py` | make_evidence.py —— 从一次真实运行生成复测记录 |
+| `scripts/model_comparison_report.py` | 全量离线模型对照报告（#158 交付 5） |
 | `scripts/public_history_scan.py` | 公开仓库历史敏感值扫描（#71 收尾 / 公开数据检查清单） |
 | `scripts/release_compare.py` | 发布前后对比：把两次 score 结果的变化整理成可读摘要 |
 | `scripts/release_preflight.py` | 发布前检查（release preflight） |
