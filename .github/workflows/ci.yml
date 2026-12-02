@@ -1,8 +1,12 @@
 name: ci
 
 on:
+  # 只在这些事件跑 CI：PR 分支由 pull_request 触发一次即可；
+  # 原来 `push:`（所有分支）+ `pull_request:` 会让每个 PR 跑两遍（耗时翻倍、队列拥堵）。
   push:
+    branches: [master]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   python-checks:
