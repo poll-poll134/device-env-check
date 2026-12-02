@@ -85,6 +85,7 @@ step "README 目录块" python3 tests/readme_dir_block_test.py
 step "评分可比性口径" python3 tests/score_comparability_test.py
 step "判据风险映射" python3 tests/rule_families_test.py
 step "评分模型预览" python3 tests/score_model_preview_test.py
+step "模型对照报告" python3 tests/model_comparison_report_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh

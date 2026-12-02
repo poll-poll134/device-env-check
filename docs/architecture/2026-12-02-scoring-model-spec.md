@@ -3,7 +3,8 @@
 > 状态：**设计稿，未实施**。本文不改变规则集 1.3.1 的任何行为；正式评分仍按 `score.py` 当前逻辑。
 > 输入：`docs/architecture/2026-12-02-scoring-model-inventory.md`（事实盘点）、
 > `docs/rule-families.json`（判据 → 风险主题映射）、
-> `scripts/score_model_preview.py`（离线对照，只读）。
+> `scripts/score_model_preview.py`（单样本预览）、`scripts/model_comparison_report.py`（全量对照，
+> 输出 `docs/architecture/2026-12-02-model-comparison.md`）。
 
 ## 1. 目标与非目标
 
