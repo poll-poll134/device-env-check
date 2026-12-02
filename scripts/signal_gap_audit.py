@@ -70,6 +70,26 @@ def load(path):
     return kv
 
 
+def synthesized_keys():
+    """证据归档时被 make_evidence 替换为合成值的键（不能用来推断设备特征）。
+
+    Codex P2：`S_BT_ADDRESS` 在证据里是 `02:00:00:00:00:01`，那是脱敏产物，
+    不是云机真实行为；用这类键做"可区分信号"会得出错误结论。
+    """
+    import ast as _ast
+    path = os.path.join(ROOT, "scripts", "make_evidence.py")
+    try:
+        tree = _ast.parse(open(path, encoding="utf-8").read())
+    except Exception:
+        return set()
+    for node in tree.body:
+        if isinstance(node, _ast.Assign) and any(
+                isinstance(t, _ast.Name) and t.id == "SYNTH" for t in node.targets):
+            return {k.value for k in node.value.keys
+                    if isinstance(k, _ast.Constant)}
+    return set()
+
+
 def judge_keys():
     try:
         import json as _json
@@ -91,7 +111,7 @@ def main():
         print(f"[FAIL] 样本不足 cloud={len(cloud)} real={len(real)}")
         return 1
 
-    used = judge_keys()
+    used = judge_keys() | synthesized_keys()
     keys = sorted({k for kv in cloud + real for k in kv})
     candidates = []
     for key in keys:
