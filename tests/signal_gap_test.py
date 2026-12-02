@@ -53,7 +53,9 @@ with tempfile.TemporaryDirectory() as d:
     check("RIL 键在采集键表中分类为 judge",
           judge_meta.get("role") == "judge" and "I06" in (judge_meta.get("used_by") or []),
           str(judge_meta))
-    check("发现蓝牙地址占位候选", "S_BT_ADDRESS" in keys, "")
+    # Codex P2：证据归档会把 S_BT_ADDRESS 替换为合成占位，不能作为候选
+    check("证据合成键不出现在候选中", "S_BT_ADDRESS" not in keys and "N_MAC" not in keys, "")
+    check("蓝牙地址可读性候选仍可发现（BT_ADDRESS_API）", "BT_ADDRESS_API" in keys, "")
     # 错误信息归一化：两侧同为权限拒绝的键不得因 UID 不同被列为候选
     check("同为权限拒绝的 PH 键不因 UID 差异成为候选",
           "PH_SUBSCRIBER_ID" not in keys and "PH_LINE_NUMBER" not in keys, "")
