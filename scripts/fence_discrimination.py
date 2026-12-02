@@ -31,6 +31,7 @@ CLOUD_GLOB = [
 REAL_FILES = [
     os.path.join(ROOT, "docs/evidence/data/real-pja110-probe.txt"),
     os.path.join(ROOT, "docs/evidence/data/v160-pja110-probe.txt"),
+    os.path.join(ROOT, "docs/evidence/data/real-pja110-v1180-probe.txt"),  # 2026-12-02 真机复测
     os.path.join(ROOT, "tests/fixtures/probe-real-pja110.txt"),
 ]
 
