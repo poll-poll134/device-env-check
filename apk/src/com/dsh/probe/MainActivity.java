@@ -27,6 +27,9 @@ import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
 import android.opengl.GLES20;
 import android.security.keystore.KeyGenParameterSpec;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
 import android.security.keystore.KeyProperties;
 
 import java.security.KeyPairGenerator;
@@ -43,6 +46,7 @@ import android.view.Display;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
@@ -94,6 +98,113 @@ public class MainActivity extends Activity {
         } catch (Throwable t) {
             return "ERR:" + t.getClass().getSimpleName() + ":" + trim(t.getMessage());
         }
+    }
+
+    private static final int RI_MAX_LINES = 4000;
+
+    /** 按行流式读取并按上限截断；返回值带 capped 标记。
+
+     * 用 {@link Os#open} 保留 errno：EACCES 才是权限拒绝，ENOENT 才是不存在——
+     * FileInputStream 把两者都抛成 FileNotFoundException，无法区分（Codex P2）。
+     */
+    private String[] readLinesCapped(String path, int maxLines) {
+        FileDescriptor fd = null;
+        try {
+            fd = Os.open(path, OsConstants.O_RDONLY, 0);
+        } catch (ErrnoException e) {
+            String reason;
+            if (e.errno == OsConstants.EACCES || e.errno == OsConstants.EPERM) {
+                reason = "PERMISSION_DENIED";
+            } else if (e.errno == OsConstants.ENOENT) {
+                reason = "NOT_FOUND";
+            } else {
+                reason = "OPEN_ERROR";
+            }
+            return new String[]{"", "0", reason};
+        } catch (Throwable t) {
+            return new String[]{"", "0", "OPEN_ERROR"};
+        }
+        try (FileInputStream fis = new FileInputStream(fd);
+             BufferedReader br = new BufferedReader(new InputStreamReader(fis))) {
+            java.util.ArrayList<String> lines = new java.util.ArrayList<>();
+            String line;
+            boolean capped = false;
+            while ((line = br.readLine()) != null) {
+                if (lines.size() >= maxLines) { capped = true; break; }
+                lines.add(line);
+            }
+            return new String[]{String.join("\n", lines), capped ? "1" : "0", "OK"};
+        } catch (Throwable t) {
+            return new String[]{"", "0", "PARSE_ERROR"};
+        } finally {
+            try { Os.close(fd); } catch (Throwable ignored) { }
+        }
+    }
+
+    /** /proc/self/status 结构化字段（只取存在且语义明确的）。 */
+    private String riStatus() {
+        String[] r = readLinesCapped("/proc/self/status", 256);
+        if (!"OK".equals(r[2])) return "status=" + r[2];
+        String tracer = "absent", seccomp = "absent", nnp = "absent", state = "absent";
+        for (String l : r[0].split("\n")) {
+            if (l.startsWith("TracerPid:")) tracer = l.substring(10).trim();
+            else if (l.startsWith("Seccomp:")) seccomp = l.substring(8).trim();
+            else if (l.startsWith("NoNewPrivs:")) nnp = l.substring(11).trim();
+            else if (l.startsWith("State:")) state = l.substring(6).trim();
+        }
+        return "tracer=" + tracer + " seccomp=" + seccomp + " nonewprivs=" + nnp
+                + " state=" + state;
+    }
+
+    /** maps 分类计数：总数 / 可执行 / 匿名可执行 / 文件映射类型 / 可疑路径（去重 ≤10）。 */
+    private String riMaps() {
+        String[] r = readLinesCapped("/proc/self/maps", RI_MAX_LINES);
+        if (!"OK".equals(r[2])) return "maps=" + r[2];
+        int total = 0, exec = 0, anonExec = 0;
+        java.util.LinkedHashMap<String, Integer> fileTypes = new java.util.LinkedHashMap<>();
+        java.util.LinkedHashSet<String> suspects = new java.util.LinkedHashSet<>();
+        for (String l : r[0].split("\n")) {
+            if (l.isEmpty()) continue;
+            total++;
+            String[] parts = l.split("\\s+");
+            if (parts.length < 2) continue;
+            String perms = parts[1];
+            String path = parts.length >= 6 ? parts[5] : "";
+            boolean isExec = perms.length() > 2 && perms.charAt(2) == 'x';
+            if (isExec) exec++;
+            if (isExec && (path.isEmpty() || path.startsWith("["))) anonExec++;
+            if (!path.isEmpty() && !path.startsWith("[")) {
+                String type;
+                if (path.contains("/system/lib") || path.contains("/system/framework")) type = "system_lib";
+                else if (path.contains("/data/app")) type = "app_lib";
+                else if (path.contains("/jit-cache") || path.contains("jit")) type = "jit";
+                else if (path.contains("/data/dalvik-cache")) type = "dalvik";
+                else type = "other";
+                fileTypes.merge(type, 1, Integer::sum);
+                String low = path.toLowerCase();
+                if (low.contains("hook") || low.contains("shim") || low.contains("inject")
+                        || low.contains("xposed") || low.contains("frida") || low.contains("substrate")
+                        || low.contains("sandhook") || low.contains("dobby") || low.contains("whale")) {
+                    if (suspects.size() < 10) suspects.add(path);
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("total=").append(total).append(" exec=").append(exec)
+          .append(" anonExec=").append(anonExec)
+          .append(" capped=").append(r[1]);
+        for (var e : fileTypes.entrySet()) sb.append(' ').append(e.getKey()).append('=').append(e.getValue());
+        sb.append(" suspect=").append(suspects.isEmpty() ? "none" : String.join(",", suspects));
+        return sb.toString();
+    }
+
+    /** 自身 mount namespace 可见性：只给分档，不导出 mountinfo 原文。 */
+    private String riMountInfo() {
+        String[] r = readLinesCapped("/proc/self/mountinfo", RI_MAX_LINES);
+        if (!"OK".equals(r[2])) return "mountinfo=" + r[2];
+        int n = r[0].isEmpty() ? 0 : r[0].split("\n").length;
+        String bucket = n < 100 ? "lt100" : n < 400 ? "100to400" : "ge400";
+        return "mountinfo=" + bucket + " lines=" + n + " capped=" + r[1];
     }
 
     private String readTrim(String path) {
@@ -664,6 +775,21 @@ public class MainActivity extends Activity {
             safe("AUDIO_PLAY", MainActivity::audioPlay);
             // GPU 真实渲染（#88 graphics）：EGL 初始化 → 创建上下文 → pbuffer → glClear → 读像素
             safe("GPU_EGL", MainActivity::gpuEgl);
+        }
+
+        // ---------------- 15z-RI. opt-in 运行时完整性诊断（#162 Phase 1B） ----------------
+        // 默认关闭：--ez runtime_integrity true。只做自身进程观察，不进评分/首页/摘要；
+        // 与 #88 的 capabilities 开关独立，避免把运行时完整性混入泛硬件专项诊断。
+        final boolean runtimeIntegrity =
+                getIntent() != null && getIntent().getBooleanExtra("runtime_integrity", false);
+        if (runtimeIntegrity) {
+            kv("PROBE_RI_OPT_IN", "1");
+            // 结构化状态：TracerPid / Seccomp / NoNewPrivs / State；失败给 reason code
+            safe("RI_STATUS", this::riStatus);
+            // maps：单次读取、独立 4000 行上限；只导出计数与分类，不导出原文
+            safe("RI_MAPS", this::riMaps);
+            // 自身 mount namespace 可见性（分档，不导出原文）
+            safe("RI_MOUNTINFO", this::riMountInfo);
         }
 
         // ---------------- 16. 机制自省（本轮新增） ----------------
