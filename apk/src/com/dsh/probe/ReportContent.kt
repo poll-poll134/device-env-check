@@ -82,9 +82,19 @@ object ReportContent {
      * 证据缺口原因码（#158 C）：固定 INFO 用与 score.py 同源的映射；
      * 动态 INFO（CAM01/H01 等）从观测文本推断，仅用于解释，不参与判定。
      */
-    private fun infoReason(id: String, detail: String): String {
+    private fun infoReason(id: String, detail: String, kv: Map<String, String>): String {
         // 固定 INFO 用同源映射；CAM01/H01 是动态 INFO，实际原因以本次观测为准
         if (id !in setOf("CAM01", "H01")) JudgeKeys.INFO_REASON[id]?.let { return it }
+        // H01：与 score.py _h01_result 同语义（SoC 缺失 vs 拓扑缺失）
+        if (id == "H01") {
+            val soc = (kv["B_SOC_MODEL"] ?: "").trim()
+            val cores = (kv["F_CPU_PARTS"] ?: "").trim()
+            return when {
+                soc.isEmpty() || soc.equals("unknown", ignoreCase = true) -> "soc_missing"
+                cores.isEmpty() -> "topology_missing"
+                else -> "insufficient_evidence"
+            }
+        }
         val d = detail.trim()
         return when {
             d.contains("SecurityException") || d.contains("permission", ignoreCase = true) ->
@@ -197,7 +207,7 @@ object ReportContent {
                 l("| 判据 | 原因码 | 说明 |")
                 l("|---|---|---|")
                 evidenceGaps.forEach { item ->
-                    l("| ${codeCell(item.id)} | ${codeCell(infoReason(item.id, item.detail))} | "
+                    l("| ${codeCell(item.id)} | ${codeCell(infoReason(item.id, item.detail, kv))} | "
                             + "${valueCell(item.detail.ifBlank { "-" })} |")
                 }
                 l()

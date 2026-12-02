@@ -163,6 +163,11 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("证据缺口表格存在", gapReport.contains("| 判据 | 原因码 | 说明 |"))
     check("CAM01 原因码为 permission_denied", gapReport.contains("permission_denied"))
 
+    // H01 缺 SoC：原因码应为 soc_missing，而不是 unknown
+    val h01Kv = kv + mapOf("F_CPU_PARTS" to "", "B_SOC_MODEL" to "")
+    val h01Report = ReportContent.buildFiles(h01Kv, Scorer.score(h01Kv)).getValue("01-report.md")
+    check("H01 缺 SoC 时原因码为 soc_missing", h01Report.contains("soc_missing"))
+
     // #162：运行时完整性诊断段（opt-in，不计分）
     check("默认报告不含运行时完整性段", !report.contains("运行时完整性诊断"))
     val riKv = kv + mapOf(
