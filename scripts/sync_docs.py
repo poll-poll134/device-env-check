@@ -162,7 +162,10 @@ def mapping_table(checks):
 def dimensions_block():
     cnt = Counter(x[1] for x in score.CHECKS)
     total = sum(cnt.values())
-    rows = [f"{total} 项采集、{sum(1 for x in score.CHECKS if x[0] not in score.INFO)} 项计分，覆盖 {len(score.CATS)} 个维度：",
+    # 计分口径必须与产品一致（规则集 1.3.0+ 固定分母：score.scored_ids()），
+    # 不能用"非 INFO 项数"——那会把采集可用性判据算进分母，正是 P0 修复掉的口径。
+    scored_count = len(score.scored_ids())
+    rows = [f"{total} 项采集、{scored_count} 项计分，覆盖 {len(score.CATS)} 个维度：",
             "", "| 维度 | 项数 | 例子 |", "|---|---|---|"]
     for code, label in score.CATS.items():
         rows.append(f"| {label} | {cnt.get(code, 0)} | {DIM_EXAMPLES.get(code, '')} |")
