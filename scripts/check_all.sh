@@ -91,6 +91,7 @@ step "运行时完整性报告段" python3 tests/ri_report_test.py
 step "构建变体 debuggable" python3 tests/build_variant_debuggable_test.py
 step "冻结版本重放" python3 tests/frozen_replay_test.py
 step "发布资产校验工具" python3 tests/release_assets_test.py
+step "客户多轮归因运行器" python3 tests/attribution_run_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh

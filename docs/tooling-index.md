@@ -7,6 +7,7 @@
 |---|---|
 | `scripts/artifact_manifest.py` | 构建产物清单：把"结果 ↔ 构建产物"绑定成可校验的 manifest |
 | `scripts/assert_count_audit.py` | 断言数量审计：测试自报数量 vs 最新发布记录声称数量 |
+| `scripts/attribution_run.py` | 客户现场多轮归因运行器（#156 P0） |
 | `scripts/capability_trend.py` | 能力分层趋势（#88） |
 | `scripts/coverage_report.py` | 证据覆盖度看板（#76） |
 | `scripts/fence_discrimination.py` | 风控围栏判别力审计（P1） |
