@@ -29,6 +29,12 @@ check("仅 dev 变体传 --debug-mode",
       '[ "$VARIANT" = "dev" ] && AAPT_DEBUG="--debug-mode"' in sh)
 check("aapt2 link 使用 $AAPT_DEBUG", "--target-sdk-version 34 $AAPT_DEBUG" in sh)
 
+va = open(os.path.join(ROOT, "apk", "verify_apk.sh"), encoding="utf-8").read()
+check("verify 对 release 仍要求非 debuggable",
+      '[ "$VARIANT" = "release" ]' in va and "非 debuggable" in va)
+check("verify 对 dev 允许 debuggable",
+      "开发构建允许 debuggable" in va)
+
 sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or \
       os.path.expanduser("~/Library/Android/sdk")
 bt = None

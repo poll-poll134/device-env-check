@@ -14,7 +14,12 @@ FAIL=0
 chk() { if [ "$1" = "1" ]; then echo "  PASS  $2"; else echo "  FAIL  $2"; FAIL=$((FAIL+1)); fi; }
 
 echo "==> APK 安全属性（${VARIANT}）"
-chk "$(echo "$BAD" | grep -q "application-debuggable" && echo 0 || echo 1)" "非 debuggable"
+if [ "$VARIANT" = "release" ]; then
+  chk "$(echo "$BAD" | grep -q "application-debuggable" && echo 0 || echo 1)" "非 debuggable"
+else
+  # dev 变体允许 debuggable（用于「调试构建反例」，#162）；正式包必须拒绝
+  echo "  INFO  开发构建允许 debuggable（不得作为正式交付）"
+fi
 chk "$(echo "$BAD" | grep -q "package: name='com.dsh.probe'" && echo 1 || echo 0)" "包名 com.dsh.probe"
 chk "$(echo "$BAD" | grep -q "minSdkVersion:'29'" && echo 1 || echo 0)" "minSdk 29"
 chk "$(echo "$BAD" | grep -q "native-code:.*arm64-v8a" && echo 1 || echo 0)" "包含 arm64-v8a"
