@@ -55,6 +55,12 @@ PLACEHOLDER_MACS = {
     "02:00:00:00:00:00", "02:00:00:00:00:01", "02:00:00:00:00:02",
     "aa:bb:cc:dd:ee:ff", "11:22:33:44:55:66",
 }
+PRIVATE_IP = re.compile(
+    r"^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|"
+    r"192\.168\.\d{1,3}\.\d{1,3}|"
+    r"172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|"
+    r"127\.\d{1,3}\.\d{1,3}\.\d{1,3}|"
+    r"169\.254\.\d{1,3}\.\d{1,3})$")
 DOC_IPS = re.compile(
     r"^(192\.0\.2\.\d+|198\.51\.100\.\d+|203\.0\.113\.\d+|127\.0\.0\.1|0\.0\.0\.0|"
     r"255\.255\.255\.255)$")
@@ -82,7 +88,13 @@ def ref_tips(refs):
         out = subprocess.run(["git", "for-each-ref", "--format=%(objectname)", ns],
                              cwd=ROOT, capture_output=True, text=True).stdout
         tips += [x for x in out.split() if x]
-    return tips
+    # 检出修订必须被扫描：CI 的 PR merge commit / detached HEAD 可能不在 origin/* 中，
+    # 否则 PR 引入的敏感值会到合并后才被发现。
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
+                          capture_output=True, text=True).stdout.strip()
+    if head:
+        tips.append(head)
+    return list(dict.fromkeys(tips))
 
 
 def scan(refs=None):
@@ -165,10 +177,8 @@ def scan(refs=None):
                     tok = text[lo2:hi2]
                     if tok.count(".") >= 4:
                         continue
-                if name == "ip" and val.startswith(("192.168.", "10.", "172.16.", "172.17.",
-                                                    "172.18.", "172.19.", "172.2", "172.30.",
-                                                    "172.31.")):
-                    continue  # 私网地址（容器/测试环境）不作为公网标识
+                if name == "ip" and PRIVATE_IP.match(val):
+                    continue  # 私网/链路本地地址（容器/测试环境）不作为公网标识
                 findings.setdefault(name, []).append({"commit": sha[:12], "path": path})
                 break
     cat.stdin.close()

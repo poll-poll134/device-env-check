@@ -98,6 +98,33 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
+# 5) 默认扫描必须包含检出修订（detached HEAD / PR merge commit 场景）
+tmp3 = tempfile.mkdtemp()
+try:
+    shutil.copytree(os.path.join(ROOT, "scripts"), os.path.join(tmp3, "scripts"))
+    subprocess.run(["git", "init", "-q"], cwd=tmp3)
+    subprocess.run(["git", "config", "user.email", "t@t"], cwd=tmp3)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=tmp3)
+    open(os.path.join(tmp3, "base.txt"), "w").write("base\n")
+    subprocess.run(["git", "add", "-A"], cwd=tmp3)
+    subprocess.run(["git", "commit", "-qm", "base"], cwd=tmp3)
+    base_sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp3,
+                              capture_output=True, text=True).stdout.strip()
+    leaked_mac = "9a:3c" + ":11:de" + ":22:07"
+    open(os.path.join(tmp3, "dangling.txt"), "w").write("wifi=" + leaked_mac + "\n")
+    subprocess.run(["git", "add", "-A"], cwd=tmp3)
+    subprocess.run(["git", "commit", "-qm", "dangling leak"], cwd=tmp3)
+    leak_sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp3,
+                              capture_output=True, text=True).stdout.strip()
+    # 分支回退到 base；泄露提交只作为游离 HEAD 存在（不在任何 ref 上）
+    subprocess.run(["git", "checkout", "-q", "-B", "main", base_sha], cwd=tmp3)
+    subprocess.run(["git", "checkout", "-q", leak_sha], cwd=tmp3)
+    r = run_scan(tmp3, script=os.path.join(tmp3, "scripts", "public_history_scan.py"))
+    check("默认扫描包含检出修订（游离 HEAD 泄露可检出）",
+          r.returncode == 1 and "mac" in r.stdout, r.stdout[-300:])
+finally:
+    shutil.rmtree(tmp3, ignore_errors=True)
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
