@@ -137,6 +137,8 @@ jobs:
         run: python3 tests/public_history_scan_test.py
       - name: 信号耐久性分析（P1）
         run: python3 tests/signal_durability_test.py
+      - name: 工具索引一致性
+        run: python3 tests/tooling_index_test.py
       - name: 脱敏语义保持
         run: python3 tests/mask_semantics_test.py
 
