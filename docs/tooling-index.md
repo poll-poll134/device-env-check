@@ -24,6 +24,7 @@
 | `scripts/release_compare.py` | 发布前后对比：把两次 score 结果的变化整理成可读摘要 |
 | `scripts/release_preflight.py` | 发布前检查（release preflight） |
 | `scripts/score_attribution.py` | 评分归因：对比两份原始采集，逐项解释相对指数差异（P0） |
+| `scripts/score_model_preview.py` | 评分模型离线预览（#158 交付 3/4） |
 | `scripts/signal_durability.py` | 判据信号耐久性分析（P1） |
 | `scripts/signal_gap_audit.py` | 漏报面审计：找出「区分云机/真机但未被任何判据使用」的采集键（P1） |
 | `scripts/stability.py` | stability.py —— 多轮运行稳定性分析 |
