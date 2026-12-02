@@ -150,8 +150,12 @@ def build():
             "availability": cid in score.AVAILABILITY,
             "hard": cid in score.HARD,
             "required_keys": keys.get(cid, []),
-            "evidence_condition": ("any_usable_key"
+            # 当前实现事实：coverage() 以"依赖键可用比例 ≥ 阈值"判定是否有证据
+            # （score.py coverage(); 阈值 JudgeKeys.EVIDENCE_KEY_RATIO=0.5），
+            # 不是"任意一个键可用"；这是统一启发式，逐判据未单独证明。
+            "evidence_condition": ("required_keys_usable_ratio >= threshold"
                                    if keys.get(cid) else "no_dependency_declared"),
+            "evidence_threshold": 0.5,
             "evidence_uniform_ratio_heuristic": True,
             "weight_basis": WEIGHT_BASIS,
             "related_rules": [x for group in RELATED_GROUPS.values() if cid in group for x in group if x != cid],

@@ -58,8 +58,9 @@
 ### 2.2 与 B1 结果模型（`docs/b1-example.json`）的映射
 
 B1 定义了 `execution_status`、`collection_status`、`finding`、`legacy_verdict` 等字段；
-当前评分链只消费 `legacy_verdict`（HIT/MISS/INFO）。B1 的 `UNKNOWN / NOT_APPLICABLE / NOT_RUN`
-**没有进入**评分与报告主链——这是 #158 要解决的核心缺口之一。
+当前评分链只消费 `legacy_verdict`（HIT/MISS/INFO）。B1 的 `UNKNOWN / NOT_APPLICABLE / NOT_RUN` **在 `tests[]` 中已存在**（`execution_status` + `result_reason`），
+但**没有进入评分主链**：评分只读 `legacy_verdict`，INFO 一律按"未命中"处理。
+"状态已经产出、但打分不使用"是 #158 要解决的核心缺口之一。
 
 | B1 概念 | 评分链当前表现 |
 |---|---|
@@ -67,7 +68,7 @@ B1 定义了 `execution_status`、`collection_status`、`finding`、`legacy_verd
 | `finding=UNKNOWN`（证据不足） | 被压成 `INFO`，在固定分母下按"未命中"参与指数 |
 | `NOT_APPLICABLE` | 无独立状态；部分判据固定 `INFO` 表达 |
 | `NOT_RUN` | 无独立状态；未执行与不可判定无法区分 |
-| reason code | 固定 INFO 有 `info_reason`（`docs/check-mapping.json`）；**动态 INFO（H01/CAM01）无机器可读原因** |
+| reason code | 固定 INFO 有 `rule_info_reason`（`INFO_REASON`/`check-mapping.json`）；动态 INFO 也有结构化 `result_reason`（如 CAM01=`permission_denied`、H01=`soc_missing`） |
 
 ## 3. 既有机器可读资产
 
@@ -83,6 +84,8 @@ B1 定义了 `execution_status`、`collection_status`、`finding`、`legacy_verd
 | `docs/platform-aliases.json` | SoC 平台别名 | 手工维护 | — |
 | `docs/sources.json` | 判据来源声明 | `scripts/gen_sources.py` | — |
 
+> 证据条件已写实：`required_keys_usable_ratio >= threshold`（阈值 0.5，来自 `score.coverage()`）。
+
 ## 4. 已知缺口（逐项给出代码位置）
 
 | # | 缺口 | 具体位置 | 影响 |
@@ -91,7 +94,7 @@ B1 定义了 `execution_status`、`collection_status`、`finding`、`legacy_verd
 | G2 | **统一的"依赖键一半可用"启发式** | `score.py:204 coverage()`、`JudgeKeys.EVIDENCE_KEY_RATIO` | 46 条判据共用同一比例规则，未逐条证明适用 |
 | G3 | **等权计数、无风险主题聚合** | 评分只数 `hit` 个数，不区分风险主题/严重度 | vsim 三条判据（I05/I06/I07）同根因却计 3 次 |
 | G4 | **单条相对指数混合"风险"与"覆盖"** | `score.py` 仅用 coverage 决定 `assessable` 阈值；报告只给一个指数 | 用户易把指数读成安全等级 |
-| G5 | **动态 INFO 无机器可读原因** | `score.py` H01/CAM01 强制 INFO；detail 为自然语言 | 无法统计"为何不可判定" |
+| G5 | **结构化原因存在但评分链不消费** | `score.py` 的 `tests[]` 已输出 `result_reason`（H01=`soc_missing`、CAM01=`permission_denied`、异常=`parse_error`）；但计分只读 `legacy_verdict`，把 INFO 当"未命中" | 原因可查却无法进入风险/覆盖计算；报告也不按原因聚合 |
 | G6 | **INFO 集合在 Python/Kotlin 各写一份** | `score.py:42 INFO` 与 `Scorer.kt` INFO（Kotlin 11 项 vs Python 12 项，含 H04_OLD 占位） | 存在漂移风险（目前靠 parity 测试兜底） |
 | G7 | **`HARD` 语义易被误读** | `score.py:41 HARD` | "无需基线"≠"不会误报"；文档已标注但仍需在模型规范中定义清楚 |
 | G8 | **首页"共检查 31 项"术语歧义** | `Ui.kt` 首页 `共检查 ${r.scored} 项` | 采集 46 / 计分 31 容易被读成"只检查了 31 项"（已有可比性提示，但术语未改） |

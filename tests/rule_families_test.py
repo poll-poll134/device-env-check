@@ -69,6 +69,18 @@ durable = {x["rule_id"] for x in rules if x["verification"] == "durable"}
 check("durable 至少含 7 条耐久信号",
       {"I03", "H01", "H03", "H05", "N02", "N03", "S01"} <= durable, str(sorted(durable)))
 
+check("证据条件写实为比例阈值",
+      all(("required_keys_usable_ratio >= threshold" in x["evidence_condition"])
+          or x["evidence_condition"] == "no_dependency_declared" for x in rules))
+check("证据阈值标注 0.5", all(x.get("evidence_threshold") == 0.5 for x in rules))
+check("证据条件标注为统一启发式", all(x["evidence_uniform_ratio_heuristic"] for x in rules))
+
+inv = open(os.path.join(ROOT, "docs/architecture/2026-12-02-scoring-model-inventory.md"),
+           encoding="utf-8").read()
+check("盘点文档承认结构化 result_reason 存在", "result_reason" in inv)
+check("盘点文档缺口不再写「动态 INFO 无原因」",
+      "动态 INFO（H01/CAM01）无机器可读原因" not in inv)
+
 check("权重标注未校准", data["weights"]["model"] == "equal_uncalibrated"
       and data["weights"]["recalibrated"] is False)
 check("每条判据标注权重依据含未校准",

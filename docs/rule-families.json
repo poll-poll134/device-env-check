@@ -85,7 +85,8 @@
     "F_MOUNTS_LXC_COUNT",
     "F_MOUNTS_LXC_SAMPLE"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -116,7 +117,8 @@
     "F_CGROUP_HEAD",
     "F_CGROUP_SYSTEMD"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -147,7 +149,8 @@
     "T_ELAPSED_MS",
     "T_UPTIME_MS"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -168,7 +171,8 @@
    "required_keys": [
     "F_DT_MODEL"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -198,7 +202,8 @@
    "required_keys": [
     "F_PROC_VERSION"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -229,7 +234,8 @@
     "F_DEV_BOARD_NODES",
     "F_DEV_COUNT"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -259,7 +265,8 @@
    "required_keys": [
     "F_INPUT_READ"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -289,7 +296,8 @@
    "required_keys": [
     "F_THERMAL_TYPE"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -310,7 +318,8 @@
    "required_keys": [
     "N_UNAME"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -342,7 +351,8 @@
     "B_FP_SELF_CONSISTENT",
     "B_RELEASE"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -374,7 +384,8 @@
     "B_DISPLAY",
     "B_TAGS"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -406,7 +417,8 @@
     "G_ro_build_date",
     "G_ro_build_version_security_patch"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -437,7 +449,8 @@
    "required_keys": [
     "G_ro_product_ota_host"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -462,7 +475,8 @@
     "G_persist_radio_vsim_dbg_imsi",
     "G_persist_radio_vsim_msisdn"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -488,7 +502,8 @@
    "required_keys": [
     "G_gsm_version_ril-impl"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -514,7 +529,8 @@
    "required_keys": [
     "G_persist_radio_vsim_dbg_imei"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -541,7 +557,8 @@
     "B_SOC_MODEL",
     "G_ro_board_platform"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -563,7 +580,8 @@
     "B_SDK",
     "G_ro_product_first_api_level"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -584,7 +602,8 @@
    "required_keys": [
     "G_persist_sys_fake_sensor"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -611,7 +630,8 @@
     "G_persist_sys_display_width",
     "G_persist_vendor_resolution_main"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -636,7 +656,8 @@
     "F_CPU_PARTS",
     "G_ro_board_platform"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -658,7 +679,8 @@
     "D_MODE",
     "D_NAME"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -680,7 +702,8 @@
     "CAM_COUNT",
     "CAM_IDS"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -706,7 +729,8 @@
     "SEN_COUNT",
     "SEN_LIST"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -732,7 +756,8 @@
     "P_FEATURES",
     "V_HAS_VIBRATOR"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -753,7 +778,8 @@
    "required_keys": [
     "P_FEATURES"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -779,7 +805,8 @@
     "B_SOC_MODEL",
     "G_RENDERER"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -801,7 +828,8 @@
     "R_WIDEVINE",
     "R_WV_LEVEL"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -822,7 +850,8 @@
    "required_keys": [
     "M_SENSOR_NOISE"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -843,7 +872,8 @@
    "required_keys": [
     "SEN_LIST"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -868,7 +898,8 @@
    "required_keys": [
     "CAM_FRAMES"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -895,7 +926,8 @@
     "RG_SIM_COUNTRY",
     "RG_TZ"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -923,7 +955,8 @@
     "RG_LOCALE_COUNTRY",
     "RG_TZ"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -949,7 +982,8 @@
    "required_keys": [
     "ATT_RESULT"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -974,7 +1008,8 @@
    "required_keys": [
     "ATT_RESULT"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -999,7 +1034,8 @@
    "required_keys": [
     "SI_TAGS"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -1031,7 +1067,8 @@
     "SI_FRIDA_27042",
     "SI_FRIDA_27043"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -1058,7 +1095,8 @@
    "required_keys": [
     "SI_HOOK_PKGS"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -1085,7 +1123,8 @@
    "required_keys": [
     "SI_EMU_PROPS"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -1112,7 +1151,8 @@
    "required_keys": [
     "N_LINK_ADDR"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -1143,7 +1183,8 @@
     "B_PRODUCT",
     "S_BT_NAME"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [],
@@ -1164,7 +1205,8 @@
    "required_keys": [
     "F_PRIVAPP_LAUNCHER"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -1195,7 +1237,8 @@
    "required_keys": [
     "F_PERMS_NIKGAPPS"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -1229,7 +1272,8 @@
     "F_SU_SYSTEM_BIN",
     "F_SU_SYSTEM_XBIN"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -1256,7 +1300,8 @@
    "required_keys": [
     "P_HAS_CLOUDPHONE"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
@@ -1288,7 +1333,8 @@
     "P_FEATURE_COUNT",
     "P_PKG_COUNT"
    ],
-   "evidence_condition": "any_usable_key",
+   "evidence_condition": "required_keys_usable_ratio >= threshold",
+   "evidence_threshold": 0.5,
    "evidence_uniform_ratio_heuristic": true,
    "weight_basis": "equal_uncalibrated（等权，未校准；#158 设计阶段不赋予概率/置信度）",
    "related_rules": [
