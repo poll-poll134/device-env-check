@@ -11,6 +11,7 @@
 | `scripts/capability_trend.py` | 能力分层趋势（#88） |
 | `scripts/coverage_report.py` | 证据覆盖度看板（#76） |
 | `scripts/evidence_consistency.py` | 证据记录一致性审计：记录声明 vs 样本实际 vs 冻结重放 |
+| `scripts/evidence_privacy_scan.py` | 证据/夹具隐私扫描：防止明文标识进入公开仓库 |
 | `scripts/fence_discrimination.py` | 风控围栏判别力审计（P1） |
 | `scripts/frozen_replay.py` | 冻结规则版本重放与四格矩阵（#156 P0 工具） |
 | `scripts/gen_b1_example.py` | 生成 docs/b1-example.json：B1 结果模型的真实样例（供评审参考） |
