@@ -22,7 +22,9 @@
   该 commit 的 `BuildInfo.RULESET_FINGERPRINT` 仍为旧值 `9433d277…`，而 `score.py` 计算为 `da37ffc7…`；
   **记录本身正确**（记录取计算值），且 `v1.16.0` 发布 tag 的 BuildInfo 已一致。
 - 这暴露一个工程质量缺口：开发中间提交可能忘记重新生成 BuildInfo 指纹。
-  已在 `scripts/make_evidence.py` 加守卫：BuildInfo 指纹 ≠ 计算指纹时**拒绝生成证据**。
+  已在 `scripts/make_evidence.py` 加守卫：BuildInfo 指纹 ≠ 计算指纹时**拒绝生成证据**；
+  并新增 `scripts/gen_buildinfo_fingerprint.py`（`--check` 进 check_all/CI），
+  规则集变化后忘记同步 BuildInfo 会直接拦住提交。
 
 ## 复现
 

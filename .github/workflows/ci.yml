@@ -177,6 +177,8 @@ jobs:
         run: python3 tests/evidence_index_test.py
       - name: 证据一致性审计（抽样 5 份）
         run: python3 tests/evidence_consistency_test.py
+      - name: BuildInfo 指纹（与规则集一致）
+        run: python3 tests/buildinfo_fingerprint_test.py
       - name: 脱敏语义保持
         run: python3 tests/mask_semantics_test.py
 
