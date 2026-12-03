@@ -54,6 +54,10 @@ def audit():
             issues.append(f"{ver}: 记录哈希 ≠ manifest（{m.group(1)[:12]} vs {str(man.get('apk_sha256'))[:12]}）")
         if man.get("probe_version") != ver.lstrip("v"):
             issues.append(f"{ver}: manifest.probe_version={man.get('probe_version')} 与版本不一致")
+        # 记录内部声明的版本（标题与状态行）
+        declared = set(re.findall(r"v(\d+\.\d+\.\d+)", text))
+        if declared and ver.lstrip("v") not in declared:
+            issues.append(f"{ver}: 记录正文声明的版本 {sorted(declared)} 与文件名不一致")
         # 记录里的规则集行
         rs = re.search(r"规则集 \| ([0-9.]+) / `([0-9a-f]+)`", text)
         if rs:
@@ -70,8 +74,9 @@ def audit():
                                capture_output=True)
             if r.returncode != 0:
                 issues.append(f"{ver}: manifest.git_commit 不是 tag {ver} 的祖先")
-        # 记录引用的证据文件存在
-        for link in re.findall(r"\]\((docs/evidence/[^)\s]+)\)", text):
+        # 记录引用的证据文件存在（反引号路径与 markdown 链接都支持）
+        refs = set(re.findall(r"docs/evidence/[A-Za-z0-9._/-]+\.(?:md|json)", text))
+        for link in sorted(refs):
             if not os.path.exists(os.path.join(ROOT, link)):
                 issues.append(f"{ver}: 引用的证据文件不存在 {link}")
     return rows, issues

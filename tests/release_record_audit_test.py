@@ -41,6 +41,8 @@ src = open(os.path.join(ROOT, "scripts/release_record_audit.py"), encoding="utf-
 for token in ("apk_sha256", "probe_version", "ruleset_fingerprint", "git_commit",
               "merge-base", "--json"):
     check(f"审计包含 {token}", token in src)
+check("审计核对记录正文声明的版本", "记录正文声明的版本" in src)
+check("审计同时支持反引号证据引用", "反引号路径与 markdown 链接都支持" in src)
 
 print()
 if fails:
