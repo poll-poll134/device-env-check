@@ -66,9 +66,15 @@ with tempfile.TemporaryDirectory() as d:
     scope = {k for k, v in agg.items() if v == "scope_stable"}
     check("K04–K07 判为 scope_stable", scope == {"K04", "K05", "K06", "K07"}, str(sorted(scope)))
     check("无 impl_stable", not any(v == "impl_stable" for v in agg.values()))
+    md_text = open(md, encoding="utf-8").read() if os.path.exists(md) else ""
     check("报告包含输入核对与聚合分类",
-          os.path.exists(md) and "## 输入核对" in open(md, encoding="utf-8").read()
-          and "## 三轮聚合分类" in open(md, encoding="utf-8").read())
+          "## 输入核对" in md_text and "## 三轮聚合分类" in md_text)
+    check("报告包含分数核对（App 显示 vs 重放）", "## 分数核对（App 显示 vs 重放）" in md_text)
+    check("报告包含命中变化清单", "## 命中变化（A → B，同实现）" in md_text)
+    # 合成输入 A/B 本就不同（Redmi vs 云机），命中变化清单必须非空
+    hc = md_text.split("## 命中变化（A → B，同实现）")[-1].split("## 三轮聚合分类")[0] \
+        if "## 命中变化（A → B，同实现）" in md_text else ""
+    check("命中变化清单非空", hc.count("|") >= 6 and "无变化" not in hc, hc[:120])
 
     # 版本不一致 → WARN 但不中断
     bad = os.path.join(d, "badA.zip")

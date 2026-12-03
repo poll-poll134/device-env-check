@@ -135,6 +135,34 @@ def to_markdown(rounds, agg, provenance, old, new):
                 lines.append(f"| {c['tag']} | {pn} | {rs.get('version')} | {c['total']} | "
                              f"{c['hit']} | {c['score']} |")
         lines.append("")
+    # 分数核对：App 显示（03-summary） vs 重放（旧/新实现）
+    lines += ["## 分数核对（App 显示 vs 重放）", "",
+              "| 轮 | A 组 summary | B 组 summary | 旧实现(A/B) | 新实现(A/B) |", "|---|---|---|---|---|"]
+    for i, r in enumerate(rounds, 1):
+        sa = provenance["A"][i - 1].get("summary") or {}
+        sb = provenance["B"][i - 1].get("summary") or {}
+        lines.append(
+            f"| {i} | {sa.get('score', '-')} | {sb.get('score', '-')} | "
+            f"{r['old']['A']['score']} / {r['old']['B']['score']} | "
+            f"{r['new']['A']['score']} / {r['new']['B']['score']} |")
+    lines += ["", "> 旧版 App 的 03-summary 可能显示整数（如 76），重放值为一位小数（76.5）；",
+              "> 新旧版显示规则不同，不能把整数与小数直接相减。", ""]
+
+    # 命中变化清单（同实现下 A → B）
+    changed = []
+    for rid in sorted({x["rule_id"] for x in agg}):
+        a = next((x["cells"].get("new::A") for x in agg if x["rule_id"] == rid), None)
+        b = next((x["cells"].get("new::B") for x in agg if x["rule_id"] == rid), None)
+        if a and b and a != b:
+            changed.append((rid, ",".join(a), ",".join(b)))
+    lines += ["## 命中变化（A → B，同实现）", "",
+              "| 判据 | A verdict | B verdict |", "|---|---|---|"]
+    for rid, a, b in changed:
+        lines.append(f"| {rid} | {a} | {b} |")
+    if not changed:
+        lines.append("| - | - | 无变化 |")
+    lines.append("")
+
     lines += ["## 三轮聚合分类", "", "| 判据 | scope | 分类 | 各格 verdict（去重） |", "|---|---|---|---|"]
     for row in agg:
         cells = "; ".join(f"{k}={','.join(v) if v else '-'}" for k, v in sorted(row["cells"].items()))
