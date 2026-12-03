@@ -138,12 +138,48 @@ def hit_changes(rounds):
     return out
 
 
+def decision_summary(rounds, agg):
+    """把聚合结果压成一句可复核的结论（客户报告最前面看这个）。"""
+    from collections import Counter
+    cnt = Counter(x["flag"] for x in agg)
+    n = len(rounds)
+    hits = {"old_A": [], "old_B": [], "new_A": [], "new_B": []}
+    for r in rounds:
+        hits["old_A"].append(r["old"]["A"]["hit"])
+        hits["old_B"].append(r["old"]["B"]["hit"])
+        hits["new_A"].append(r["new"]["A"]["hit"])
+        hits["new_B"].append(r["new"]["B"]["hit"])
+
+    def fmt(v):
+        return f"{v[0]}" if len(set(v)) == 1 else f"{min(v)}–{max(v)}"
+
+    lines = ["## 结论摘要", ""]
+    lines.append(f"- 轮次：{n}；命中数：旧实现 A={fmt(hits['old_A'])} B={fmt(hits['old_B'])}；"
+                 f"新实现 A={fmt(hits['new_A'])} B={fmt(hits['new_B'])}")
+    lines.append(f"- 分类计数：scope_stable={cnt.get('scope_stable',0)}、"
+                 f"impl_stable={cnt.get('impl_stable',0)}、input_stable={cnt.get('input_stable',0)}、"
+                 f"jitter={cnt.get('jitter',0)}、none={cnt.get('none',0)}")
+    if cnt.get("impl_stable", 0):
+        lines.append("- **判定**：存在**判据实现层面**的稳定变化（同输入换实现 verdict 改变）；"
+                     "需回到判据源码 diff 逐项核查，不能只用规则口径解释。")
+    elif cnt.get("input_stable", 0) or cnt.get("jitter", 0):
+        lines.append(f"- **判定**：A/B 两份输入存在差异（input_stable={cnt.get('input_stable',0)}、"
+                     f"jitter={cnt.get('jitter',0)}）；请结合「命中变化」清单定位是环境、权限还是采集实现差异。")
+    else:
+        lines.append("- **判定**：A/B 的差异**完全由规则口径解释**（K04–K07 移出计分等），"
+                     "同输入跨实现无 verdict 变化；命中数不变，指数变化来自分母。")
+    lines.append("")
+    return lines
+
+
 def to_markdown(rounds, agg, provenance, old, new):
     pns = ["A", "B"]
     lines = ["# 客户现场归因（多轮）", "",
              f"- 旧实现：`{old}`；新实现：`{new}`",
              f"- 轮次：{len(rounds)} 轮", "",
-             "## 输入核对", "", "| 组 | 轮 | PROBE_VERSION | 包内 summary |", "|---|---|---|---|"]
+             ""]
+    lines += decision_summary(rounds, agg)
+    lines += ["## 输入核对", "", "| 组 | 轮 | PROBE_VERSION | 包内 summary |", "|---|---|---|---|"]
     for group in ("A", "B"):
         for i, p in enumerate(provenance[group], 1):
             lines.append(f"| {group} | {i} | {p['version']} | {p['summary'] or '-'} |")

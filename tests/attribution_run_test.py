@@ -69,6 +69,10 @@ with tempfile.TemporaryDirectory() as d:
     md_text = open(md, encoding="utf-8").read() if os.path.exists(md) else ""
     check("报告包含输入核对与聚合分类",
           "## 输入核对" in md_text and "## 三轮聚合分类" in md_text)
+    check("报告包含结论摘要", "## 结论摘要" in md_text)
+    check("结论摘要给出判定", "**判定**" in md_text)
+    # 合成输入 A/B 不同（Redmi vs 云机）→ 应判为输入差异
+    check("输入不同时判定为输入差异", "两份输入存在差异" in md_text, md_text[:200])
     check("报告包含分数核对（App 显示 vs 重放）", "## 分数核对（App 显示 vs 重放）" in md_text)
     check("报告包含命中变化清单", "## 命中变化（逐轮配对 A → B，同实现）" in md_text)
     # 合成输入 A/B 本就不同（Redmi vs 云机），命中变化清单必须非空
