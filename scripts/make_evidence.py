@@ -210,7 +210,7 @@ def main():
     if bi_fp and bi_fp.group(1) != calc_fp:
         print("[FAIL] BuildInfo.RULESET_FINGERPRINT 与 score.py 计算指纹不一致：")
         print(f"       BuildInfo={bi_fp.group(1)}  当前计算={calc_fp}")
-        print("       请重新生成 BuildInfo（scripts/gen_buildinfo.py）后再构建证据。")
+        print("       运行 python3 scripts/gen_buildinfo_fingerprint.py 同步后再构建证据。")
         return 2
 
     data_dir = os.path.join(ROOT, "docs/evidence/data")
