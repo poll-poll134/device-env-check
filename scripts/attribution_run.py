@@ -116,6 +116,28 @@ def aggregate(rounds):
     return out
 
 
+def hit_changes(rounds):
+    """逐轮配对 A→B 的 verdict 变化。
+
+    返回 [(rule_id, [(round, a, b)], kind)]；kind：
+      stable_change = 所有轮次变化方向一致
+      jitter        = 各轮变化方向相反/不一致（聚合集合会掩盖这种抖动）
+    """
+    per = {}
+    for i, r in enumerate(rounds, 1):
+        for row in r["matrix"]:
+            a, b = row.get("new::A"), row.get("new::B")
+            if a == b:
+                continue
+            per.setdefault(row["rule_id"], []).append((i, a, b))
+    out = []
+    for rid in sorted(per):
+        trans = per[rid]
+        pairs = {(a, b) for _, a, b in trans}
+        out.append((rid, trans, "stable_change" if len(pairs) == 1 else "jitter"))
+    return out
+
+
 def to_markdown(rounds, agg, provenance, old, new):
     pns = ["A", "B"]
     lines = ["# 客户现场归因（多轮）", "",
@@ -148,19 +170,15 @@ def to_markdown(rounds, agg, provenance, old, new):
     lines += ["", "> 旧版 App 的 03-summary 可能显示整数（如 76），重放值为一位小数（76.5）；",
               "> 新旧版显示规则不同，不能把整数与小数直接相减。", ""]
 
-    # 命中变化清单（同实现下 A → B）
-    changed = []
-    for rid in sorted({x["rule_id"] for x in agg}):
-        a = next((x["cells"].get("new::A") for x in agg if x["rule_id"] == rid), None)
-        b = next((x["cells"].get("new::B") for x in agg if x["rule_id"] == rid), None)
-        if a and b and a != b:
-            changed.append((rid, ",".join(a), ",".join(b)))
-    lines += ["## 命中变化（A → B，同实现）", "",
-              "| 判据 | A verdict | B verdict |", "|---|---|---|"]
-    for rid, a, b in changed:
-        lines.append(f"| {rid} | {a} | {b} |")
-    if not changed:
-        lines.append("| - | - | 无变化 |")
+    # 命中变化清单：逐轮配对比较（Codex P2：聚合集合会掩盖方向相反的抖动）
+    lines += ["## 命中变化（逐轮配对 A → B，同实现）", "",
+              "| 判据 | 逐轮变化 | 分类 |", "|---|---|---|"]
+    hcs = hit_changes(rounds)
+    for rid, transitions, kind in hcs:
+        detail = "；".join(f"r{i}: {a}→{b}" for i, a, b in transitions)
+        lines.append(f"| {rid} | {detail} | {kind} |")
+    if not hcs:
+        lines.append("| - | - | 各轮均无变化 |")
     lines.append("")
 
     lines += ["## 三轮聚合分类", "", "| 判据 | scope | 分类 | 各格 verdict（去重） |", "|---|---|---|---|"]
