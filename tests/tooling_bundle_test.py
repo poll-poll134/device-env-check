@@ -44,8 +44,9 @@ try:
     required = ["run.sh", "hunt.sh", "score.py", "mask.py", "redblue_doc.py",
                 "report_doc.py", "compare_multi.py", "validate.py", "deliver.py",
                 "matrix.py", "trend.py", "make_readme.py",
-                "scripts/check_all.sh", "scripts/stability.py",
-                "scripts/prepare_tooling.sh", "apk/out/app-release.apk"]
+                # 面向使用者的分析脚本；开发/审计脚本（check_all/frozen_replay 等）不随包
+                "scripts/stability.py", "scripts/score_model_preview.py",
+                "apk/out/app-release.apk"]
     missing = [f for f in required if not os.path.isfile(os.path.join(target, f))]
     check("工具包脚本齐全", not missing, f"缺 {missing}")
     check("探针落在默认路径且内容一致",

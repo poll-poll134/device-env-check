@@ -17,11 +17,15 @@ APK="${2:-}"
 mkdir -p "$TARGET"
 cp ./*.py run.sh hunt.sh "$TARGET/"
 mkdir -p "$TARGET/scripts"
-cp scripts/*.py scripts/*.sh "$TARGET/scripts/"
+# 只带**面向使用者的分析脚本**；开发/审计脚本需要 git 仓库或 docs/evidence，不随包
+for f in score_model_preview.py signal_durability.py stability.py; do
+  cp "scripts/$f" "$TARGET/scripts/"
+done
 cp -r baselines "$TARGET/"
-# score.py 的证据覆盖度依赖 docs/collect-key-map.json（#44），工具包必须自包含
+# score.py 的证据覆盖度依赖 docs/collect-key-map.json（#44）；预览依赖 rule-families.json
 mkdir -p "$TARGET/docs"
 cp docs/collect-key-map.json "$TARGET/docs/"
+cp docs/rule-families.json "$TARGET/docs/"
 if [ -n "$APK" ] && [ -f "$APK" ]; then
   mkdir -p "$TARGET/apk/out"
   cp "$APK" "$TARGET/apk/out/app-release.apk"

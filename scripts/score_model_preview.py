@@ -29,18 +29,20 @@ FAMILIES = os.path.join(ROOT, "docs", "rule-families.json")
 
 
 def judge_keys():
-    """判据 → 依赖采集键（来自 JudgeKeys.kt 生成物，单一事实来源）。"""
-    path = os.path.join(ROOT, "apk", "src", "com", "dsh", "probe", "JudgeKeys.kt")
-    text = open(path, encoding="utf-8").read()
-    m = re.search(r"val MAP: Map<String, List<String>> = mapOf\((.*?)\n    \)", text, re.S)
+    """判据 → 依赖采集键。
+
+    来源：`docs/collect-key-map.json`（JudgeKeys.kt 也由它生成，单一数据源）。
+    这样工具包（package.sh --with-tooling）无需携带 Android 源码即可运行预览。
+    """
+    path = os.path.join(ROOT, "docs", "collect-key-map.json")
+    data = json.load(open(path, encoding="utf-8"))["keys"]
     out = {}
-    if not m:
-        return out
-    for line in m.group(1).splitlines():
-        mm = re.match(r'\s*"([A-Z0-9_]+)" to listOf\((.*)\),?\s*$', line)
-        if mm:
-            out[mm.group(1)] = re.findall(r'"([A-Za-z0-9_.\-]+)"', mm.group(2))
-    return out
+    for key, meta in data.items():
+        if meta.get("role") != "judge":
+            continue
+        for cid in meta.get("used_by") or []:
+            out.setdefault(cid, []).append(key)
+    return {k: sorted(v) for k, v in out.items()}
 
 
 def has_evidence(kv, keys, threshold=0.5):
