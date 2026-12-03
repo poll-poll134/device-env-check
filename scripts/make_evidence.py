@@ -196,6 +196,17 @@ def main():
         variant = detect_variant(os.path.relpath(apk, ROOT))
     verify = sh(f"bash apk/verify_apk.sh {os.path.relpath(apk, ROOT)} {variant}")
 
+    # 指纹一致性：APK 内嵌的 BuildInfo.RULESET_FINGERPRINT 必须与 score.py 计算一致，
+    # 否则记录里的指纹与 APK 展示的指纹会不一致（历史 32d9ab1 曾出现该情况）。
+    bi = open(os.path.join(ROOT, "apk/src/com/dsh/probe/BuildInfo.kt"), encoding="utf-8").read()
+    bi_fp = re.search(r'RULESET_FINGERPRINT = "([^"]+)"', bi)
+    calc_fp = j["ruleset"]["fingerprint"]
+    if bi_fp and bi_fp.group(1) != calc_fp:
+        print("[FAIL] BuildInfo.RULESET_FINGERPRINT 与 score.py 计算指纹不一致：")
+        print(f"       BuildInfo={bi_fp.group(1)}  计算={calc_fp}")
+        print("       请重新生成 BuildInfo（scripts/gen_buildinfo.py）后再构建证据。")
+        return 2
+
     data_dir = os.path.join(ROOT, "docs/evidence/data")
     os.makedirs(data_dir, exist_ok=True)
     data_name = f"{a.slug}-probe.txt"

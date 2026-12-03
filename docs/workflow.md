@@ -160,3 +160,4 @@ python3 scripts/release_preflight.py --version vX.Y.Z --apk apk/out/app-release.
 预检失败时不要发布；`--allow-dirty` 仅用于排查。
 
 - 发布后执行 `python3 scripts/verify_release_assets.py --tag <tag>` 核对下载哈希、签名证书与版本号（见 `docs/release-verification.md`）。
+- 定期运行 `python3 scripts/evidence_consistency.py --limit 20` 核对证据记录与代码/样本是否自洽（见 `docs/evidence-audit.md`）。

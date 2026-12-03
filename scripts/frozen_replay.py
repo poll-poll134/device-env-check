@@ -53,6 +53,46 @@ def worktree(tag):
     return path
 
 
+def worktree_commit(commit):
+    """按 commit 检出 worktree（缓存），用于精确重放当时代码。"""
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, "commit-" + commit)
+    if not os.path.exists(os.path.join(path, "score.py")):
+        sh(["git", "worktree", "add", "--detach", "--force", path, commit], cwd=ROOT)
+    return path
+
+
+def run_commit(commit, probe):
+    """用该 commit 自带的 score.py 重放（证据记录审计用）。"""
+    path = worktree_commit(commit)
+    probe = os.path.abspath(probe)
+    out = os.path.join(tempfile.mkdtemp(prefix="frozen-c-"), "s.json")
+    r = sh([sys.executable, "score.py", probe, "--json", out], cwd=path, check=False)
+    if r.returncode not in (0, 1) or not os.path.exists(out):
+        raise SystemExit(f"[FAIL] commit {commit} 重放失败（exit {r.returncode}）\n{r.stderr[-400:]}")
+    d = json.load(open(out, encoding="utf-8"))
+    rs = d.get("ruleset")
+    if not rs:
+        # 早期版本 JSON 没有 ruleset 字段：直接在该 worktree 里计算
+        code = ("import json,score;"
+                "print(json.dumps({'version':score.RULESET_VERSION,"
+                "'fingerprint':score.ruleset_fingerprint(),"
+                "'checks':len(score.CHECKS)}))")
+        rr = sh([sys.executable, "-c", code], cwd=path, check=False)
+        try:
+            rs = json.loads(rr.stdout.strip().splitlines()[-1])
+        except Exception:
+            rs = None
+    return {
+        "commit": commit,
+        "ruleset": rs,
+        "total": d.get("total"),
+        "hit": d.get("hit"),
+        "score": d.get("score"),
+        "rows": {x["id"]: x["verdict"] for x in d.get("rows", [])},
+    }
+
+
 def impl_meta(tag):
     """从冻结版本源码提取规则集版本、INFO/AVAILABILITY 集合与判据数。"""
     path = worktree(tag)
