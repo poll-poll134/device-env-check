@@ -54,7 +54,7 @@
 
 | 设备 | 系统 | 验证状态 |
 |---|---|---|
-| 云机 SM-A5360（RK3588S + LXC，非真实手机） | Android 14 | 持续实测；容器会漂移：**12-02** 重建后 31/8/74.2（3878）、31/7/77.4（3718）；**12-03** 再次变化（相机 profile/feature/包集合）为 31/5/83.9、31/4/87.1。基线必须按日期引用，见 `docs/analysis/2026-12-02-cloud-container-drift.md` 与 `docs/analysis/2026-12-03-cloud-container-drift-2.md` |
+| 云机 SM-A5360（RK3588S + LXC，非真实手机） | Android 14 | 持续实测；容器会漂移：**12-02** 重建后 31/8/74.2（3878）、31/7/77.4（3718）；**12-03** 再次变化（相机 profile/feature/包集合）为 31/5/83.9、31/4/87.1（纯零权限口径，不含相机专轮）。基线必须按日期引用，见 `docs/analysis/2026-12-02-cloud-container-drift.md` 与 `docs/analysis/2026-12-03-cloud-container-drift-2.md` |
 | OnePlus PJA110（真机） | Android 16 | **2026-12-02 复测通过**：v1.18.0 零权限 3 轮均 31/0/100.0，0 误报（证据 `docs/evidence/2026-12-02-real-pja110-v1180.md`） |
 | Redmi K30（样本） | Android 14 | 归档样本，用于回归对照 |
 
