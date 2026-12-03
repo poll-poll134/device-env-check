@@ -54,3 +54,14 @@ If any exposed value is an authentication secret or credential, rotate/revoke it
 - **Limitations (not covered by the scan)**: GitHub PR refs, caches, forks, and existing clones may still contain
   pre-rewrite objects. No credential was found; if one is ever found, rotate it — rewriting history is not a
   substitute for rotation.
+
+## 证据/夹具隐私扫描（第二道门禁）
+
+`scripts/evidence_privacy_scan.py` 扫描 `docs/evidence/data/*.txt` 与 `tests/fixtures/*.txt`，
+检出真实形态的 MAC / IMEI 明文；占位值（`02:00:00:*`、全零 MAC、全同数字）不误报。
+
+- 基线：`docs/evidence-privacy-baseline.json`（当前为空）
+- 当前结果：**0 处可疑明文**（67 份证据样本 + 全部夹具）
+- 门禁：`tests/evidence_privacy_test.py`（含运行时拼接的植入反例，不回显原值）
+
+与 `docs/history-scan-baseline.json`（提交历史扫描）互补：前者管工作区文件，后者管 git 历史。
