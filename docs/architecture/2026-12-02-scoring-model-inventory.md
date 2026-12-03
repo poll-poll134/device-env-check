@@ -95,7 +95,7 @@ B1 定义了 `execution_status`、`collection_status`、`finding`、`legacy_verd
 | G3 | **等权计数、无风险主题聚合** | 评分只数 `hit` 个数，不区分风险主题/严重度 | vsim 三条判据（I05/I06/I07）同根因却计 3 次 |
 | G4 | **单条相对指数混合"风险"与"覆盖"** | `score.py` 仅用 coverage 决定 `assessable` 阈值；报告只给一个指数 | 用户易把指数读成安全等级 |
 | G5 | **结构化原因存在但评分链不消费** | `score.py` 的 `tests[]` 已输出 `result_reason`（H01=`soc_missing`、CAM01=`permission_denied`、异常=`parse_error`）；但计分只读 `legacy_verdict`，把 INFO 当"未命中" | 原因可查却无法进入风险/覆盖计算；报告也不按原因聚合 |
-| G6 | **INFO 集合在 Python/Kotlin 各写一份** | `score.py:42 INFO` 与 `Scorer.kt` INFO（Kotlin 11 项 vs Python 12 项，含 H04_OLD 占位） | 存在漂移风险（目前靠 parity 测试兜底） |
+| G6 | **INFO 集合在 Python/Kotlin 各写一份** | `score.py:42 INFO` 与 `Scorer.kt` INFO（Kotlin 11 项 vs Python 12 项，含 H04_OLD 占位） | 存在漂移风险（目前靠 parity 测试兜底）。**决策：H04_OLD 保留到下一次规则集升级**（删除会改变指纹，见 `tests/fingerprint_test.py` 的 LEGACY_INFO 注释） |
 | G7 | **`HARD` 语义易被误读** | `score.py:41 HARD` | "无需基线"≠"不会误报"；文档已标注但仍需在模型规范中定义清楚 |
 | G8 | **首页"共检查 31 项"术语歧义** | `Ui.kt` 首页 `共检查 ${r.scored} 项` | 采集 46 / 计分 31 容易被读成"只检查了 31 项"（已有可比性提示，但术语未改） |
 | G9 | **可选专项诊断与核心链路边界靠约定** | `JudgeKeys.SCORED_IDS` 排除专项键；报告按 `PROBE_OPT_IN` 分段 | 结构上已隔离，但缺少"专项诊断永不进入评分"的机器断言（有测试，非 schema 级） |

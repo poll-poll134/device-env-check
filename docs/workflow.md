@@ -161,3 +161,9 @@ python3 scripts/release_preflight.py --version vX.Y.Z --apk apk/out/app-release.
 
 - 发布后执行 `python3 scripts/verify_release_assets.py --tag <tag>` 核对下载哈希、签名证书与版本号（见 `docs/release-verification.md`）。
 - 定期运行 `python3 scripts/evidence_consistency.py --limit 20` 核对证据记录与代码/样本是否自洽（见 `docs/evidence-audit.md`）。
+
+## 发布冻结（2026-12-02 起）
+
+- #156（客户 Redmi 77→90.3 归因）闭环前**暂停版本发布**；master 可以继续合并不改变评分/规则集的改动。
+- 冻结期间仍可：修复诊断/报告/工具缺陷、补测试与证据审计；不可：发新 release、升规则集、新增采集面。
+- 解冻后按 `docs/stability/2026-12-02-v1200-preflight.md` 的待办顺序发布（证据 → tag → Release → 资产校验 → 回写）。
