@@ -339,3 +339,23 @@ suspect = 可执行(perms x) ∧ 关键词命中 ∧ 不在 allowlist（/system/
 云机实测（2026-12-03）：`--runtime-integrity` 时探针含 `RI_MAPS total=3307 exec=328 … suspect=none`、
 报告出现「运行时完整性诊断（可选，不计分）」；默认运行两者均不出现，评分仍 74.2。
 门禁：`tests/run_optin_flags_test.py`。
+
+## 14. 真机自动化安装限制（2026-12-03）
+
+尝试在 PJA110（Android 16）上安装 **debug 签名**的 dev 包做「真机 debuggable 反例」，
+被系统安装流程拦住：
+
+- `adb install -r app-dev.apk` 超时（>120s），无错误输出
+- `adb push` + `pm install` 同样超时
+- 前台出现 `com.oplus.appdetail/.model.guide.ui.InstallGuideActivity` 与
+  `com.android.packageinstaller/.InstallStaging`，即 ColorOS 的安装确认界面在等待**用户手动点击**
+- 该确认无法用 `settings` 绕过；`verifier_verify_adb_installs=0` 也不影响
+- 结果：真机 dev 包未安装；release 包的重装同样需要用户确认（本次未能自动恢复）
+
+结论：
+
+1. 真机自动化只适用于**已授权/已安装**的状态；换签名（dev）安装需要人工确认。
+2. 计划中的「真机 debuggable 反例」仍缺，云机版本（§11）是当前唯一反例。
+3. 后续真机测试应在用户在场可点确认的窗口进行，或继续使用云机/模拟器做变体测试。
+
+> 设备状态：`com.dsh.probe` 当前未安装，安装确认界面仍在屏幕上；需要用户在手机上点确认完成 release 包重装。
