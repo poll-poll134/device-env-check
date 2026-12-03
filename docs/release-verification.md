@@ -51,3 +51,15 @@ python3 scripts/verify_release_assets.py --no-download --tag v1.19.0
 - 每次 `gh release create` 之后（发布纪律要求在回读校验中执行）；
 - 客户报告"装的是某版本"时，用 digest 核对是否同一发布资产；
 - 历史审计（例如 P0 归因）需要确认旧版本二进制来源时。
+
+## 历史发布记录审计（离线）
+
+`scripts/release_record_audit.py` 核对 `docs/releases/*.md` 与 `docs/evidence/*-manifest.json`：
+
+- 记录声明的 APK SHA-256 == manifest
+- 版本号 == manifest.probe_version
+- 记录里的规则集版本/指纹 == manifest
+- manifest.git_commit 存在；若该版本有 tag，commit 必须是 tag 的祖先
+- 记录引用的证据文件存在
+
+2026-12-03 全量结果：**25 份记录，0 问题**。门禁：`tests/release_record_audit_test.py`。

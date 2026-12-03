@@ -29,6 +29,7 @@
 | `scripts/public_history_scan.py` | 公开仓库历史敏感值扫描（#71 收尾 / 公开数据检查清单） |
 | `scripts/release_compare.py` | 发布前后对比：把两次 score 结果的变化整理成可读摘要 |
 | `scripts/release_preflight.py` | 发布前检查（release preflight） |
+| `scripts/release_record_audit.py` | 历史发布记录审计：docs/releases/*.md ↔ docs/evidence/*-manifest.json |
 | `scripts/score_attribution.py` | 评分归因：对比两份原始采集，逐项解释相对指数差异（P0） |
 | `scripts/score_model_preview.py` | 评分模型离线预览（#158 交付 3/4） |
 | `scripts/signal_durability.py` | 判据信号耐久性分析（P1） |

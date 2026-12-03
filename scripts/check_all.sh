@@ -97,6 +97,7 @@ step "证据索引" python3 tests/evidence_index_test.py
 step "证据一致性审计" python3 tests/evidence_consistency_test.py
 step "BuildInfo 指纹同步" python3 scripts/gen_buildinfo_fingerprint.py --check
 step "BuildInfo 指纹" python3 tests/buildinfo_fingerprint_test.py
+step "历史发布记录审计" python3 tests/release_record_audit_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh
