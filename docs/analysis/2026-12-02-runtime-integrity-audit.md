@@ -326,3 +326,16 @@ suspect = 可执行(perms x) ∧ 关键词命中 ∧ 不在 allowlist（/system/
 `RI_*` 与 `PROBE_RI_OPT_IN` 已进入 `docs/collect-key-map.json`（`role=diagnostic`、`opt_in=true`），
 由 `scripts/gen_collect_key_map.py` 生成，`tests/b1_model_test.py` 校验最新性。
 这样运行时完整性诊断键与其它采集键一样可被机器读取，不再只存在于审计文档。
+
+### 10.1 命令行入口
+
+`run.sh` 现已支持两个独立开关（默认均不开启）：
+
+```bash
+./run.sh --serial <ip:port> --runtime-integrity   # 采集 RI_* 并在报告出现诊断段
+./run.sh --serial <ip:port> --capabilities        # 可选专项诊断（Camera/Audio/Codec/GPU）
+```
+
+云机实测（2026-12-03）：`--runtime-integrity` 时探针含 `RI_MAPS total=3307 exec=328 … suspect=none`、
+报告出现「运行时完整性诊断（可选，不计分）」；默认运行两者均不出现，评分仍 74.2。
+门禁：`tests/run_optin_flags_test.py`。

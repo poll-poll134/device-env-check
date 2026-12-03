@@ -99,6 +99,7 @@ step "BuildInfo 指纹同步" python3 scripts/gen_buildinfo_fingerprint.py --che
 step "BuildInfo 指纹" python3 tests/buildinfo_fingerprint_test.py
 step "历史发布记录审计" python3 tests/release_record_audit_test.py
 step "证据隐私扫描" python3 tests/evidence_privacy_test.py
+step "run.sh opt-in 开关" python3 tests/run_optin_flags_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh

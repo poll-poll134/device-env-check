@@ -5,6 +5,8 @@
 #   ./run.sh --granted             # 另跑一遍"授予定位/电话权限"的对照
 #   ./run.sh --serial 1.2.3.4:5555
 #   ./run.sh --build               # 强制重新编译 APK
+#   ./run.sh --capabilities        # 附加：可选专项诊断（Camera/Audio/Codec/GPU，默认关闭）
+#   ./run.sh --runtime-integrity   # 附加：运行时完整性诊断 RI_*（默认关闭，不计分）
 #
 # 退出码: 0 = 健壮度 >= 85；1 = 有失守项；2 = 环境/设备问题
 set -uo pipefail
@@ -22,6 +24,8 @@ while [ $# -gt 0 ]; do
     --build)   FORCE_BUILD=1; shift ;;
     --no-install) NO_INSTALL=1; shift ;;
     --set-baseline) SET_BASELINE=1; shift ;;
+    --capabilities) CAPABILITIES=1; shift ;;
+    --runtime-integrity) RUNTIME_INTEGRITY=1; shift ;;
     -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "未知参数: $1"; exit 2 ;;
   esac
@@ -42,7 +46,11 @@ case "$APK" in
 esac
 PKG="com.dsh.probe"
 ACT="$PKG/.MainActivity"
+CAPABILITIES="${CAPABILITIES:-}"
+RUNTIME_INTEGRITY="${RUNTIME_INTEGRITY:-}"
 AUTO="--ez auto true"
+[ -n "$CAPABILITIES" ] && AUTO="$AUTO --ez capabilities true"
+[ -n "$RUNTIME_INTEGRITY" ] && AUTO="$AUTO --ez runtime_integrity true"
 PROBE_DEV="/sdcard/Android/data/$PKG/files/probe.txt"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="out/$STAMP"
