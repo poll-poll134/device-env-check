@@ -314,3 +314,5 @@ archive/            历史归档（未脱敏，勿外发）
 - 贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)
 - 安全报告见 [SECURITY.md](SECURITY.md)
 - 行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+
+多轮稳定性：`./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity]`，交给 `scripts/stability.py` 逐判据比较抖动。
