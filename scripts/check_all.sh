@@ -94,6 +94,7 @@ step "发布资产校验工具" python3 tests/release_assets_test.py
 step "客户多轮归因运行器" python3 tests/attribution_run_test.py
 step "证据缺口原因码" python3 tests/evidence_reason_test.py
 step "证据索引" python3 tests/evidence_index_test.py
+step "证据一致性审计" python3 tests/evidence_consistency_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh

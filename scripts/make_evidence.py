@@ -196,6 +196,23 @@ def main():
         variant = detect_variant(os.path.relpath(apk, ROOT))
     verify = sh(f"bash apk/verify_apk.sh {os.path.relpath(apk, ROOT)} {variant}")
 
+    # 指纹一致性：用**当前代码计算**的指纹为准，防止 score-zero.json 过期（Codex P2）。
+    sys.path.insert(0, ROOT)
+    import score as _score
+    calc_fp = _score.ruleset_fingerprint()
+    saved_fp = (j.get("ruleset") or {}).get("fingerprint")
+    if saved_fp and saved_fp != calc_fp:
+        print("[FAIL] score-zero.json 的规则指纹已过期：")
+        print(f"       报告={saved_fp}  当前计算={calc_fp}；请重新运行 score.py 生成报告。")
+        return 2
+    bi = open(os.path.join(ROOT, "apk/src/com/dsh/probe/BuildInfo.kt"), encoding="utf-8").read()
+    bi_fp = re.search(r'RULESET_FINGERPRINT = "([^"]+)"', bi)
+    if bi_fp and bi_fp.group(1) != calc_fp:
+        print("[FAIL] BuildInfo.RULESET_FINGERPRINT 与 score.py 计算指纹不一致：")
+        print(f"       BuildInfo={bi_fp.group(1)}  当前计算={calc_fp}")
+        print("       请重新生成 BuildInfo（scripts/gen_buildinfo.py）后再构建证据。")
+        return 2
+
     data_dir = os.path.join(ROOT, "docs/evidence/data")
     os.makedirs(data_dir, exist_ok=True)
     data_name = f"{a.slug}-probe.txt"
