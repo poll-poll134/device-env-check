@@ -187,6 +187,8 @@ jobs:
         run: python3 tests/run_optin_flags_test.py
       - name: 工具包自包含（package.sh --with-tooling）
         run: python3 tests/tooling_package_test.py
+      - name: multiround opt-in 开关
+        run: python3 tests/multiround_optin_test.py
       - name: 脱敏语义保持
         run: python3 tests/mask_semantics_test.py
 
