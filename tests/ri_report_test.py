@@ -57,6 +57,9 @@ with tempfile.TemporaryDirectory() as d:
                    capture_output=True, text=True)
     ri_report = open(ri_md, encoding="utf-8").read() if os.path.exists(ri_md) else ""
     check("opt-in 报告含运行时完整性段", "运行时完整性诊断（可选，不计分）" in ri_report)
+    check("段编号连续（2.1 → 2.2）",
+          "## 2.1 评分口径" in ri_report and "## 2.2 运行时完整性诊断" in ri_report
+          and "## 2.3 运行时完整性诊断" not in ri_report)
     check("段内列出三项观测",
           all(k in ri_report for k in ("RI_STATUS", "RI_MAPS", "RI_MOUNTINFO")))
     check("段内声明不进入评分", "不进入评分" in ri_report)
