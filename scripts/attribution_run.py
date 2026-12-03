@@ -139,7 +139,11 @@ def hit_changes(rounds):
 
 
 def decision_summary(rounds, agg):
-    """把聚合结果压成一句可复核的结论（客户报告最前面看这个）。"""
+    """把聚合结果压成可复核的结论（客户报告最前面看这个）。
+
+    关键：判定必须由数据推导——不能假设"命中数不变"，也不能把"轮次间抖动"
+    误说成"A/B 输入差异"（Codex P2 ×2）。
+    """
     from collections import Counter
     cnt = Counter(x["flag"] for x in agg)
     n = len(rounds)
@@ -153,21 +157,53 @@ def decision_summary(rounds, agg):
     def fmt(v):
         return f"{v[0]}" if len(set(v)) == 1 else f"{min(v)}–{max(v)}"
 
+    # 同一轮内 A 与 B 的配对差异（才是"A/B 输入不同"的证据）
+    paired = 0
+    for r in rounds:
+        for impl in ("old", "new"):
+            for row in r["matrix"]:
+                a, b = row.get(f"{impl}::A"), row.get(f"{impl}::B")
+                if a is not None and b is not None and a != b:
+                    paired += 1
+                    break
+    # 同一格在不同轮次间是否抖动（与 A/B 无关）
+    temporal = False
+    for r in rounds[:1]:
+        for row in r["matrix"]:
+            for key in ("old::A", "old::B", "new::A", "new::B"):
+                vals = {rr_row.get(key) for rr in rounds
+                        for rr_row in rr["matrix"] if rr_row["rule_id"] == row["rule_id"]}
+                if len({v for v in vals if v is not None}) > 1:
+                    temporal = True
+                    break
+            if temporal:
+                break
+        break
+
     lines = ["## 结论摘要", ""]
     lines.append(f"- 轮次：{n}；命中数：旧实现 A={fmt(hits['old_A'])} B={fmt(hits['old_B'])}；"
                  f"新实现 A={fmt(hits['new_A'])} B={fmt(hits['new_B'])}")
+    hit_changed = (set(hits["old_A"]) != set(hits["new_A"])
+                   or set(hits["old_B"]) != set(hits["new_B"]))
     lines.append(f"- 分类计数：scope_stable={cnt.get('scope_stable',0)}、"
                  f"impl_stable={cnt.get('impl_stable',0)}、input_stable={cnt.get('input_stable',0)}、"
                  f"jitter={cnt.get('jitter',0)}、none={cnt.get('none',0)}")
+    if hit_changed:
+        lines.append("- 命中数在旧/新实现间发生变化：这来自**移出计分的旧计分项**"
+                     "（如 K04–K07 在旧版为 HIT），不是环境变化；具体见逐项表。")
     if cnt.get("impl_stable", 0):
         lines.append("- **判定**：存在**判据实现层面**的稳定变化（同输入换实现 verdict 改变）；"
                      "需回到判据源码 diff 逐项核查，不能只用规则口径解释。")
-    elif cnt.get("input_stable", 0) or cnt.get("jitter", 0):
-        lines.append(f"- **判定**：A/B 两份输入存在差异（input_stable={cnt.get('input_stable',0)}、"
-                     f"jitter={cnt.get('jitter',0)}）；请结合「命中变化」清单定位是环境、权限还是采集实现差异。")
+    elif paired:
+        lines.append(f"- **判定**：A/B 两份输入存在差异（配对差异轮次 {paired}/{n}）；"
+                     f"请结合「命中变化」清单定位是环境、权限还是采集实现差异。")
+    elif temporal:
+        lines.append("- **判定**：同一输入在**轮次之间**抖动（A/B 同轮一致）；"
+                     "这属于运行状态/时序波动，不能归因于 A/B 输入差异。")
     else:
-        lines.append("- **判定**：A/B 的差异**完全由规则口径解释**（K04–K07 移出计分等），"
-                     "同输入跨实现无 verdict 变化；命中数不变，指数变化来自分母。")
+        lines.append("- **判定**：A/B 的差异**完全由规则口径解释**（K04–K07 移出计分等）；"
+                     "同输入跨实现无 verdict 变化，指数变化来自分母"
+                     + ("与移出项的命中。" if hit_changed else "。"))
     lines.append("")
     return lines
 

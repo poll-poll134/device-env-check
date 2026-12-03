@@ -96,6 +96,28 @@ with tempfile.TemporaryDirectory() as d:
     hc3 = ar.hit_changes(one)
     check("一致变化标记为 stable_change", hc3 and hc3[0][2] == "stable_change", str(hc3))
 
+    # P2-1：命中数变化必须被摘要如实说明（不能假设"命中数不变"）
+    fake_hit = [{
+        "old": {"A": {"hit": 8}, "B": {"hit": 8}},
+        "new": {"A": {"hit": 4}, "B": {"hit": 4}},
+        "matrix": [{"rule_id": "K04", "old::A": "HIT", "old::B": "HIT",
+                    "new::A": None, "new::B": None, "scope": "old_only", "flag": "scope"}],
+    }]
+    dsum = "".join(ar.decision_summary(fake_hit, ar.aggregate(fake_hit)))
+    check("命中变化被摘要说明", "命中数在旧/新实现间发生变化" in dsum, dsum[:200])
+
+    # P2-2：同轮 A=B、但轮次间变化 → 判为轮次抖动，不能归因 A/B
+    fake_j = [
+        {"old": {"A": {"hit": 8}, "B": {"hit": 8}}, "new": {"A": {"hit": 8}, "B": {"hit": 8}},
+         "matrix": [{"rule_id": "I05", "old::A": "HIT", "old::B": "HIT",
+                     "new::A": "HIT", "new::B": "HIT", "scope": "both", "flag": "none"}]},
+        {"old": {"A": {"hit": 8}, "B": {"hit": 8}}, "new": {"A": {"hit": 8}, "B": {"hit": 8}},
+         "matrix": [{"rule_id": "I05", "old::A": "MISS", "old::B": "MISS",
+                     "new::A": "MISS", "new::B": "MISS", "scope": "both", "flag": "none"}]},
+    ]
+    dsum2 = "".join(ar.decision_summary(fake_j, ar.aggregate(fake_j)))
+    check("轮次抖动不归因 A/B", "轮次之间" in dsum2 or "抖动" in dsum2, dsum2[:200])
+
     # 版本不一致 → WARN 但不中断
     bad = os.path.join(d, "badA.zip")
     make(A_SRC, "1.18.0", bad)
