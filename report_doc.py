@@ -180,7 +180,7 @@ def main():
     # #162：运行时完整性诊断（opt-in，不计分）
     ri_keys = [k for k in ("RI_STATUS", "RI_MAPS", "RI_MOUNTINFO") if kv.get(k)]
     if kv.get("PROBE_RI_OPT_IN") == "1" and ri_keys:
-        a("## 2.3 运行时完整性诊断（可选，不计分）")
+        a("## 2.2 运行时完整性诊断（可选，不计分）")
         a("")
         a("> 只记录自身进程观察，用于专项排查；**不进入评分，不构成风险结论**。")
         a("")
