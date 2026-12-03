@@ -45,6 +45,18 @@ check("支持 --limit", '"--limit"' in src)
 me = open(os.path.join(ROOT, "scripts/make_evidence.py"), encoding="utf-8").read()
 check("make_evidence 有指纹一致性守卫",
       "RULESET_FINGERPRINT 与 score.py 计算指纹不一致" in me)
+check("make_evidence 检查报告指纹是否过期", "已过期" in me)
+
+# 缺字段必须报错（Codex P2）
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import evidence_consistency as ec  # noqa: E402
+bad = {"record": "x.md", "commit": None, "probe": None, "ruleset": None,
+       "data": None, "score": None}
+check("缺字段时产生 5 条错误", len(ec.field_issues(bad)) == 5, str(ec.field_issues(bad)))
+ok = {"record": "y.md", "commit": "abc1234", "probe": "1.18.0",
+      "ruleset": ("1.3.1", "8a6f17"), "data": "a-probe.txt",
+      "score": {"scored": 31, "hit": 0, "index": 100.0}}
+check("字段齐全时无错误", ec.field_issues(ok) == [])
 
 print()
 if fails:

@@ -42,6 +42,17 @@ def record_info(md):
     }
 
 
+def field_issues(info):
+    """记录缺少审计必需字段时必须报错，不能静默跳过（Codex P2）。"""
+    out = []
+    for key, label in (("commit", "代码 commit"), ("probe", "探针版本"),
+                       ("ruleset", "规则集版本/指纹"), ("data", "引用样本"),
+                       ("score", "计分/命中/指数")):
+        if not info.get(key):
+            out.append(f"{info['record']}: 缺少或无法解析「{label}」字段")
+    return out
+
+
 def ruleset_at(commit):
     r = os.popen(f"git -C {ROOT} show {commit}:apk/src/com/dsh/probe/BuildInfo.kt 2>/dev/null").read()
     v = re.search(r'RULESET_VERSION = "([^"]+)"', r)
@@ -72,6 +83,7 @@ def audit():
     for md in files:
         info = record_info(md)
         rows.append(info)
+        issues.extend(field_issues(info))
         if not info["data"]:
             issues.append(f"{info['record']}: 未引用样本")
             continue
