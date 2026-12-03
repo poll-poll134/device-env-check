@@ -35,6 +35,9 @@ check("AUTO 追加 runtime_integrity", '--ez runtime_integrity true' in sh)
 check("用法说明含两个开关",
       "./run.sh --capabilities" in sh and "./run.sh --runtime-integrity" in sh)
 
+check("旧 APK 未输出 RI_* 时告警", "[WARN] 探针未输出 RI_*" in sh)
+check("旧 APK 未标记 opt-in 时告警", "[WARN] 探针未标记 PROBE_OPT_IN" in sh)
+
 readme = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
 check("README 记录 --capabilities", "`./run.sh --capabilities`" in readme)
 check("README 记录 --runtime-integrity", "`./run.sh --runtime-integrity`" in readme)

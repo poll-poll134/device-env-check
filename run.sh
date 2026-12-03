@@ -137,6 +137,13 @@ run_once() {           # $1 = 输出前缀（zero / granted）
 
   "$ADB" -s "$SERIAL" shell cat "$PROBE_DEV" > "$OUT/probe-$tag.txt" 2>/dev/null
   echo "    原始输出 -> $OUT/probe-$tag.txt ($(wc -l < "$OUT/probe-$tag.txt" | tr -d ' ') 行)"
+  # opt-in 版本守卫：旧 APK 不认识开关时不要静默无结果
+  if [ -n "$RUNTIME_INTEGRITY" ] && ! grep -q '^RI_' "$OUT/probe-$tag.txt"; then
+    echo "    [WARN] 探针未输出 RI_*：当前 APK 可能不支持 --runtime-integrity（需 ≥ 1.20.0）"
+  fi
+  if [ -n "$CAPABILITIES" ] && ! grep -q '^PROBE_OPT_IN=1' "$OUT/probe-$tag.txt"; then
+    echo "    [WARN] 探针未标记 PROBE_OPT_IN：当前 APK 可能不支持 --capabilities"
+  fi
 }
 
 say "第 1 轮：零权限基线"

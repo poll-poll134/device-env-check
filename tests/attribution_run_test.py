@@ -95,6 +95,11 @@ with tempfile.TemporaryDirectory() as d:
            {"matrix": [{"rule_id": "I06", "new::A": "MISS", "new::B": "HIT"}]}]
     hc3 = ar.hit_changes(one)
     check("一致变化标记为 stable_change", hc3 and hc3[0][2] == "stable_change", str(hc3))
+    # 某轮变化、另一轮不变 → 不能算 stable_change
+    mixed = [{"matrix": [{"rule_id": "I07", "new::A": "HIT", "new::B": "MISS"}]},
+             {"matrix": [{"rule_id": "I07", "new::A": "HIT", "new::B": "HIT"}]}]
+    hc4 = ar.hit_changes(mixed)
+    check("部分轮次变化标记为 jitter", hc4 and hc4[0][2] == "jitter", str(hc4))
 
     # P2-1：命中数变化必须被摘要如实说明（不能假设"命中数不变"）
     fake_hit = [{

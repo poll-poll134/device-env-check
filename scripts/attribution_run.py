@@ -123,18 +123,22 @@ def hit_changes(rounds):
       stable_change = 所有轮次变化方向一致
       jitter        = 各轮变化方向相反/不一致（聚合集合会掩盖这种抖动）
     """
+    # 记录所有轮次（含未变化），避免"某轮变化、其他轮不变"被误判为稳定变化
     per = {}
     for i, r in enumerate(rounds, 1):
         for row in r["matrix"]:
             a, b = row.get("new::A"), row.get("new::B")
-            if a == b:
-                continue
             per.setdefault(row["rule_id"], []).append((i, a, b))
     out = []
     for rid in sorted(per):
-        trans = per[rid]
+        trans = [t for t in per[rid] if t[1] != t[2]]
+        entries = per[rid]
+        if not trans:
+            continue
+        changed_all = all(a != b for _, a, b in entries)
         pairs = {(a, b) for _, a, b in trans}
-        out.append((rid, trans, "stable_change" if len(pairs) == 1 else "jitter"))
+        kind = "stable_change" if changed_all and len(pairs) == 1 else "jitter"
+        out.append((rid, entries, kind))
     return out
 
 
@@ -247,7 +251,9 @@ def to_markdown(rounds, agg, provenance, old, new):
               "| 判据 | 逐轮变化 | 分类 |", "|---|---|---|"]
     hcs = hit_changes(rounds)
     for rid, transitions, kind in hcs:
-        detail = "；".join(f"r{i}: {a}→{b}" for i, a, b in transitions)
+        detail = "；".join(
+            f"r{i}: {a}→{b}" if a != b else f"r{i}: {a}（不变）"
+            for i, a, b in transitions)
         lines.append(f"| {rid} | {detail} | {kind} |")
     if not hcs:
         lines.append("| - | - | 各轮均无变化 |")
