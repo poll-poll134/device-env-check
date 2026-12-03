@@ -27,6 +27,8 @@ KEY_RE = re.compile(r"^[A-Z][A-Za-z0-9_.-]{2,}$")
 
 
 # 新采集键（尚未进入归档 fixture）显式登记，避免登记表落后于采集面（#76）
+# 运行时完整性诊断（#162）：默认关闭，只在 --ez runtime_integrity true 时采集
+OPT_IN_KEYS = {"PROBE_RI_OPT_IN", "RI_STATUS", "RI_MAPS", "RI_MOUNTINFO"}
 EXTRA_KEYS = {"SYS_OS_VERSION", "CODEC_HEVC_DEC", "CODEC_AV1_DEC", "CODEC_AVC_ENC", "CODEC_HEVC_ENC", "AUDIO_PLAY", "GPU_EGL", "G_ro_product_model", "G_ro_product_brand",
               "G_ro_product_device", "G_ro_product_name",
               "G_ro_soc_model", "G_ro_soc_manufacturer"}
@@ -38,7 +40,7 @@ def fixture_keys():
         for line in open(p, encoding="utf-8", errors="replace"):
             if "=" in line and not line.startswith("==="):
                 keys.add(line.split("=", 1)[0].strip())
-    return keys | EXTRA_KEYS
+    return keys | EXTRA_KEYS | OPT_IN_KEYS
 
 
 def judge_usage(score_keys):
@@ -91,6 +93,8 @@ def build():
             out[k] = {"role": "profile", "used_by": []}
         else:
             out[k] = {"role": "diagnostic", "used_by": []}
+        if k in OPT_IN_KEYS:
+            out[k]["opt_in"] = True
     return {"version": 1, "keys": out}
 
 
