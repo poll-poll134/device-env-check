@@ -66,9 +66,31 @@ with tempfile.TemporaryDirectory() as d:
     scope = {k for k, v in agg.items() if v == "scope_stable"}
     check("K04–K07 判为 scope_stable", scope == {"K04", "K05", "K06", "K07"}, str(sorted(scope)))
     check("无 impl_stable", not any(v == "impl_stable" for v in agg.values()))
+    md_text = open(md, encoding="utf-8").read() if os.path.exists(md) else ""
     check("报告包含输入核对与聚合分类",
-          os.path.exists(md) and "## 输入核对" in open(md, encoding="utf-8").read()
-          and "## 三轮聚合分类" in open(md, encoding="utf-8").read())
+          "## 输入核对" in md_text and "## 三轮聚合分类" in md_text)
+    check("报告包含分数核对（App 显示 vs 重放）", "## 分数核对（App 显示 vs 重放）" in md_text)
+    check("报告包含命中变化清单", "## 命中变化（逐轮配对 A → B，同实现）" in md_text)
+    # 合成输入 A/B 本就不同（Redmi vs 云机），命中变化清单必须非空
+    hc = md_text.split("## 命中变化（逐轮配对 A → B，同实现）")[-1].split("## 三轮聚合分类")[0] \
+        if "## 命中变化（逐轮配对 A → B，同实现）" in md_text else ""
+    check("命中变化清单非空", hc.count("|") >= 6 and "均无变化" not in hc, hc[:120])
+    check("命中变化按逐轮配对展示", "r1:" in hc or "r2:" in hc, hc[:160])
+
+    # 方向相反的抖动不能被聚合集合掩盖（Codex P2）
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import attribution_run as ar  # noqa: E402
+    fake = [
+        {"matrix": [{"rule_id": "I05", "new::A": "HIT", "new::B": "MISS"}]},
+        {"matrix": [{"rule_id": "I05", "new::A": "MISS", "new::B": "HIT"}]},
+    ]
+    hc2 = ar.hit_changes(fake)
+    check("方向相反的抖动标记为 jitter",
+          hc2 and hc2[0][0] == "I05" and hc2[0][2] == "jitter", str(hc2))
+    one = [{"matrix": [{"rule_id": "I06", "new::A": "MISS", "new::B": "HIT"}]},
+           {"matrix": [{"rule_id": "I06", "new::A": "MISS", "new::B": "HIT"}]}]
+    hc3 = ar.hit_changes(one)
+    check("一致变化标记为 stable_change", hc3 and hc3[0][2] == "stable_change", str(hc3))
 
     # 版本不一致 → WARN 但不中断
     bad = os.path.join(d, "badA.zip")

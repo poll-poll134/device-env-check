@@ -116,6 +116,28 @@ def aggregate(rounds):
     return out
 
 
+def hit_changes(rounds):
+    """逐轮配对 A→B 的 verdict 变化。
+
+    返回 [(rule_id, [(round, a, b)], kind)]；kind：
+      stable_change = 所有轮次变化方向一致
+      jitter        = 各轮变化方向相反/不一致（聚合集合会掩盖这种抖动）
+    """
+    per = {}
+    for i, r in enumerate(rounds, 1):
+        for row in r["matrix"]:
+            a, b = row.get("new::A"), row.get("new::B")
+            if a == b:
+                continue
+            per.setdefault(row["rule_id"], []).append((i, a, b))
+    out = []
+    for rid in sorted(per):
+        trans = per[rid]
+        pairs = {(a, b) for _, a, b in trans}
+        out.append((rid, trans, "stable_change" if len(pairs) == 1 else "jitter"))
+    return out
+
+
 def to_markdown(rounds, agg, provenance, old, new):
     pns = ["A", "B"]
     lines = ["# 客户现场归因（多轮）", "",
@@ -135,6 +157,30 @@ def to_markdown(rounds, agg, provenance, old, new):
                 lines.append(f"| {c['tag']} | {pn} | {rs.get('version')} | {c['total']} | "
                              f"{c['hit']} | {c['score']} |")
         lines.append("")
+    # 分数核对：App 显示（03-summary） vs 重放（旧/新实现）
+    lines += ["## 分数核对（App 显示 vs 重放）", "",
+              "| 轮 | A 组 summary | B 组 summary | 旧实现(A/B) | 新实现(A/B) |", "|---|---|---|---|---|"]
+    for i, r in enumerate(rounds, 1):
+        sa = provenance["A"][i - 1].get("summary") or {}
+        sb = provenance["B"][i - 1].get("summary") or {}
+        lines.append(
+            f"| {i} | {sa.get('score', '-')} | {sb.get('score', '-')} | "
+            f"{r['old']['A']['score']} / {r['old']['B']['score']} | "
+            f"{r['new']['A']['score']} / {r['new']['B']['score']} |")
+    lines += ["", "> 旧版 App 的 03-summary 可能显示整数（如 76），重放值为一位小数（76.5）；",
+              "> 新旧版显示规则不同，不能把整数与小数直接相减。", ""]
+
+    # 命中变化清单：逐轮配对比较（Codex P2：聚合集合会掩盖方向相反的抖动）
+    lines += ["## 命中变化（逐轮配对 A → B，同实现）", "",
+              "| 判据 | 逐轮变化 | 分类 |", "|---|---|---|"]
+    hcs = hit_changes(rounds)
+    for rid, transitions, kind in hcs:
+        detail = "；".join(f"r{i}: {a}→{b}" for i, a, b in transitions)
+        lines.append(f"| {rid} | {detail} | {kind} |")
+    if not hcs:
+        lines.append("| - | - | 各轮均无变化 |")
+    lines.append("")
+
     lines += ["## 三轮聚合分类", "", "| 判据 | scope | 分类 | 各格 verdict（去重） |", "|---|---|---|---|"]
     for row in agg:
         cells = "; ".join(f"{k}={','.join(v) if v else '-'}" for k, v in sorted(row["cells"].items()))
