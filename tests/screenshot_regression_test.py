@@ -64,6 +64,17 @@ check("CAM01 正常画面 → MISS", not cam01({"CAM_FRAMES": "identical=false l
 # 4) H01 未判定是 INFO，不是 HIT
 check("H01 缺 SoC → INFO", h01_verdict({"F_CPU_PARTS": "", "B_SOC_MODEL": ""}) == "INFO")
 
+# 4.5) 显示语义：旧版整数截断、新版一位小数（#197 C2）
+old_ui = open(os.path.join(fr.worktree("v1.7.5"), "apk/src/com/dsh/probe/Ui.kt"), encoding="utf-8").read()
+old_sc = open(os.path.join(fr.worktree("v1.7.5"), "apk/src/com/dsh/probe/Scorer.kt"), encoding="utf-8").read()
+new_ui = open(os.path.join(ROOT, "apk/src/com/dsh/probe/Ui.kt"), encoding="utf-8").read()
+new_sc = open(os.path.join(ROOT, "apk/src/com/dsh/probe/Scorer.kt"), encoding="utf-8").read()
+check("旧版 score 为 Int（整数截断）", "val score: Int" in old_sc)
+check("旧版整数除法", "((scored.size - hit) * 100) / scored.size" in old_sc)
+check("旧首页直接 toString()", "r.score.toString()" in old_ui)
+check("新版 score 为 Double", "val score: Double" in new_sc)
+check("新版一位小数格式化", 'String.format(java.util.Locale.US, "%.1f", r.score)' in new_ui)
+
 # 5) K04–K07 计分范围
 old = fr.impl_meta("v1.7.5")
 old_scored = set(old["checks"]) - set(old["info"]) - set(old["availability"])
