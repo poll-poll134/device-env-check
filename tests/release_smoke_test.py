@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""发布包 App 导出校验器门禁
+
+正例：仓库内 fixture（云机 App 原生导出，已脱敏）必须通过；
+负例：缺文件 / 缺 scored_set_id / 缺「不计分 ≠ 恢复正常」/ summary 字段不全 必须报错。
+"""
+import os
+import shutil
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import release_smoke as rs  # noqa: E402
+
+FIXTURE = os.path.join(ROOT, "tests/fixtures/app-exports")
+fails = 0
+
+
+def check(name, cond, detail=""):
+    global fails
+    if cond:
+        print(f"  PASS  {name}")
+    else:
+        print(f"  FAIL  {name}  {detail}")
+        fails += 1
+
+
+def expect_error(name, mutate):
+    with tempfile.TemporaryDirectory() as d:
+        for f in rs.REQUIRED:
+            shutil.copy(os.path.join(FIXTURE, f), d)
+        mutate(d)
+        try:
+            rs.validate_export(d, expect_probe_version="1.20.0")
+            check(name, False, "应报错但通过")
+        except ValueError:
+            check(name, True)
+
+
+res = rs.validate_export(FIXTURE, expect_probe_version="1.20.0")
+check("fixture 通过校验", True)
+check("summary 解析正确", res["summary"]["scored"] == 31 and res["summary"]["hit"] == 5
+      and abs(res["summary"]["score"] - 83.9) < 1e-6, str(res["summary"]))
+check("scored_set_id 前缀识别", len(res["scored_set_id"]) >= 16, res["scored_set_id"])
+check("口径字段齐全", all(res["report_checks"].values()), str(res["report_checks"]))
+
+expect_error("缺 03-summary 报错",
+             lambda d: os.remove(os.path.join(d, "03-summary.txt")))
+expect_error("缺 scored_set_id 报错",
+             lambda d: open(os.path.join(d, "01-report.md"), "w").write("# empty"))
+expect_error("缺「不计分 ≠ 恢复正常」报错",
+             lambda d: open(os.path.join(d, "01-report.md"), "w").write(
+                 "内相对指数 不可直接比较 scored_set_version=1.3.0 "
+                 "scored_set_id=" + "a" * 64 + " K04–K07"))
+expect_error("summary 字段不全报错",
+             lambda d: open(os.path.join(d, "03-summary.txt"), "w").write("model=X\n"))
+
+print()
+if fails:
+    print(f"[FAIL] {fails} 项")
+    sys.exit(1)
+print("[PASS] 发布包 App 导出校验器门禁通过")

@@ -1,0 +1,4 @@
+model=SM-A5360
+score=83.9
+hit=5
+scored=31

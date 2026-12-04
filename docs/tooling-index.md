@@ -32,6 +32,7 @@
 | `scripts/release_compare.py` | 发布前后对比：把两次 score 结果的变化整理成可读摘要 |
 | `scripts/release_preflight.py` | 发布前检查（release preflight） |
 | `scripts/release_record_audit.py` | 历史发布记录审计：docs/releases/*.md ↔ docs/evidence/*-manifest.json |
+| `scripts/release_smoke.py` | release_smoke.py —— 发布包设备验收（下载 → 校验 → 安装 → App 原生导出 → 校验） |
 | `scripts/score_attribution.py` | 评分归因：对比两份原始采集，逐项解释相对指数差异（P0） |
 | `scripts/score_comparability.py` | 跨规则集可比性判定（#197） |
 | `scripts/score_model_preview.py` | 评分模型离线预览（#158 交付 3/4） |
