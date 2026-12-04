@@ -155,7 +155,7 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("报告说明跨规则集不可直接比较", report.contains("不可直接比较"))
 
     // #197：评分口径可追溯（计分集合 / 舍入 / INFO 数）
-    check("报告标注计分集合与舍入", report.contains("计分集合：固定") && report.contains("舍入：一位小数"))
+    check("报告标注计分集合与舍入", report.contains("scored_set_id=") && report.contains("舍入：一位小数"))
     check("报告标注 INFO/未知数量", report.contains("INFO/未知："))
 
     // #158 C：证据缺口必须带原因码（固定 INFO 用同源映射，动态从观测推断）

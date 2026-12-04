@@ -44,6 +44,8 @@ INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT
 # 判据集版本：判据语义、阈值、INFO 条件发生任何变化都必须递增
 # 1.3.0：分母稳定化（P0 裁定方案 B+A）——采集可用性类判据移出评分、其余判据固定计入分母
 RULESET_VERSION = "1.3.1"
+# 计分集合版本（#197）：分母/计分范围的定义版本；跨此版本不可直接比较
+SCORED_SET_ID = "1.3.0"
 
 # 采集可用性类判据（P0 裁定方案 B）：只反映"这次能不能读到"，不反映设备风险，
 # 因此移出评分分母，单独在「采集可用性」段展示。
@@ -1534,7 +1536,7 @@ def main():
                            capability_summary=capability_summary(capabilities(kv)),
                            ruleset=dict(version=RULESET_VERSION, fingerprint=ruleset_fingerprint(),
                                         checks=len(CHECKS)),
-                           scoring=dict(scored_set="1.3.0", denominator="fixed",
+                           scoring=dict(scored_set_id=SCORED_SET_ID, denominator="fixed",
                                         rounding="one_decimal"),
                            probe=dict(version=kv.get("PROBE_VERSION", "unknown")),
                            raw=mask_kv(kv) if not a.raw_full else kv,

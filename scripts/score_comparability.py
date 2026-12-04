@@ -27,6 +27,7 @@ def describe(d):
         if isinstance(d.get("collector"), dict) else d.get("probe", {}).get("version"),
         "ruleset_version": rs.get("version"),
         "ruleset_fingerprint": rs.get("fingerprint"),
+        "scored_set_id": (d.get("scoring") or {}).get("scored_set_id"),
         "scored": d.get("total"),
         "hit": d.get("hit"),
         "index": d.get("score"),
@@ -37,10 +38,21 @@ def compare(a, b):
     da, db = describe(a), describe(b)
     same_fp = (da["ruleset_fingerprint"] == db["ruleset_fingerprint"]
                and da["ruleset_fingerprint"] is not None)
+    same_set = (da["scored_set_id"] == db["scored_set_id"]
+                and da["scored_set_id"] is not None)
     assessable = bool(a.get("assessable", True)) and bool(b.get("assessable", True))
-    comparable = same_fp and assessable
+    comparable = same_fp and same_set and assessable
     out = {"a": da, "b": db, "comparable": comparable,
-           "same_fingerprint": same_fp, "assessable": assessable}
+           "same_fingerprint": same_fp, "same_scored_set": same_set,
+           "assessable": assessable}
+    sa, sb = scored_set(a), scored_set(b)
+    if not same_set:
+        out["delta"] = None
+        out["removed_from_scoring"] = sorted(sa - sb)
+        out["added_to_scoring"] = sorted(sb - sa)
+        out["note"] = ("计分集合版本不同（scored_set_id）：指数不可直接比较；"
+                       "只列原始数值与计分范围变化。")
+        return out
     if not assessable:
         out["delta"] = None
         out["note"] = "至少一份结果评估不可用（assessable=false）：不给出差值。"

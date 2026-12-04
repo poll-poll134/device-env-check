@@ -96,7 +96,7 @@ with tempfile.TemporaryDirectory() as d:
     b = json.load(open(new_json, encoding="utf-8"))
     r = sc.compare(a, b)
     check("跨规则集判定为不可比", r["comparable"] is False)
-    check("不可比时不输出差值", "delta" not in r)
+    check("不可比时不输出差值", r.get("delta") is None)
     check("列出移出计分 K04–K07",
           set(r.get("removed_from_scoring", [])) >= {"K04", "K05", "K06", "K07"},
           str(r.get("removed_from_scoring")))
