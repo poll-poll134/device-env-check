@@ -108,6 +108,7 @@ step "评分口径双实现" python3 tests/report_semantics_parity_test.py
 step "首页评分口径提示" python3 tests/ui_home_semantics_test.py
 
 echo "==> 交付与双实现"
+step "parity 覆盖范围" python3 tests/parity_scope_test.py
 step "双实现 parity" ./tests/parity.sh
 step "变异测试（改坏判据必被发现）" ./tests/mutation_test.sh
 step "交付脱敏 canary" ./tests/canary_test.sh

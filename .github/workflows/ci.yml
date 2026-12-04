@@ -197,6 +197,8 @@ jobs:
         run: python3 tests/report_semantics_parity_test.py
       - name: 首页评分口径提示（#197）
         run: python3 tests/ui_home_semantics_test.py
+      - name: parity 覆盖范围
+        run: python3 tests/parity_scope_test.py
       - name: 脱敏语义保持
         run: python3 tests/mask_semantics_test.py
 
