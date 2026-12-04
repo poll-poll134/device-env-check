@@ -21,27 +21,40 @@ import score  # noqa: E402
 
 def current():
     src = open(BI, encoding="utf-8").read()
-    m = re.search(r'RULESET_FINGERPRINT = "([0-9a-f]+)"', src)
-    return src, (m.group(1) if m else None)
+    def grab(name):
+        m = re.search(rf'{name} = "([0-9a-f.]+)"', src)
+        return m.group(1) if m else None
+    return src, grab("RULESET_FINGERPRINT"), grab("SCORED_SET_VERSION"), grab("SCORED_SET_ID")
 
 
 def main():
-    src, have = current()
-    want = score.ruleset_fingerprint()
+    src, have_fp, have_ver, have_id = current()
+    want_fp = score.ruleset_fingerprint()
+    want_ver = score.SCORED_SET_VERSION
+    want_id = score.scored_set_id()
+    checks = [("RULESET_FINGERPRINT", have_fp, want_fp),
+              ("SCORED_SET_VERSION", have_ver, want_ver),
+              ("SCORED_SET_ID", have_id, want_id)]
     if "--check" in sys.argv:
-        if have != want:
-            print(f"[FAIL] BuildInfo.RULESET_FINGERPRINT={have} ≠ score.py 计算={want}")
+        bad = [(n, h, w) for n, h, w in checks if h != w]
+        if bad:
+            for n, h, w in bad:
+                print(f"[FAIL] BuildInfo.{n}={h} ≠ score.py={w}")
             print("       运行 python3 scripts/gen_buildinfo_fingerprint.py 同步")
             return 1
-        print(f"[PASS] BuildInfo 指纹与规则集一致（{want}）")
+        print(f"[PASS] BuildInfo 指纹/计分集合与 score.py 一致"
+              f"（fp={want_fp}，set={want_ver}/{want_id[:16]}…）")
         return 0
-    if have == want:
-        print(f"[OK] 已一致（{want}）")
-        return 0
-    src = re.sub(r'RULESET_FINGERPRINT = "[0-9a-f]+"',
-                 f'RULESET_FINGERPRINT = "{want}"', src)
-    open(BI, "w", encoding="utf-8").write(src)
-    print(f"written: BuildInfo.RULESET_FINGERPRINT {have} -> {want}")
+    changed = False
+    for n, h, w in checks:
+        if h != w:
+            src = re.sub(rf'{n} = "[0-9a-f.]+"', f'{n} = "{w}"', src)
+            print(f"written: BuildInfo.{n} {h} -> {w}")
+            changed = True
+    if changed:
+        open(BI, "w", encoding="utf-8").write(src)
+    else:
+        print(f"[OK] 已一致（fp={want_fp}，set={want_ver}/{want_id[:16]}…）")
     return 0
 
 

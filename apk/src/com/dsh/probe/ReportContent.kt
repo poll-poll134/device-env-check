@@ -148,7 +148,7 @@ object ReportContent {
           + "采集可用性类检查单独列出，缺证据的计分项按未命中处理。")
         val infoAll = r.items.count { it.verdict == "INFO" }
         val infoScored = r.items.count { it.verdict == "INFO" && it.id in JudgeKeys.SCORED_IDS }
-        l("> 计分集合：scored_set_id=${BuildInfo.SCORED_SET_ID}，固定 ${r.scored} 项（K04–K07 不计分）；"
+        l("> 计分集合：scored_set_version=${BuildInfo.SCORED_SET_VERSION}，scored_set_id=${BuildInfo.SCORED_SET_ID.take(16)}…，固定 ${r.scored} 项（K04–K07 不计分）；"
                 + "舍入：一位小数（v1.16.0 起；更早版本的 UI 为整数截断）。")
         l("> INFO/未知：${infoAll} 项（其中计分项内 ${infoScored} 项按未命中处理）。")
         l()
