@@ -52,6 +52,8 @@ with tempfile.TemporaryDirectory() as d:
                    capture_output=True, text=True)
     text = open(md, encoding="utf-8").read() if os.path.exists(md) else ""
     check("生成的报告含规则集限定条款", "内相对指数" in text and "不可直接比较" in text)
+    check("报告含计分集合/舍入/INFO 口径",
+          "计分集合：" in text and "舍入：" in text and "INFO/未知：" in text)
 
 print()
 if fails:

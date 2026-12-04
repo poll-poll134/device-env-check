@@ -92,6 +92,12 @@ def main():
         a(">")
         a(f"> **规则集限定**：本分数是「规则集 {_rs.get('version','?')}（指纹 {(_rs.get('fingerprint') or '?')[:8]}…）内相对指数」。"
           "不同规则集/指纹的分数**不可直接比较**（计分范围与分母不同，例如 1.3.0 起采集可用性项移出评分）。")
+        _sc = (js.get("scoring") or {})
+        a(">")
+        a(f"> 计分集合：v{_sc.get('scored_set', '?')} 起固定 {total} 项（K04–K07 不计分）；"
+          f"舍入：{_sc.get('rounding', 'one_decimal')}（v1.16.0 起为一位小数，更早的 UI 为整数截断）；"
+          f"INFO/未知：{len([r for r in rows if r['verdict'] == 'INFO'])} 项（其中计分项内 "
+          f"{len([r for r in rows if r['id'] in scored_ids and r['verdict'] == 'INFO'])} 项按未命中处理）。")
     else:
         a("**证据不足 · 无法判定**")
         a("")

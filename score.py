@@ -1534,6 +1534,8 @@ def main():
                            capability_summary=capability_summary(capabilities(kv)),
                            ruleset=dict(version=RULESET_VERSION, fingerprint=ruleset_fingerprint(),
                                         checks=len(CHECKS)),
+                           scoring=dict(scored_set="1.3.0", denominator="fixed",
+                                        rounding="one_decimal"),
                            probe=dict(version=kv.get("PROBE_VERSION", "unknown")),
                            raw=mask_kv(kv) if not a.raw_full else kv,
                            raw_masked=not a.raw_full), f, ensure_ascii=False, indent=1)

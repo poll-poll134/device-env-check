@@ -146,6 +146,11 @@ object ReportContent {
                 + "不同规则集的分数不可直接比较。")
         l("> 自规则集 1.3.0 起**计分分母固定**（不随单次采集可用性变化）；"
           + "采集可用性类检查单独列出，缺证据的计分项按未命中处理。")
+        val infoAll = r.items.count { it.verdict == "INFO" }
+        val infoScored = r.items.count { it.verdict == "INFO" && it.id in JudgeKeys.SCORED_IDS }
+        l("> 计分集合：固定 ${r.scored} 项（1.3.0 起；K04–K07 不计分）；"
+                + "舍入：一位小数（v1.16.0 起；更早版本的 UI 为整数截断）。")
+        l("> INFO/未知：${infoAll} 项（其中计分项内 ${infoScored} 项按未命中处理）。")
         l()
 
         // ---- B1 设备画像（观察事实） ----
