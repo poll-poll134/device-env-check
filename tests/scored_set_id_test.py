@@ -78,6 +78,8 @@ r = sc.compare(no_meta, with_meta)
 check("缺失元数据不可比", r["comparable"] is False and r.get("delta") is None)
 check("缺失元数据有明确说明",
       r.get("scored_set_metadata_missing") is True and "缺少" in (r.get("note") or ""))
+check("缺失元数据仍保留计分范围差异字段",
+      "removed_from_scoring" in r and "added_to_scoring" in r)
 
 # 4) 版本变化：同 id 不同 version → 不可比
 v2 = result(version="1.4.0")

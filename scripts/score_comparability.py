@@ -39,6 +39,7 @@ def compare(a, b):
     da, db = describe(a), describe(b)
     same_fp = (da["ruleset_fingerprint"] == db["ruleset_fingerprint"]
                and da["ruleset_fingerprint"] is not None)
+    sa, sb = scored_set(a), scored_set(b)
     metadata_missing = (da["scored_set_id"] is None or db["scored_set_id"] is None
                         or da["scored_set_version"] is None or db["scored_set_version"] is None)
     same_set = (not metadata_missing
@@ -53,6 +54,8 @@ def compare(a, b):
     sa, sb = scored_set(a), scored_set(b)
     if metadata_missing and same_fp:
         out["delta"] = None
+        out["removed_from_scoring"] = sorted(sa - sb)
+        out["added_to_scoring"] = sorted(sb - sa)
         out["note"] = ("缺少 scored_set_id / scored_set_version 元数据："
                        "无法确认计分集合相同，不给出差值。")
         return out
