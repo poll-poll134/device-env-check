@@ -17,7 +17,8 @@ mapfile -t SRC < <(python3 scripts/kotlin_sources.py parity)
     echo "[FAIL] Kotlin 编译失败"; tail -8 "$TMP/kotlinc.log"; exit 2; }
 
 FAILS=0
-for FIX in tests/fixtures/probe-*.txt; do
+# 夹具 + 全部归档证据样本（#197：历史样本也要保证双实现一致）
+for FIX in tests/fixtures/probe-*.txt docs/evidence/data/*-probe.txt; do
   [ -f "$FIX" ] || continue
   NAME="$(basename "$FIX")"
   java -jar "$TMP/parity.jar" "$FIX" > "$TMP/kt.json" 2>"$TMP/java.err" || {
