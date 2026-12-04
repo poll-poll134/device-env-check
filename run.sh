@@ -7,9 +7,11 @@
 #   ./run.sh --build               # 强制重新编译 APK
 #   ./run.sh --capabilities        # 附加：可选专项诊断（Camera/Audio/Codec/GPU，默认关闭）
 #   ./run.sh --runtime-integrity   # 附加：运行时完整性诊断 RI_*（默认关闭，不计分）
+#   ./run.sh --apk <path>          # 指定 APK（默认按修改时间选 apk/out 下最新构建）
 #
 # 退出码: 0 = 健壮度 >= 85；1 = 有失守项；2 = 环境/设备问题
 set -uo pipefail
+CALLER_PWD="$PWD"
 cd "$(dirname "$0")"
 
 SERIAL="${ADB_SERIAL:-}"
@@ -26,6 +28,7 @@ while [ $# -gt 0 ]; do
     --set-baseline) SET_BASELINE=1; shift ;;
     --capabilities) CAPABILITIES=1; shift ;;
     --runtime-integrity) RUNTIME_INTEGRITY=1; shift ;;
+    --apk) APK_ARG="$2"; shift 2 ;;
     -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "未知参数: $1"; exit 2 ;;
   esac
@@ -40,6 +43,17 @@ for cand in apk/out/app-release.apk apk/out/app-dev.apk; do
   [ -f "$cand" ] || continue
   if [ -z "$APK" ] || [ "$cand" -nt "$APK" ]; then APK="$cand"; fi
 done
+APK_ARG="${APK_ARG:-}"
+if [ -n "$APK_ARG" ]; then
+  # 相对路径按**调用者目录**解析（脚本已 cd 到仓库根，不能直接按 cwd 解释）
+  case "$APK_ARG" in
+    /*) : ;;
+    *) APK_ARG="$CALLER_PWD/$APK_ARG" ;;
+  esac
+  [ -f "$APK_ARG" ] || { echo "[FAIL] 指定的 APK 不存在：$APK_ARG" >&2; exit 2; }
+  APK="$APK_ARG"
+  echo "[INFO] 使用指定 APK：$APK"
+fi
 case "$APK" in
   *app-dev.apk)
     echo "[WARN] 使用 dev 构建（debuggable 签名）；正式验证/证据请先构建 release" >&2 ;;
