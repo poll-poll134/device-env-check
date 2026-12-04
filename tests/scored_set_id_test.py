@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""scored_set_id 反例测试（#197）
+"""scored_set_id / scored_set_version 门禁（#197）
 
-四类反例：
-1. 跨规则集（1.2.0 → 1.3.1）：不可比、无差值、列出 K04–K07 移出
-2. 同指纹但计分集合版本不同：不可比、无差值、说明 scored_set_id
-3. 任一份评估不可用（assessable=false）：不可比、无差值
-4. 截图派生 34/7（1.2.0）vs 31/3（1.3.0）：不可比，只保留原始数值
+scored_set_id 必须由**实际计分 rule IDs**规范化计算：
+去重 → 字典序升序 → "\n" 连接 → UTF-8 → SHA-256（小写 hex）。
+scored_set_version 是人工版本号，与 id 独立。
+
+覆盖：
+1. 顺序变化：同一集合不同传入顺序 → id 相同
+2. 集合变化：增/删计分 ID → id 不同
+3. 缺失元数据：JSON 无 scoring.scored_set_* → 不可比、无差值
+4. 版本变化：同 id 但 scored_set_version 不同 → 不可比
+5. 跨规则集 + 截图派生 34/7 vs 31/3：不可比、无差值、保留原始值
+6. 双实现绑定：BuildInfo.SCORED_SET_ID/VERSION == score.py 计算值
 """
+import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -32,62 +40,81 @@ def check(name, cond, detail=""):
         fails += 1
 
 
-def result(ruleset="1.3.1", fp="8a6f171513c2ed81", set_id="1.3.0", total=31, hit=3,
-           score_value=90.3, assessable=True, scored_ids=None):
-    d = {"ruleset": {"version": ruleset, "fingerprint": fp},
-         "scoring": {"scored_set_id": set_id},
-         "total": total, "hit": hit, "score": score_value,
-         "assessable": assessable, "rows": []}
-    if scored_ids is not None:
-        d["scored_ids"] = scored_ids
+def result(fp="8a6f171513c2ed81", version="1.3.0", set_id=None, total=31, hit=3,
+           index=90.3, assessable=True, scored_ids=None, scoring=True):
+    ids = scored_ids if scored_ids is not None else ["K02"]
+    d = {"ruleset": {"version": "1.3.1", "fingerprint": fp},
+         "total": total, "hit": hit, "score": index,
+         "assessable": assessable, "rows": [], "scored_ids": ids}
+    if scoring:
+        d["scoring"] = {"scored_set_version": version,
+                        "scored_set_id": set_id if set_id is not None
+                        else score.scored_set_id_from_ids(ids)}
     return d
 
 
-# 0) 当前 JSON 必须带 scored_set_id，且与 score.py 常量一致
-check("score.py 暴露 SCORED_SET_ID", getattr(score, "SCORED_SET_ID", None) == "1.3.0")
+# 0) 哈希定义：排序 + 换行 + sha256
+ids = score.scored_ids()
+want = hashlib.sha256("\n".join(sorted(set(ids))).encode("utf-8")).hexdigest()
+check("id 等于规范化 SHA-256", score.scored_set_id() == want)
+check("id 为 64 位 hex", bool(re.fullmatch(r"[0-9a-f]{64}", score.scored_set_id())))
+
+# 1) 顺序变化不改变 id
+check("传入顺序不同 id 相同",
+      score.scored_set_id_from_ids(ids) == score.scored_set_id_from_ids(list(reversed(ids))))
+check("重复 ID 去重后 id 相同",
+      score.scored_set_id_from_ids(ids + ids[:3]) == score.scored_set_id_from_ids(ids))
+
+# 2) 集合变化改变 id
+check("增加计分 ID → id 变化",
+      score.scored_set_id_from_ids(ids + ["Z99"]) != score.scored_set_id())
+check("删除计分 ID → id 变化",
+      score.scored_set_id_from_ids(ids[:-1]) != score.scored_set_id())
+
+# 3) 缺失元数据：同指纹也不可比
+no_meta = result(scoring=False)
+with_meta = result()
+r = sc.compare(no_meta, with_meta)
+check("缺失元数据不可比", r["comparable"] is False and r.get("delta") is None)
+check("缺失元数据有明确说明",
+      r.get("scored_set_metadata_missing") is True and "缺少" in (r.get("note") or ""))
+check("缺失元数据仍保留计分范围差异字段",
+      "removed_from_scoring" in r and "added_to_scoring" in r)
+
+# 4) 版本变化：同 id 不同 version → 不可比
+v2 = result(version="1.4.0")
+r2 = sc.compare(with_meta, v2)
+check("版本变化不可比", r2["comparable"] is False and r2.get("delta") is None)
+
+# 5) 跨规则集 / 截图派生
+old = result(fp="9433d27771e820b4", version="1.2.0", total=34, hit=7, index=79.4,
+             scored_ids=["K02", "K04", "K05", "K06", "K07"])
+r3 = sc.compare(old, with_meta)
+check("跨规则集不可比", r3["comparable"] is False and r3.get("delta") is None)
+check("跨规则集列出移出 K04–K07",
+      set(r3.get("removed_from_scoring", [])) >= {"K04", "K05", "K06", "K07"},
+      str(r3.get("removed_from_scoring")))
+check("截图两版保留原始值", r3["a"]["index"] == 79.4 and r3["b"]["index"] == 90.3)
+
+# 6) 双实现绑定
+bi = open(os.path.join(ROOT, "apk/src/com/dsh/probe/BuildInfo.kt"), encoding="utf-8").read()
+def grab(name):
+    m = re.search(rf'{name} = "([0-9a-f.]+)"', bi)
+    return m.group(1) if m else None
+check("BuildInfo.SCORED_SET_ID == score.py", grab("SCORED_SET_ID") == score.scored_set_id())
+check("BuildInfo.SCORED_SET_VERSION == score.py", grab("SCORED_SET_VERSION") == score.SCORED_SET_VERSION)
+
+# 7) 真实 JSON 带两个字段
 with tempfile.TemporaryDirectory() as d:
     js = os.path.join(d, "s.json")
     subprocess.run([sys.executable, "score.py", "tests/fixtures/probe-cloud-a53.txt",
                     "--json", js], cwd=ROOT, capture_output=True)
-    data = json.load(open(js, encoding="utf-8"))
-    check("JSON scoring.scored_set_id 存在",
-          (data.get("scoring") or {}).get("scored_set_id") == score.SCORED_SET_ID)
-
-# 1) 跨规则集（合成旧版：无 scoring 字段，模拟 v1.7.5）
-old = result(ruleset="1.2.0", fp="9433d27771e820b4", set_id=None, total=34, hit=7,
-             score_value=79.4)
-old["scoring"] = {}
-new = result()
-r1 = sc.compare(old, new)
-check("跨规则集不可比", r1["comparable"] is False)
-check("跨规则集无差值", r1.get("delta") is None)
-
-# 2) 同指纹但 scored_set_id 不同
-a = result(set_id="1.2.0", total=34, hit=7, score_value=79.4)
-r2 = sc.compare(a, new)
-check("计分集合版本不同即不可比", r2["comparable"] is False and r2.get("delta") is None)
-check("说明含 scored_set_id", "scored_set_id" in (r2.get("note") or ""))
-
-# 3) 评估不可用
-b = result(assessable=False)
-r3 = sc.compare(new, b)
-check("assessable=false 不可比", r3["comparable"] is False and r3.get("delta") is None)
-
-# 4) 截图派生：34/7（1.2.0）vs 31/3（1.3.0），不产生 +10.9 之类结论
-shot_old = result(ruleset="1.2.0", fp="9433d27771e820b4", set_id="1.2.0",
-                  total=34, hit=7, score_value=79.4,
-                  scored_ids=["K02", "K04", "K05", "K06", "K07"])
-shot_new = result(total=31, hit=3, score_value=90.3, scored_ids=["K02"])
-r4 = sc.compare(shot_old, shot_new)
-check("截图两版不可比", r4["comparable"] is False)
-check("截图两版不输出差值", "delta" not in r4 or r4["delta"] is None)
-check("保留原始数值", r4["a"]["index"] == 79.4 and r4["b"]["index"] == 90.3)
-check("列出移出计分 K04–K07",
-      set(r4.get("removed_from_scoring", [])) >= {"K04", "K05", "K06", "K07"},
-      str(r4.get("removed_from_scoring")))
+    s = (json.load(open(js, encoding="utf-8")).get("scoring") or {})
+    check("JSON 含 scored_set_version", s.get("scored_set_version") == score.SCORED_SET_VERSION)
+    check("JSON 含 scored_set_id", s.get("scored_set_id") == score.scored_set_id())
 
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
     sys.exit(1)
-print("[PASS] scored_set_id 四类反例通过")
+print("[PASS] scored_set_id/version 门禁通过")

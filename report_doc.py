@@ -94,7 +94,7 @@ def main():
           "不同规则集/指纹的分数**不可直接比较**（计分范围与分母不同，例如 1.3.0 起采集可用性项移出评分）。")
         _sc = (js.get("scoring") or {})
         a(">")
-        a(f"> 计分集合：scored_set_id={_sc.get('scored_set_id', '?')}，固定 {total} 项（K04–K07 不计分）；"
+        a(f"> 计分集合：scored_set_version={_sc.get('scored_set_version', '?')}，scored_set_id={(_sc.get('scored_set_id') or '?')[:16]}…，固定 {total} 项（K04–K07 不计分）；"
           f"舍入：{_sc.get('rounding', 'one_decimal')}（v1.16.0 起为一位小数，更早的 UI 为整数截断）；"
           f"INFO/未知：{len([r for r in rows if r['verdict'] == 'INFO'])} 项（其中计分项内 "
           f"{len([r for r in rows if r['id'] in scored_ids and r['verdict'] == 'INFO'])} 项按未命中处理）。")
