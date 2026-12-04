@@ -73,6 +73,11 @@ if os.path.exists(guide):
     check("架构指导声明泛硬件只保留为 opt-in 资产",
           "opt-in" in g and "不得进入默认执行" in g)
 
+# 可比范围必须写清（#197 B2）
+check("产品愿景写明同规则集内可比",
+      "同一规则集/指纹内" in open(os.path.join(ROOT, "docs/product-vision.md"),
+                                    encoding="utf-8").read())
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")
