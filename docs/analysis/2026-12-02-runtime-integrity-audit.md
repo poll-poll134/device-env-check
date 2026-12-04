@@ -240,9 +240,12 @@ suspect = 可执行(perms x) ∧ 关键词命中 ∧ 不在 allowlist（/system/
 | 云机 3878（release） | 正式签名 | 328 | 1 | 1068 | 5 | 10 | none | 88 行 |
 | 云机 3878（**debuggable dev**） | debug 签名 + `--debug-mode` | 328 | 1 | 1068 | 5 | 6 | none | 88 行 |
 | **真机 PJA110**（Android 16） | release | **455** | 1 | **1180** | 5 | 8 | none | **215 行** |
+| 模拟器 A16 | release | 361 | 3 | 1042 | 3 | 8 | none | 166 行 |
+| 模拟器 A16 | **debuggable dev** | 361 | 3 | 1042 | 3 | 6 | none | 166 行 |
 
-- **debuggable 构建没有产生任何"可疑"信号**（`suspect=none`），`exec/anonExec/system_lib/jit` 完全一致；
-  仅 `app_lib` 与 `total` 有差异（依赖打包/堆状态），不能当风险信号。
+- **debuggable 构建没有产生任何"可疑"信号**（`suspect=none`）：云机与 A16 模拟器两个环境结论一致，
+  `exec/anonExec/system_lib/jit/mountinfo` 完全相同；仅 `app_lib` 与 `total` 有差异（依赖打包/堆状态），
+  不能当风险信号。
 - **JIT 存在（jit=5）是正常现象**：正常 release 与 debuggable 构建都有，不能把"可执行匿名映射/JIT"当风险。
 - `build_apk.sh` 的 dev 变体现在真正带 `--debug-mode`（正式包不受影响），
   使"调试构建反例"可复现；此前 dev 只是 debug 签名、并未标记 debuggable。
