@@ -11,6 +11,7 @@
 #
 # 退出码: 0 = 健壮度 >= 85；1 = 有失守项；2 = 环境/设备问题
 set -uo pipefail
+CALLER_PWD="$PWD"
 cd "$(dirname "$0")"
 
 SERIAL="${ADB_SERIAL:-}"
@@ -44,6 +45,11 @@ for cand in apk/out/app-release.apk apk/out/app-dev.apk; do
 done
 APK_ARG="${APK_ARG:-}"
 if [ -n "$APK_ARG" ]; then
+  # 相对路径按**调用者目录**解析（脚本已 cd 到仓库根，不能直接按 cwd 解释）
+  case "$APK_ARG" in
+    /*) : ;;
+    *) APK_ARG="$CALLER_PWD/$APK_ARG" ;;
+  esac
   [ -f "$APK_ARG" ] || { echo "[FAIL] 指定的 APK 不存在：$APK_ARG" >&2; exit 2; }
   APK="$APK_ARG"
   echo "[INFO] 使用指定 APK：$APK"

@@ -37,6 +37,7 @@ check("用法说明含两个开关",
 
 check("支持 --apk 指定 APK", "--apk)" in sh and "APK_ARG" in sh)
 check("指定 APK 不存在时报错", "指定的 APK 不存在" in sh)
+check("相对路径按调用者目录解析", 'CALLER_PWD="$PWD"' in sh and 'APK_ARG="$CALLER_PWD/$APK_ARG"' in sh)
 check("旧 APK 未输出 RI_* 时告警", "[WARN] 探针未输出 RI_*" in sh)
 check("旧 APK 未标记 opt-in 时告警", "[WARN] 探针未标记 PROBE_OPT_IN" in sh)
 
