@@ -96,7 +96,7 @@ def main():
         a(">")
         a(f"> 计分集合：v{_sc.get('scored_set', '?')} 起固定 {total} 项（K04–K07 不计分）；"
           f"舍入：{_sc.get('rounding', 'one_decimal')}（v1.16.0 起为一位小数，更早的 UI 为整数截断）；"
-          f"INFO/未知：{len(info)} 项（其中计分项内 "
+          f"INFO/未知：{len([r for r in rows if r['verdict'] == 'INFO'])} 项（其中计分项内 "
           f"{len([r for r in rows if r['id'] in scored_ids and r['verdict'] == 'INFO'])} 项按未命中处理）。")
     else:
         a("**证据不足 · 无法判定**")

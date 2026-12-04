@@ -91,6 +91,14 @@ with tempfile.TemporaryDirectory() as d:
           str(r.get("removed_from_scoring")))
     check("附带不可直接比较说明", "不可直接比较" in (r.get("note") or ""))
 
+    # 同指纹但评估不可用 → 不给差值（Codex P2）
+    import copy
+    b2 = copy.deepcopy(b)
+    b2["assessable"] = False
+    r2 = sc.compare(b, b2)
+    check("评估不可用时不比较", r2["comparable"] is False and r2.get("delta") is None,
+          str(r2)[:160])
+
 print()
 if fails:
     print(f"[FAIL] {fails} 项")

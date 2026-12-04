@@ -35,9 +35,16 @@ def describe(d):
 
 def compare(a, b):
     da, db = describe(a), describe(b)
-    comparable = (da["ruleset_fingerprint"] == db["ruleset_fingerprint"]
-                  and da["ruleset_fingerprint"] is not None)
-    out = {"a": da, "b": db, "comparable": comparable}
+    same_fp = (da["ruleset_fingerprint"] == db["ruleset_fingerprint"]
+               and da["ruleset_fingerprint"] is not None)
+    assessable = bool(a.get("assessable", True)) and bool(b.get("assessable", True))
+    comparable = same_fp and assessable
+    out = {"a": da, "b": db, "comparable": comparable,
+           "same_fingerprint": same_fp, "assessable": assessable}
+    if not assessable:
+        out["delta"] = None
+        out["note"] = "至少一份结果评估不可用（assessable=false）：不给出差值。"
+        return out
     if comparable:
         out["delta"] = None if None in (da["index"], db["index"]) else round(db["index"] - da["index"], 1)
         return out
