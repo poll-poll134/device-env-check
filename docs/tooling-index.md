@@ -10,6 +10,7 @@
 | `scripts/attribution_run.py` | 客户现场多轮归因运行器（#156 P0） |
 | `scripts/capability_trend.py` | 能力分层趋势（#88） |
 | `scripts/coverage_report.py` | 证据覆盖度看板（#76） |
+| `scripts/env_identity_diff.py` | 环境身份对比（判断两次采集是否同一环境） |
 | `scripts/evidence_consistency.py` | 证据记录一致性审计：记录声明 vs 样本实际 vs 冻结重放 |
 | `scripts/evidence_privacy_scan.py` | 证据/夹具隐私扫描：防止明文标识进入公开仓库 |
 | `scripts/fence_discrimination.py` | 风控围栏判别力审计（P1） |
