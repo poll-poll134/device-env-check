@@ -66,6 +66,21 @@ except ValueError as e:
     check("版本不匹配应报错", "1.19.0" in str(e) and "1.20.0" in str(e), str(e))
 
 
+def low_coverage(d):
+    open(os.path.join(d, "03-summary.txt"), "w").write("model=X\nscore=0\nhit=0\nscored=3\n")
+
+
+expect_error("计分覆盖过低报错", low_coverage)
+
+
+def suppressed(d):
+    pth = os.path.join(d, "01-report.md")
+    txt = open(pth, encoding="utf-8").read().replace("相对指数", "指数被抑制")
+    open(pth, "w").write(txt)
+
+
+expect_error("无可解析相对指数报错", suppressed)
+
 expect_error("summary 字段不全报错",
              lambda d: open(os.path.join(d, "03-summary.txt"), "w").write("model=X\n"))
 
