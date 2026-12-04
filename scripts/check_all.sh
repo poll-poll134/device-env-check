@@ -105,6 +105,7 @@ step "multiround opt-in" python3 tests/multiround_optin_test.py
 step "环境身份对比" python3 tests/env_identity_diff_test.py
 step "截图派生回归" python3 tests/screenshot_regression_test.py
 step "评分口径双实现" python3 tests/report_semantics_parity_test.py
+step "首页评分口径提示" python3 tests/ui_home_semantics_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh
