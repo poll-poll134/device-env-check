@@ -33,6 +33,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import frozen_replay as fr  # noqa: E402
+import env_identity_diff as eid  # noqa: E402
 
 
 def bundle_probe(bundle, workdir):
@@ -142,7 +143,7 @@ def hit_changes(rounds):
     return out
 
 
-def decision_summary(rounds, agg):
+def decision_summary(rounds, agg, identity=None):
     """把聚合结果压成可复核的结论（客户报告最前面看这个）。
 
     关键：判定必须由数据推导——不能假设"命中数不变"，也不能把"轮次间抖动"
@@ -189,6 +190,9 @@ def decision_summary(rounds, agg):
                  f"新实现 A={fmt(hits['new_A'])} B={fmt(hits['new_B'])}")
     hit_changed = (set(hits["old_A"]) != set(hits["new_A"])
                    or set(hits["old_B"]) != set(hits["new_B"]))
+    if identity and identity.get("A_vs_B"):
+        lines.append(f"- **环境身份**：A/B 有 {len(identity['A_vs_B'])} 项身份字段不同；"
+                     "输入差异可能来自环境，而不是版本。")
     lines.append(f"- 分类计数：scope_stable={cnt.get('scope_stable',0)}、"
                  f"impl_stable={cnt.get('impl_stable',0)}、input_stable={cnt.get('input_stable',0)}、"
                  f"jitter={cnt.get('jitter',0)}、none={cnt.get('none',0)}")
@@ -212,17 +216,31 @@ def decision_summary(rounds, agg):
     return lines
 
 
-def to_markdown(rounds, agg, provenance, old, new):
+def to_markdown(rounds, agg, provenance, old, new, identity=None):
     pns = ["A", "B"]
     lines = ["# 客户现场归因（多轮）", "",
              f"- 旧实现：`{old}`；新实现：`{new}`",
              f"- 轮次：{len(rounds)} 轮", "",
              ""]
-    lines += decision_summary(rounds, agg)
+    lines += decision_summary(rounds, agg, identity)
     lines += ["## 输入核对", "", "| 组 | 轮 | PROBE_VERSION | 包内 summary |", "|---|---|---|---|"]
     for group in ("A", "B"):
         for i, p in enumerate(provenance[group], 1):
             lines.append(f"| {group} | {i} | {p['version']} | {p['summary'] or '-'} |")
+    lines += ["", "## 环境身份", ""]
+    identity = identity or {}
+    a_vs_b = identity.get("A_vs_B") or []
+    lines.append(f"- A 组 vs B 组：{'身份一致' if not a_vs_b else f'**{len(a_vs_b)} 项身份字段不同**'}")
+    for c in a_vs_b:
+        lines.append(f"  - `{c['key']}`: {str(c['old'])[:40]!r} → {str(c['new'])[:40]!r}")
+    for label in ("A_rounds", "B_rounds"):
+        ch = identity.get(label) or []
+        lines.append(f"- {label.replace('_rounds',' 组轮次间')}："
+                     f"{'一致' if not ch else f'{len(ch)} 项不同'}")
+    if a_vs_b:
+        lines.append("")
+        lines.append("> A/B 身份字段不同：输入差异可能来自环境而非版本；"
+                     "归因前应先确认是否同一实例/同一注入配置。")
     lines += ["", "## 每轮四格结果", ""]
     for i, r in enumerate(rounds, 1):
         lines += [f"### 第 {i} 轮", "", "| 版本 | 输入 | 规则集 | 分母 | 命中 | 指数 |", "|---|---|---|---|---|---|"]
@@ -288,6 +306,14 @@ def main():
         pb = [bundle_probe(p, d) for p in a.b]
         prov = {"A": [{"version": v, "summary": s} for _, v, s in pa],
                 "B": [{"version": v, "summary": s} for _, v, s in pb]}
+        # 环境身份：先判断 A/B 是否同一环境，再谈版本差异（避免把环境变化归因为版本）
+        def ident(p, q):
+            return eid.diff(eid.load(p), eid.load(q))
+        identity = {
+            "A_vs_B": ident(pa[0][0], pb[0][0]),
+            "A_rounds": ident(pa[0][0], pa[1][0]) if len(pa) > 1 else [],
+            "B_rounds": ident(pb[0][0], pb[1][0]) if len(pb) > 1 else [],
+        }
         # 版本核对（不阻断，但显著提示）
         bad = []
         for group, items, want in (("A", pa, a.old.lstrip("v")), ("B", pb, a.new.lstrip("v"))):
@@ -314,7 +340,7 @@ def main():
             for impl in ("old", "new"):
                 r[impl] = {"A": r[impl][A], "B": r[impl][B]}
         agg = aggregate(rounds)
-        md = to_markdown(rounds, agg, prov, a.old, a.new)
+        md = to_markdown(rounds, agg, prov, a.old, a.new, identity)
         if a.md:
             open(a.md, "w", encoding="utf-8").write(md)
             print(f"已写入 {a.md}")
@@ -322,7 +348,8 @@ def main():
             print(md)
         if a.json:
             open(a.json, "w", encoding="utf-8").write(
-                json.dumps({"provenance": prov, "rounds": rounds, "aggregate": agg},
+                json.dumps({"provenance": prov, "identity": identity,
+                            "rounds": rounds, "aggregate": agg},
                            ensure_ascii=False, indent=1))
     return 0
 
