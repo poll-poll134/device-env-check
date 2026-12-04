@@ -29,7 +29,7 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REQUIRED = ("01-report.md", "03-summary.txt")
+REQUIRED = ("01-report.md", "03-summary.txt", "02-raw-data.txt")
 
 
 def parse_summary(text):
@@ -84,6 +84,10 @@ def validate_export(dirpath, expect_probe_version=None):
                 "不给出相对指数"):
         if bad in report:
             raise ValueError(f"报告含「{bad}」，采集中断/不可用，拒绝验收")
+    raw = open(os.path.join(dirpath, "02-raw-data.txt"), encoding="utf-8", errors="replace").read()
+    for marker in ("WATCHDOG", "FATAL"):
+        if marker in raw:
+            raise ValueError(f"原始数据含采集失败标记 {marker}，拒绝验收")
 
     result = {"summary": summary, "scored_set_id": scored_set_id_from_report(report),
               "report_checks": checks}

@@ -1,0 +1,4 @@
+# 合成夹具：仅用于校验器测试，不是真实 probe
+PROBE_VERSION=1.20.0
+B_MODEL=SM-A5360
+B_SOC_MODEL=SM-A5360

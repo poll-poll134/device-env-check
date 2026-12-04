@@ -88,6 +88,13 @@ def insufficient(d):
 
 
 expect_error("App 证据不足标记报错", insufficient)
+
+
+def watchdog(d):
+    open(os.path.join(d, "02-raw-data.txt"), "a").write("X_WATCHDOG=1\n")
+
+
+expect_error("raw 含 WATCHDOG 报错", watchdog)
 expect_error("summary 字段不全报错",
              lambda d: open(os.path.join(d, "03-summary.txt"), "w").write("model=X\n"))
 
