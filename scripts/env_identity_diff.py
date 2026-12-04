@@ -26,7 +26,7 @@ IDENTITY_KEYS = [
     "B_SECPATCH", "B_TAGS", "B_TYPE", "B_HOST", "B_BUILD_DATE",
     "B_SOC_MODEL", "B_SOC_MANUFACTURER", "B_BOARD", "B_HARDWARE", "B_ABIS",
     "CAM_COUNT", "CAM_IDS",
-    "P_FEATURE_COUNT", "P_PKG_COUNT", "F_PERMS_NIKGAPPS",
+    "P_FEATURE_COUNT", "P_FEATURES", "P_PKG_COUNT", "F_PERMS_NIKGAPPS",
     "V_HAS_VIBRATOR", "V_AMPLITUDE",
     "F_CPU_PARTS", "F_CPU_CORES",
     "G_VSIM_PROP_COUNT", "G_gsm_version_ril-impl",
@@ -41,6 +41,19 @@ def load(path):
             k, _, v = line.rstrip("\n").partition("=")
             kv[k.strip()] = v.strip()
     return kv
+
+
+MIN_IDENTITY_KEYS = 5
+
+
+def brief(v):
+    """长值用摘要显示，避免把整串 feature 列表打到终端。"""
+    if v is None:
+        return v
+    if len(v) <= 120:
+        return v
+    import hashlib
+    return f"<len={len(v)} sha256={hashlib.sha256(v.encode()).hexdigest()[:12]}>"
 
 
 def diff(old, new):
@@ -59,6 +72,13 @@ def main():
         print("用法: python3 scripts/env_identity_diff.py <旧-probe> <新-probe> [--json out]")
         return 2
     old, new = load(sys.argv[1]), load(sys.argv[2])
+    # 输入校验：探针缺少身份字段时不能判"同一环境"（Codex P2）
+    for label, kv in (("旧", old), ("新", new)):
+        present = sum(1 for k in IDENTITY_KEYS if k in kv)
+        if present < MIN_IDENTITY_KEYS:
+            print(f"[FAIL] {label}输入不像是有效探针：仅 {present} 个身份字段"
+                  f"（至少需要 {MIN_IDENTITY_KEYS} 个）")
+            return 1
     changes = diff(old, new)
     print(f"对比：{sys.argv[1]} → {sys.argv[2]}")
     if not changes:
@@ -66,9 +86,7 @@ def main():
     else:
         print(f"结论：环境身份已变化（{len(changes)} 项）")
         for c in changes:
-            a = (c["old"] or "")[:60]
-            b = (c["new"] or "")[:60]
-            print(f"  - {c['key']}: {a!r} → {b!r}")
+            print(f"  - {c['key']}: {brief(c['old'])!r} → {brief(c['new'])!r}")
     if "--json" in sys.argv:
         out = sys.argv[sys.argv.index("--json") + 1]
         json.dump({"old": sys.argv[1], "new": sys.argv[2],

@@ -48,6 +48,17 @@ with tempfile.TemporaryDirectory() as d:
     check("结论为环境已变化", data.get("same_environment") is False)
     # 构建身份未变：不是整机重建
     check("构建指纹未变", "B_FINGERPRINT" not in keys)
+    # Codex P2：无效输入必须报错（不能判"同一环境"）
+    empty = os.path.join(d, "empty.txt")
+    open(empty, "w").write("")
+    r2 = subprocess.run([sys.executable, "scripts/env_identity_diff.py", empty, empty],
+                        cwd=ROOT, capture_output=True, text=True)
+    check("空输入被拒绝", r2.returncode == 1 and "不像是有效探针" in r2.stdout,
+          r2.stdout[-200:])
+    # Codex P2：feature 值本身也纳入对比（不只是计数）
+    check("P_FEATURES 纳入身份字段",
+          "P_FEATURES" in open(os.path.join(ROOT, "scripts/env_identity_diff.py"),
+                               encoding="utf-8").read())
 
 print()
 if fails:
