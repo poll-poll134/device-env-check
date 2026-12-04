@@ -147,7 +147,7 @@ object Ui {
             gravity = Gravity.CENTER
             setPadding(0, 26, 0, 0)
         })
-        root.addView(tv(ctx, "相对指数", 12f, DIM).apply { gravity = Gravity.CENTER })
+        root.addView(tv(ctx, "相对指数（规则集内）", 12f, DIM).apply { gravity = Gravity.CENTER })
 
         val verdict = when {
             kv.isEmpty() -> "未采集到数据"
