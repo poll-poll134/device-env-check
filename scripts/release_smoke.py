@@ -80,7 +80,8 @@ def validate_export(dirpath, expect_probe_version=None):
         raise ValueError(f"计分覆盖过低（scored={summary['scored']}），疑似采集失败")
     if not re.search(r"相对指数[^\d]*(\d+(?:\.\d+)?)\s*/\s*100", report):
         raise ValueError("报告没有可解析的相对指数，疑似采集失败或被抑制")
-    for bad in ("无法判定", "评估不可用", "采集失败"):
+    for bad in ("无法判定", "评估不可用", "采集失败", "证据不足 · 本报告不给出相对指数",
+                "不给出相对指数"):
         if bad in report:
             raise ValueError(f"报告含「{bad}」，采集中断/不可用，拒绝验收")
 

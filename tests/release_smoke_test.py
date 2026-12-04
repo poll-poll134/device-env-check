@@ -81,6 +81,13 @@ def suppressed(d):
 
 expect_error("无可解析相对指数报错", suppressed)
 
+def insufficient(d):
+    pth = os.path.join(d, "01-report.md")
+    txt = open(pth, encoding="utf-8").read() + "\n证据不足 · 本报告不给出相对指数\n"
+    open(pth, "w").write(txt)
+
+
+expect_error("App 证据不足标记报错", insufficient)
 expect_error("summary 字段不全报错",
              lambda d: open(os.path.join(d, "03-summary.txt"), "w").write("model=X\n"))
 
