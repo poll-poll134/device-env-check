@@ -46,6 +46,20 @@ def evidence_records():
     return m
 
 
+def record_ruleset(records):
+    """从证据记录里读采集时规则集（版本/指纹）；无记录返回 None。"""
+    import re
+    for rel in records:
+        try:
+            text = open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace").read()
+        except Exception:
+            continue
+        m = re.search(r"规则集 \| ([0-9.]+) / `([0-9a-f]+)`", text)
+        if m:
+            return (m.group(1), m.group(2))
+    return None
+
+
 def build():
     recs = evidence_records()
     rows = []
@@ -63,6 +77,7 @@ def build():
             "scored": d,
             "index": idx,
             "records": recs.get(base, []),
+            "record_ruleset": record_ruleset(recs.get(base, [])),
         })
     return rows
 
@@ -76,16 +91,18 @@ def to_markdown(rows):
         f"当前规则集 {_s.RULESET_VERSION}（`{_s.ruleset_fingerprint()}`）。",
         "> 分数按**当前规则集**重算；历史版本当时分数见对应证据记录。",
         "",
-        "| 样本 | 设备 | 系统 | 探针 | 命中/计分 | 当前规则指数 | 证据记录 |",
-        "|---|---|---|---|---|---|---|",
+        "| 样本 | 设备 | 系统 | 探针 | 采集时规则集 | 命中/计分 | 当前规则指数 | 证据记录 |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         recs = "、".join(
             f"[{os.path.basename(x)}]({os.path.relpath(x, 'docs')})" for x in r["records"]
         ) or "（未引用）"
+        rs = r.get("record_ruleset")
+        rs_text = f"{rs[0]} / `{rs[1][:8]}…`" if rs else "-"
         lines.append(
             f"| `{r['file']}` | {r['brand']} {r['model']} | {r['os']} | {r['probe']} | "
-            f"{r['hits']}/{r['scored']} | {r['index']} | {recs} |")
+            f"{rs_text} | {r['hits']}/{r['scored']} | {r['index']} | {recs} |")
     lines += ["", "## 说明", "",
               "- 「当前规则指数」按现行规则集重算，**不等同于**该样本当时发布的分数；",
               "- 跨规则集不可直接比较（见 `docs/release-verification.md` 与报告口径）；",

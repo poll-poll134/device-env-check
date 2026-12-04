@@ -39,7 +39,7 @@ check(f"覆盖全部 {len(files)} 份样本", all(f"`{f}`" in doc for f in files
 for name, idx in (("real-pja110-v1180-probe.txt", "100.0"),
                   ("v1180-cloud-3878-1202-probe.txt", "74.2"),
                   ("v160-redmi-probe.txt", "35.5")):
-    m = re.search(rf"\| `{re.escape(name)}` \|[^\n]*\| ({re.escape(idx)}) \|", doc)
+    m = re.search(rf"\| `{re.escape(name)}` \|.*\| ({re.escape(idx)}) \|", doc)
     check(f"{name} 当前规则指数 {idx}", bool(m))
 
 links = re.findall(r"\]\((evidence/[^)]+\.md)\)", doc)
