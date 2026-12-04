@@ -33,6 +33,7 @@
 | `scripts/release_preflight.py` | 发布前检查（release preflight） |
 | `scripts/release_record_audit.py` | 历史发布记录审计：docs/releases/*.md ↔ docs/evidence/*-manifest.json |
 | `scripts/score_attribution.py` | 评分归因：对比两份原始采集，逐项解释相对指数差异（P0） |
+| `scripts/score_comparability.py` | 跨规则集可比性判定（#197） |
 | `scripts/score_model_preview.py` | 评分模型离线预览（#158 交付 3/4） |
 | `scripts/signal_durability.py` | 判据信号耐久性分析（P1） |
 | `scripts/signal_gap_audit.py` | 漏报面审计：找出「区分云机/真机但未被任何判据使用」的采集键（P1） |

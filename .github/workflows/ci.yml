@@ -191,6 +191,8 @@ jobs:
         run: python3 tests/multiround_optin_test.py
       - name: 环境身份对比
         run: python3 tests/env_identity_diff_test.py
+      - name: 截图派生回归（#197，非原始 probe）
+        run: python3 tests/screenshot_regression_test.py
       - name: 脱敏语义保持
         run: python3 tests/mask_semantics_test.py
 

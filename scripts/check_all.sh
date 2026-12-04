@@ -103,6 +103,7 @@ step "run.sh opt-in 开关" python3 tests/run_optin_flags_test.py
 step "工具包自包含" python3 tests/tooling_package_test.py
 step "multiround opt-in" python3 tests/multiround_optin_test.py
 step "环境身份对比" python3 tests/env_identity_diff_test.py
+step "截图派生回归" python3 tests/screenshot_regression_test.py
 
 echo "==> 交付与双实现"
 step "双实现 parity" ./tests/parity.sh
