@@ -36,6 +36,6 @@
 
 ```bash
 ./scripts/multiround.sh <ip:port> 3 /tmp/mr
-python3 scripts/stability.py /tmp/mr
+python3 scripts/stability.py /tmp/mr/round-*        # 传轮次目录（不支持直接传根目录）
 python3 scripts/env_identity_diff.py /tmp/mr/round-1/probe-zero.txt /tmp/mr/round-3/probe-zero.txt
 ```
