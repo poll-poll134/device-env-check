@@ -201,6 +201,8 @@ jobs:
         run: python3 tests/parity_scope_test.py
       - name: scored_set_id 反例（#197）
         run: python3 tests/scored_set_id_test.py
+      - name: 发布包 App 导出校验
+        run: python3 tests/release_smoke_test.py
       - name: 脱敏语义保持
         run: python3 tests/mask_semantics_test.py
 
