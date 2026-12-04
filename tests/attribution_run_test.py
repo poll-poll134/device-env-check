@@ -62,6 +62,10 @@ with tempfile.TemporaryDirectory() as d:
     check("A 组版本 1.7.5", all(x["version"] == "1.7.5" for x in prov.get("A", [])))
     check("B 组版本 1.18.0", all(x["version"] == "1.18.0" for x in prov.get("B", [])))
 
+    ident = data.get("identity") or {}
+    check("JSON 含环境身份对比", "A_vs_B" in ident)
+    check("合成 A/B 身份有差异", ident.get("same") is False, str(ident.get("A_vs_B"))[:120])
+    check("身份覆盖逐轮记录", len(ident.get("coverage", {}).get("A", [])) == 2)
     agg = {x["rule_id"]: x["flag"] for x in data.get("aggregate", [])}
     scope = {k for k, v in agg.items() if v == "scope_stable"}
     check("K04–K07 判为 scope_stable", scope == {"K04", "K05", "K06", "K07"}, str(sorted(scope)))
@@ -70,6 +74,8 @@ with tempfile.TemporaryDirectory() as d:
     check("报告包含输入核对与聚合分类",
           "## 输入核对" in md_text and "## 三轮聚合分类" in md_text)
     check("报告包含结论摘要", "## 结论摘要" in md_text)
+    check("报告包含环境身份段", "## 环境身份" in md_text)
+    check("报告标注环境身份已变化", "环境身份已变化" in md_text, md_text[:200])
     check("结论摘要给出判定", "**判定**" in md_text)
     # 合成输入 A/B 不同（Redmi vs 云机）→ 应判为输入差异
     check("输入不同时判定为输入差异", "两份输入存在差异" in md_text, md_text[:200])

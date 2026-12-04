@@ -33,6 +33,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import frozen_replay as fr  # noqa: E402
+import env_identity_diff as eid  # noqa: E402
 
 
 def bundle_probe(bundle, workdir):
@@ -65,6 +66,30 @@ def bundle_probe(bundle, workdir):
     if sm and os.path.exists(sm):
         summary = dict(re.findall(r"^(\w+)=(.*)$", open(sm, encoding="utf-8").read(), re.M))
     return raw, version, summary
+
+
+def build_identity(pa, pb):
+    """逐轮对比环境身份（A_i vs B_i、同组相邻轮次），并校验字段覆盖。
+
+    Codex P2：不能只看前两轮；输入字段不足时不能报"一致"。
+    """
+    def coverage(kv):
+        return sum(1 for k in eid.IDENTITY_KEYS if k in kv)
+
+    prov_a = [eid.load(p) for p, _, _ in pa]
+    prov_b = [eid.load(p) for p, _, _ in pb]
+    cov = {"A": [coverage(kv) for kv in prov_a], "B": [coverage(kv) for kv in prov_b]}
+    enough = all(c >= eid.MIN_IDENTITY_KEYS for c in cov["A"] + cov["B"])
+    per_round = [{"round": i + 1, "changed": eid.diff(prov_a[i], prov_b[i])}
+                 for i in range(min(len(prov_a), len(prov_b)))]
+    rounds_a = [{"from": i + 1, "to": i + 2, "changed": eid.diff(prov_a[i], prov_a[i + 1])}
+                for i in range(len(prov_a) - 1)]
+    rounds_b = [{"from": i + 1, "to": i + 2, "changed": eid.diff(prov_b[i], prov_b[i + 1])}
+                for i in range(len(prov_b) - 1)]
+    any_change = any(x["changed"] for x in per_round + rounds_a + rounds_b)
+    return {"coverage": cov, "enough_identity": enough,
+            "A_vs_B": per_round, "A_rounds": rounds_a, "B_rounds": rounds_b,
+            "same": (False if any_change else (True if enough else None))}
 
 
 def run(one_round, old, new):
@@ -142,7 +167,7 @@ def hit_changes(rounds):
     return out
 
 
-def decision_summary(rounds, agg):
+def decision_summary(rounds, agg, identity=None):
     """把聚合结果压成可复核的结论（客户报告最前面看这个）。
 
     关键：判定必须由数据推导——不能假设"命中数不变"，也不能把"轮次间抖动"
@@ -189,6 +214,12 @@ def decision_summary(rounds, agg):
                  f"新实现 A={fmt(hits['new_A'])} B={fmt(hits['new_B'])}")
     hit_changed = (set(hits["old_A"]) != set(hits["new_A"])
                    or set(hits["old_B"]) != set(hits["new_B"]))
+    if identity:
+        if identity.get("same") is False:
+            lines.append("- **环境身份**：A/B 或轮次间身份字段不同；"
+                         "输入差异可能来自环境，而不是版本。")
+        elif identity.get("same") is None:
+            lines.append("- **环境身份**：输入缺少身份字段，无法判断是否同一环境。")
     lines.append(f"- 分类计数：scope_stable={cnt.get('scope_stable',0)}、"
                  f"impl_stable={cnt.get('impl_stable',0)}、input_stable={cnt.get('input_stable',0)}、"
                  f"jitter={cnt.get('jitter',0)}、none={cnt.get('none',0)}")
@@ -212,17 +243,38 @@ def decision_summary(rounds, agg):
     return lines
 
 
-def to_markdown(rounds, agg, provenance, old, new):
+def to_markdown(rounds, agg, provenance, old, new, identity=None):
     pns = ["A", "B"]
     lines = ["# 客户现场归因（多轮）", "",
              f"- 旧实现：`{old}`；新实现：`{new}`",
              f"- 轮次：{len(rounds)} 轮", "",
              ""]
-    lines += decision_summary(rounds, agg)
+    lines += decision_summary(rounds, agg, identity)
     lines += ["## 输入核对", "", "| 组 | 轮 | PROBE_VERSION | 包内 summary |", "|---|---|---|---|"]
     for group in ("A", "B"):
         for i, p in enumerate(provenance[group], 1):
             lines.append(f"| {group} | {i} | {p['version']} | {p['summary'] or '-'} |")
+    lines += ["", "## 环境身份", ""]
+    identity = identity or {}
+    cov = identity.get("coverage") or {}
+    lines.append(f"- 身份字段覆盖：A={cov.get('A')}、B={cov.get('B')}（阈值 {eid.MIN_IDENTITY_KEYS}）")
+    if not identity.get("enough_identity", True):
+        lines.append("- **无法判断**：有输入缺少身份字段，不能断言同一环境")
+    else:
+        lines.append("- 结论：**同一环境**" if identity.get("same") else "- 结论：**环境身份已变化**")
+    for item in identity.get("A_vs_B") or []:
+        if item["changed"]:
+            keys = "、".join(c["key"] for c in item["changed"])
+            lines.append(f"- 第 {item['round']} 轮 A vs B：{keys}")
+    for label, name in (("A_rounds", "A 组相邻轮次"), ("B_rounds", "B 组相邻轮次")):
+        for item in identity.get(label) or []:
+            if item["changed"]:
+                keys = "、".join(c["key"] for c in item["changed"])
+                lines.append(f"- {name} {item['from']}→{item['to']}：{keys}")
+    if identity.get("same") is False:
+        lines.append("")
+        lines.append("> A/B 身份字段不同：输入差异可能来自环境而非版本；"
+                     "归因前应先确认是否同一实例/同一注入配置。")
     lines += ["", "## 每轮四格结果", ""]
     for i, r in enumerate(rounds, 1):
         lines += [f"### 第 {i} 轮", "", "| 版本 | 输入 | 规则集 | 分母 | 命中 | 指数 |", "|---|---|---|---|---|---|"]
@@ -288,6 +340,7 @@ def main():
         pb = [bundle_probe(p, d) for p in a.b]
         prov = {"A": [{"version": v, "summary": s} for _, v, s in pa],
                 "B": [{"version": v, "summary": s} for _, v, s in pb]}
+        identity = build_identity(pa, pb)
         # 版本核对（不阻断，但显著提示）
         bad = []
         for group, items, want in (("A", pa, a.old.lstrip("v")), ("B", pb, a.new.lstrip("v"))):
@@ -314,7 +367,7 @@ def main():
             for impl in ("old", "new"):
                 r[impl] = {"A": r[impl][A], "B": r[impl][B]}
         agg = aggregate(rounds)
-        md = to_markdown(rounds, agg, prov, a.old, a.new)
+        md = to_markdown(rounds, agg, prov, a.old, a.new, identity)
         if a.md:
             open(a.md, "w", encoding="utf-8").write(md)
             print(f"已写入 {a.md}")
@@ -322,7 +375,8 @@ def main():
             print(md)
         if a.json:
             open(a.json, "w", encoding="utf-8").write(
-                json.dumps({"provenance": prov, "rounds": rounds, "aggregate": agg},
+                json.dumps({"provenance": prov, "identity": identity,
+                            "rounds": rounds, "aggregate": agg},
                            ensure_ascii=False, indent=1))
     return 0
 
