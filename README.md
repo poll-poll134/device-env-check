@@ -11,9 +11,9 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.19.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.19.0) | 首页状态图例与异常优先排序（仅 UI，判据/评分不变） |
+| **v1.20.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.20.0) | 评分口径可追溯（scored_set_id/跨规则集不可比）+ 运行时完整性 opt-in + `run.sh --apk` |
 
-- APK SHA-256：`6ccd1ba2c16c63a650bd8dbe4349e05b9365a7ff559ec3076cc4643d7b175a3f`
+- APK SHA-256：`22e002a8afc5ac647a4770303438ea3cd00471b7ccd5cd6ca715f001daac12fd`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
