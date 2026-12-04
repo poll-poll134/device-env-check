@@ -139,6 +139,20 @@ with tempfile.TemporaryDirectory() as d:
           r2.returncode == 0 and "[WARN] 版本不一致" in (r2.stdout + r2.stderr),
           (r2.stdout + r2.stderr)[-200:])
 
+# 身份字段不足 → 报告"无法判断"，不能报一致
+with tempfile.TemporaryDirectory() as dmini:
+    ma = os.path.join(dmini, "A.zip"); mb = os.path.join(dmini, "B.zip")
+    for pth, ver in ((ma, "1.7.5"), (mb, "1.18.0")):
+        with zipfile.ZipFile(pth, "w") as z:
+            z.writestr("02-raw-data.txt", f"PROBE_VERSION={ver}\nB_MODEL=X\n")
+    mmd = os.path.join(dmini, "r.md")
+    rm = subprocess.run([sys.executable, "scripts/attribution_run.py",
+                         "--a", ma, "--b", mb, "--md", mmd],
+                        cwd=ROOT, capture_output=True, text=True)
+    mtext = open(mmd, encoding="utf-8").read() if os.path.exists(mmd) else ""
+    check("身份字段不足时标注无法判断", rm.returncode == 0 and "无法判断" in mtext,
+          mtext[:200])
+
 # P1：不同目录同名 zip 不能互相覆盖
 with tempfile.TemporaryDirectory() as d3:
     da, db = os.path.join(d3, "A"), os.path.join(d3, "B")

@@ -321,3 +321,5 @@ archive/            历史归档（未脱敏，勿外发）
 多轮稳定性：`./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity]`，交给 `scripts/stability.py` 逐判据比较抖动。
 
 判断两次采集是否同一环境：`python3 scripts/env_identity_diff.py 旧样本 新样本`（相机/振动器/feature/包集合等身份字段）。
+
+客户现场跨版本对照的采集步骤见 `docs/customer-redmi-attribution-guide.md`（#156）。
