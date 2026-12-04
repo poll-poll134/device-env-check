@@ -77,8 +77,13 @@ def validate_export(dirpath, expect_probe_version=None):
         raise ValueError(f"报告口径字段缺失：{bad}")
     result = {"summary": summary, "scored_set_id": scored_set_id_from_report(report),
               "report_checks": checks}
-    if expect_probe_version and report.count("规则集") == 0:
-        raise ValueError("报告缺少规则集信息")
+    m = re.search(r"probe\\?_version.*?<code>([0-9.]+)</code>", report, re.S)
+    result["probe_version"] = m.group(1) if m else None
+    if expect_probe_version:
+        if not m:
+            raise ValueError("报告缺少 probe_version")
+        if m.group(1) != expect_probe_version:
+            raise ValueError(f"导出包版本 {m.group(1)} ≠ 期望 {expect_probe_version}")
     return result
 
 

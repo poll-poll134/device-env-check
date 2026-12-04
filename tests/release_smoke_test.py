@@ -45,6 +45,7 @@ check("summary 解析正确", res["summary"]["scored"] == 31 and res["summary"][
       and abs(res["summary"]["score"] - 83.9) < 1e-6, str(res["summary"]))
 check("scored_set_id 前缀识别", len(res["scored_set_id"]) >= 16, res["scored_set_id"])
 check("口径字段齐全", all(res["report_checks"].values()), str(res["report_checks"]))
+check("导出包版本 == 期望 tag", res["probe_version"] == "1.20.0", str(res.get("probe_version")))
 
 expect_error("缺 03-summary 报错",
              lambda d: os.remove(os.path.join(d, "03-summary.txt")))
@@ -54,6 +55,17 @@ expect_error("缺「不计分 ≠ 恢复正常」报错",
              lambda d: open(os.path.join(d, "01-report.md"), "w").write(
                  "内相对指数 不可直接比较 scored_set_version=1.3.0 "
                  "scored_set_id=" + "a" * 64 + " K04–K07"))
+def wrong_version(d):
+    raise ValueError("version mismatch")
+
+
+try:
+    rs.validate_export(FIXTURE, expect_probe_version="1.19.0")
+    check("版本不匹配应报错", False, "未报错")
+except ValueError as e:
+    check("版本不匹配应报错", "1.19.0" in str(e) and "1.20.0" in str(e), str(e))
+
+
 expect_error("summary 字段不全报错",
              lambda d: open(os.path.join(d, "03-summary.txt"), "w").write("model=X\n"))
 
