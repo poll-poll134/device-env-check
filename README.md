@@ -13,7 +13,7 @@
 |---|---|---|
 | **v1.21.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.21.0) | 真机误报修复（I02/H04/H07）+ 规则集 1.3.2（计分 30） |
 
-- APK SHA-256：`d3ac231a6382a8f053de129d6d644ca29fcede03b777dfacb92580d1460223c0`
+- APK SHA-256：`e2bf623a58b1e9420261f647845e09ec6c7f2c5151d32e1ea353985b4d958383`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
