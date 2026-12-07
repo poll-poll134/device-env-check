@@ -51,9 +51,9 @@ kv["S_BT_NAME"] = "ERR:SecurityException:x"
 rows = {r[0]: r[3] for r in score.evaluate(kv)}
 check("ERR 样本 N02 不为 HIT", rows.get("N02") != "HIT", rows.get("N02"))
 
-# 4) 规则版本与指纹已升级到 1.2.0
-check("规则版本 1.3.1", score.RULESET_VERSION == "1.3.1", score.RULESET_VERSION)
-check("指纹已随语义变更（1.3.1）", score.ruleset_fingerprint() == '8a6f171513c2ed81' and score.RULESET_VERSION == "1.3.1",
+# 4) 规则版本与指纹已升级到 1.3.2
+check("规则版本 1.3.2", score.RULESET_VERSION == "1.3.2", score.RULESET_VERSION)
+check("指纹已随语义变更（1.3.2）", score.ruleset_fingerprint() == '32682f1c39031e8f' and score.RULESET_VERSION == "1.3.2",
       score.ruleset_fingerprint())
 
 print()

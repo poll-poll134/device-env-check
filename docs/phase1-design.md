@@ -179,8 +179,8 @@
 <!-- STATS:BEGIN -->
 | 处置 | 数量 |
 |---|---|
-| keep | 30 |
-| downgrade | 9 |
+| keep | 29 |
+| downgrade | 10 |
 | merge | 3 |
 | transform | 3 |
 | remove | 1 |
@@ -203,7 +203,7 @@
 | `K08` | 容器 / 命名空间 | /sys/class/thermal 可读 | 证据/低置信 | downgrade | insufficient_evidence |
 | `K09` | 容器 / 命名空间 | uname() 系统调用暴露宿主内核与主机名 | 环境/容器 | keep | — |
 | `I01` | 身份 / 属性 | fingerprint 版本与 RELEASE 不符 | 环境/身份 | keep | — |
-| `I02` | 身份 / 属性 | Build.DISPLAY 带 test-keys 但 TAGS=release-keys | 环境/身份 | keep | — |
+| `I02` | 身份 / 属性 | Build.DISPLAY 带 test-keys 但 TAGS=release-keys | 环境/身份 | downgrade | non_discriminative |
 | `I03` | 身份 / 属性 | 安全补丁晚于构建日期 | 环境/身份 | keep | — |
 | `I04` | 身份 / 属性 | OTA 指向内网地址 | 环境/身份 | keep | — |
 | `I05` | 身份 / 属性 | 虚拟 SIM 属性泄漏（vsim） | 环境/身份 | keep | — |

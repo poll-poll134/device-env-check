@@ -7,7 +7,7 @@
 导致报告静默缺失、一致性校验被跳过、package 打不出完整交付包。
 
 本测试用脱敏后的 Redmi 样本覆盖该路径：
-- 评分：46 项采集 / 31 计分（规则集 1.3.0 固定分母）/ 19 命中 / 38.7
+- 评分：46 项采集 / 30 计分（规则集 1.3.2 固定分母）/ 18 命中 / 40.0
 - H09 与 CAM01 必须 HIT
 - 报告生成成功且包含 H09 行
 - validate 全过
@@ -46,8 +46,8 @@ try:
           (r.stdout + r.stderr)[-200:])
     d = json.load(open(score_json, encoding="utf-8"))
     v = {row["id"]: row["verdict"] for row in d["rows"]}
-    check("数字与归档 Redmi 一致（46/31/19/38.7；规则集 1.3.0 固定分母）",
-          (len(d["rows"]), d["total"], d["hit"], d["score"]) == (46, 31, 19, 38.7),
+    check("数字与归档 Redmi 一致（46/30/18/40.0；规则集 1.3.2 固定分母）",
+          (len(d["rows"]), d["total"], d["hit"], d["score"]) == (46, 30, 18, 40.0),
           f"实际 {len(d['rows'])}/{d['total']}/{d['hit']}/{d['score']}")
     check("H09 命中", v.get("H09") == "HIT", str(v.get("H09")))
     check("CAM01 命中（相机数据已并入）", v.get("CAM01") == "HIT", str(v.get("CAM01")))

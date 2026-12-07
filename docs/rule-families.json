@@ -376,8 +376,8 @@
    "category": "I",
    "dimension": "环境/身份",
    "risk_family": "build_provenance",
-   "scored": true,
-   "fixed_info": false,
+   "scored": false,
+   "fixed_info": true,
    "availability": false,
    "hard": false,
    "required_keys": [

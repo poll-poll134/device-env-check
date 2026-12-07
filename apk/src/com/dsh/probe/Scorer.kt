@@ -1,7 +1,7 @@
 package com.dsh.probe
 
 /**
- * Scorer —— 与命令行版 score.py 等价的 35 条计分判据（46 采集 − 11 INFO）。
+ * Scorer —— 与命令行版 score.py 等价的 33 条计分判据（46 采集；运行时 INFO 不计入此数，固定计分集合见 score.scored_ids）。
  * 输入是探针采集到的 key=value 映射，输出命中明细与相对指数。
  */
 object Scorer {
@@ -75,7 +75,7 @@ object Scorer {
             .joinToString(" | ")
 
     private val INFO = setOf(
-        "I09", "R01", "K08", "I08", "H02", "S04", "N01", "RG02", "ATT02", "B01", "K03"
+        "I09", "R01", "K08", "I08", "H02", "S04", "N01", "I02", "RG02", "ATT02", "B01", "K03"
     )
 
     private fun n(s: String?): Int = s?.replace(Regex("[^0-9-]"), "")?.toIntOrNull() ?: 0
@@ -251,8 +251,10 @@ object Scorer {
         }
         add("H04", "传感器列表存在重复项", "H", "P2",
             "count=" + (kv["SEN_COUNT"] ?: "") + " " + (kv["SEN_LIST"] ?: "")) {
-            val names = senList.split("|").map { it.trim().split("  ")[0].trim() }.filter { it.isNotEmpty() }
-            names.size != names.toSet().size
+            // 真机会同时列同型号的 Wakeup / Non-wakeup 条目（合法），必须按完整描述符判重
+            val descs = senList.split("|").map { it.split("@")[0].trim().replace(Regex("\\s+"), " ") }
+                .filter { it.isNotEmpty() }
+            descs.size != descs.toSet().size
         }
         add("H05", "无马达但宣称有指纹/NFC", "H", "P2",
             "hasVibrator=" + (kv["V_HAS_VIBRATOR"] ?: "") +
@@ -264,7 +266,11 @@ object Scorer {
             (kv["P_FEATURES"] ?: "").split(" ").any { it.contains("rockchip") && it.endsWith("=true") }
         }
         add("H07", "GL 渲染器厂商与 SoC 厂商不一致", "H", "P2",
-            (kv["G_RENDERER"] ?: "").ifEmpty { "ERR:null" } + " | SOC=" + (kv["B_SOC_MODEL"] ?: "")) {
+            (kv["G_RENDERER"] ?: "").ifEmpty { "ERR:null" } + " | SOC=" + (kv["B_SOC_MODEL"] ?: ""),
+            infoWhen = {
+                val m = (kv["B_SOC_MODEL"] ?: "").trim().lowercase()
+                m.isEmpty() || m.startsWith("err") || m in setOf("unknown", "null", "absent")
+            }) {
             val r = (kv["G_RENDERER"] ?: "").lowercase()
             val m = (kv["B_SOC_MODEL"] ?: "").lowercase()
             (r.contains("adreno") && !m.contains("qti") && !m.contains("sm")) ||

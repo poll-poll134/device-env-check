@@ -21,6 +21,11 @@
       "version": "1.3.1",
       "fingerprint": "8a6f171513c2ed81",
       "note": "2026-12-01 起适用；#127 命中证据描述（I05/I06/I07）改写，判定语义不变"
+    },
+    {
+      "version": "1.3.2",
+      "fingerprint": "32682f1c39031e8f",
+      "note": "2026-12-07 起适用；真机误报修复：I02 改固定 INFO（Xiaomi 官方 DISPLAY 含 test-keys）、H04 按完整描述符判重（Wakeup/Non-wakeup 合法共存）、H07 在 SoC 型号不可用时记 INFO(soc_missing)"
     }
   ]
 }

@@ -42,9 +42,9 @@ def by_id(tests):
 
 
 CASE = {
-    "probe-cloud-a53.txt": {"HIT": 13, "MISS": 21, "UNKNOWN": 1},
-    "probe-cloud-redmi.txt": {"HIT": 19, "MISS": 14, "UNKNOWN": 2},
-    "probe-unknown-soc.txt": {"HIT": 12, "MISS": 21, "UNKNOWN": 2},
+    "probe-cloud-a53.txt": {"HIT": 13, "MISS": 19, "UNKNOWN": 2},
+    "probe-cloud-redmi.txt": {"HIT": 18, "MISS": 14, "UNKNOWN": 2},
+    "probe-unknown-soc.txt": {"HIT": 12, "MISS": 19, "UNKNOWN": 3},
 }
 
 # 1) 三份真实样本的 tests[] 形状
@@ -142,12 +142,12 @@ check("legacy: MISS→MISS", score.legacy_verdict({"execution_status": "COMPLETE
 check("legacy: UNKNOWN→INFO", score.legacy_verdict({"execution_status": "UNKNOWN", "finding": None}) == "INFO")
 
 # 8) 旧模型不受影响（ruleset 指纹与计分数字）
-check("规则指纹与规则版本一致（1.3.1）", score.ruleset_fingerprint() == '8a6f171513c2ed81' and score.RULESET_VERSION == "1.3.1",
+check("规则指纹与规则版本一致（1.3.2）", score.ruleset_fingerprint() == '32682f1c39031e8f' and score.RULESET_VERSION == "1.3.2",
       score.ruleset_fingerprint())
 rows_a53 = score.evaluate(kv_of("probe-cloud-a53.txt"))
 scored = [r for r in rows_a53 if r[3] in ("HIT", "MISS")]
-check("旧计分数字不变（A53：35 计分 / 13 命中；1.2.0 起 N02 识别 JBL 等耳机名）",
-      (len(scored), sum(1 for r in scored if r[3] == "HIT")) == (35, 13))
+check("计分数字（A53：33 项 HIT/MISS / 13 命中；I02 固定 INFO）",
+      (len(scored), sum(1 for r in scored if r[3] == "HIT")) == (33, 13))
 
 
 # 9) 来源注册表与采集键表（B1b 产物）
@@ -227,7 +227,7 @@ ea = score.environment_assessment()
 check("environment_assessment 只留 schema（不产生 kind_hint/confidence）",
       ea == {"kind_hint": None, "confidence": None,
              "rule_version": score.RULESET_VERSION, "evidence": []}, str(ea))
-check("画像不改变规则指纹", score.ruleset_fingerprint() == '8a6f171513c2ed81')
+check("画像不改变规则指纹", score.ruleset_fingerprint() == '32682f1c39031e8f')
 
 
 # 11) chain / category / test_version（设计 §2.1）
