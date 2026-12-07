@@ -1,0 +1,194 @@
+PROBE_UID=10285
+PROBE_VERSION=1.21.0
+PROBE_PID=20998
+PROBE_SELINUX=u:r:untrusted_app:s0:c29,c257,c512,c768
+B_MANUFACTURER=Xiaomi
+B_BRAND=Redmi
+B_MODEL=M2101K6G
+B_DEVICE=sweet
+B_PRODUCT=sweet_global
+B_BOARD=sweet
+B_HARDWARE=qcom
+B_FINGERPRINT=Redmi/sweet_global/sweet:11/RKQ1.200826.002/V12.5.9.0.RKFMIXM:user/release-keys
+B_ID=RKQ1.200826.002
+B_DISPLAY=RKQ1.200826.002 test-keys
+B_TAGS=release-keys
+B_TYPE=user
+B_HOST=m1-xm-ota-bd052.bj.idc.xiaomi.com
+B_USER=builder
+B_RELEASE=11
+B_SDK=30
+B_CODENAME=REL
+B_SECPATCH=2021-11-01
+B_INCREMENTAL=V12.5.9.0.RKFMIXM
+B_ABIS=arm64-v8a,armeabi-v7a,armeabi
+B_SERIAL=unkn*wn
+B_SOC_MANUFACTURER=ERR:NoSuchFieldError:No field SOC_MANUFACTURER of type Ljava/lang/String; in class Landroid/os/Build; or its superclasses (declaration of 'android.os.Build' appe
+B_SOC_MODEL=ERR:NoSuchFieldError:No field SOC_MODEL of type Ljava/lang/String; in class Landroid/os/Build; or its superclasses (declaration of 'android.os.Build' appears in 
+B_FP_SELF_CONSISTENT=OK
+F_MOUNTS_LXC_COUNT=0
+F_MOUNTS_LXC_SAMPLE=none
+F_MOUNTS_TOTAL=121
+F_PROC_VERSION=ERR:FileNotFoundException:/proc/version: open failed: EACCES (Permission denied)
+F_OSRELEASE=ERR:FileNotFoundException:/proc/sys/kernel/osrelease: open failed: EACCES (Permission denied)
+F_HOSTNAME=ERR:FileNotFoundException:/proc/sys/kernel/hostname: open failed: EACCES (Permission denied)
+F_DT_MODEL=ERR:FileNotFoundException:/proc/device-tree/model: open failed: EACCES (Permission denied)
+F_DT_COMPAT=ERR:FileNotFoundException:/proc/device-tree/compatible: open failed: EACCES (Permission denied)
+F_CMDLINE=ERR:FileNotFoundException:/proc/cmdline: open failed: EACCES (Permission denied)
+F_CGROUP_HEAD=7:schedtune:/top-app
+F_CGROUP_SYSTEMD=no
+F_INPUT_RK805=0
+F_INPUT_READ=ERR:FileNotFoundException:/proc/bus/input/devices: open failed: EACCES (Permission denied)
+F_INPUT_NAMES=
+F_CPU_PARTS=0x805,0x805,0x805,0x805,0x805,0x805,0x804,0x804,
+F_CPU_CORES=8
+F_THERMAL_TYPE=pm6150-tz
+F_THERMAL_TEMP=37000
+F_DEV_COUNT=ERR:null
+F_DEV_BOARD_NODES=ERR:null
+F_DEV_LOOP_COUNT=ERR:null
+F_DEV_MMCBLK_COUNT=ERR:null
+F_SU_SYSTEM_XBIN=no
+F_SU_SYSTEM_BIN=no
+F_SU_SBIN=no
+F_SU_SUPERUSER=no
+F_PRIVAPP_COUNT=66
+F_PRIVAPP_LAUNCHER=none
+F_PERMS_NIKGAPPS=0
+F_PROC_UPTIME=ERR:FileNotFoundException:/proc/uptime:
+F_BTIME=none
+F_MEMTOTAL_KB=5703980
+T_ELAPSED_MS=3824023435
+T_WALL_MS=1796633080432
+T_UPTIME_MS=3438500570
+T_UPTIME_VS_PROC=ERR:NumberFormatException:For input string: "ERR:FileNotFoundException:/proc/uptime:"
+S_DEVICE_NAME=Re***************
+S_ANDROID_ID=0123456789abcdef
+S_BT_ADDRESS=02:00:00:00:00:01
+S_BT_NAME=QCOM-BTD
+S_WIFI_ON=1
+S_BOOT_COUNT=7
+S_TIMEZONE=null
+P_PKG_COUNT=226
+P_HAS_CLOUDPHONE=no
+P_HAS_VENDING=true
+P_FEATURES=touchscreen=true touchscreen.multitouch=true telephony=true sensor.accelerometer=true sensor.gyroscope=true sensor.compass=true location.gps=true camera=true camera.autofocus=true camera.flash=true nfc=true fingerprint=true vibrator=false bluetooth=true wifi=true faketouch=true rockchip.software.display=false 
+P_FEATURE_COUNT=96
+SEN_COUNT=47
+SEN_LIST=33171015/SAR ADUX1050  Wakeup@analog_devices_inc | 33171015/SAR ADUX1050  Non-wakeup@analog_devices_inc | 22/sns_tilt  Wakeup@qualcomm | 18/pedometer  Wakeup@qualcomm | 18/pedometer  Non-wakeup@qualcomm | 19/pedometer  Wakeup@qualcomm | 19/pedometer  Non-wakeup@qualcomm | 29/stationary_detect_wakeup@qualcomm | 
+SEN_AOSP_STUB=no
+CAM_COUNT=2
+CAM_IDS=0:face=1,flash=true,px=4000x3000,fl=5.89 1:face=0,flash=false,px=2320x1744,fl=3.49 
+D_NAME=内置屏幕
+D_MODE=1080x2400@60.000004
+D_MODES=1080x2400@120.00001 1080x2400@60.000004 
+D_SIZE=1080x2400 dpi=440
+D_HDR=3
+D_IDENTIFICATION=ERR:NoSuchMethodError:No virtual method getDeviceProductInfo()Landroid/hardware/display/DeviceProductInfo; in class Landroid/view/Display; or its super classes (d
+N_WIFI_ENABLED=true
+N_CONN_TRANSPORTS=WIFI,
+N_LINK_ADDR=fe80::232:a579:af67:7c6e/64 192.168.124.38/24 iface=wlan0
+N_IFACES=ERR:NO_IFACES
+BT_ADDRESS_API=ERR:*******************************************************************************************************************H.
+BT_NAME_API=ERR:SecurityException:Need BLUETOOTH permission: Neither user 10285 nor current process has android.permission.BLUETOOTH.
+L_PROVIDERS=
+L_GPS_LAST=<REDACTED_COORD>
+L_NET_LAST=<REDACTED_COORD>
+PH_PHONE_TYPE=1
+PH_SIM_STATE=5
+PH_OPERATOR=中国联通
+PH_NETWORK_TYPE=ERR:SecurityException:getDataNetworkTypeForSubscriber
+PH_IMEI=ERR:***********************************************************************************************************s.
+PH_SUBSCRIBER_ID=ERR:SecurityException:getSubscriberId: The user 10285 does not meet the requirements to access device identifiers.
+PH_LINE_NUMBER=ERR:SecurityException:getLine1NumberForDisplay: Neither user 10285 nor current process has android.permission.READ_PHONE_STATE, android.permission.READ_SMS, or an
+G_RENDERER=Adreno (TM) 618 | vendor=Qualcomm | ver=OpenGL ES 3.2 V@0502.0 (GIT@c955512, I7f951b4bce, 1618918391) (Date:04/20/21)
+R_WIDEVINE=true
+R_CLEARKEY=true
+R_WV_LEVEL=ERR:NotProvisionedException:Failed to open session
+X_EXEC_GETPROP=11 
+X_EXEC_SU=ERR:IOException:Cannot run program "/system/xbin/su": error=2, No such file or directory
+X_EXEC_WHICH_SU=NONE 
+N_AVAILABLE=true
+N_PROC_VERSION=ERR:errno=13:EACCES
+N_DT_MODEL=ERR:errno=13:EACCES
+N_DT_COMPAT=ERR:errno=13:EACCES
+N_UNAME=Linux|localhost|4.14.180-perf-g75d251435f84|aarch64
+SYS_OS_VERSION=4.14.180-perf-g75d251435f84
+N_MOUNTS_LXC=0
+N_CGROUP_SYSTEMD=0
+N_CPU_PARTS=d0b=0 d05=0
+N_THERMAL=pm6150-tz
+N_INPUT_RK805=0
+N_DEV_LIST=ERR:errno=13
+N_STAT_SU=ERR:errno=2
+N_STAT_SYSTEM=mode=600 ino=1018 dev=64773 size=9375
+X_TRI_VERSION=java=ERR:FileNotFoundException:/pro || exec=(empty) || native=ERR:errno=13:EACCES
+X_TRI_MOUNTS=java=0 || native=0
+G_ro_product_ota_host=ABSENT
+G_ro_odm_build_id=ABSENT
+G_ro_product_first_api_level=30
+G_gsm_version_ril-impl=Qualcomm RIL 1.0
+G_dalvik_vm_isa_arm_variant=cortex-a9
+G_persist_gpu_renderer=ABSENT
+G_persist_sys_fake_sensor=ABSENT
+G_ro_board_platform=sm6150
+G_ro_hardware=qcom
+G_persist_radio_vsim_dbg_imei=******
+G_persist_radio_vsim_dbg_imsi=******
+G_persist_radio_vsim_dbg_iccid=******
+G_persist_radio_vsim_msisdn=***REMOVED***
+G_persist_sys_display_width=ABSENT
+G_persist_sys_display_height=ABSENT
+G_persist_sys_display_dpi=ABSENT
+G_persist_vendor_resolution_main=ABSENT
+G_ro_build_version_security_patch=2021-11-01
+G_ro_build_date=Fri Dec  3 01:13:07 CST 2021
+G_ro_product_model=M2101K6G
+G_ro_product_brand=Redmi
+G_ro_product_device=sweet
+G_ro_product_name=sweet_global
+G_ro_soc_model=ABSENT
+G_ro_soc_manufacturer=ABSENT
+G_VSIM_PROP_COUNT=0
+X_GETPROP_OK=930
+CAM_FRAMES=ERR:SecurityException:validateClientPermissionsLocked:1171: Caller "com.dsh.probe" (PID 10285, UID 20998) cannot open camera "0" without camera permission
+M_STATUS_SECCOMP=Seccomp:	2
+M_SELF_CMDLINE=com.dsh.probe
+M_MAPS_LINES=400
+M_MAPS_SUSPECT=none
+M_WLAN_MAC_SYSFS=ERR:FileNotFoundException:/sys/class/net/wlan0/address: open failed: EACCES (Permission denied)
+M_BAT_CYCLE=ERR:FileNotFoundException:/sys/class/power_supply/battery/cycle_count: open failed: EACCES (Permission denied)
+M_BAT_HEALTH=ERR:FileNotFoundException:/sys/class/power_supply/battery/health: open failed: EACCES (Permission denied)
+M_BAT_CAPACITY=ERR:FileNotFoundException:/sys/class/power_supply/battery/capacity: open failed: EACCES (Permission denied)
+M_VENDOR_PROP=ERR:FileNotFoundException:/vendor/build.prop: open failed: EACCES (Permission denied)
+M_SVC_COUNT=218
+M_SVC_ALL=DockObserver,MiuiBackup,MiuiInit,MiuiWifiService,ProcessManager,SchedBoostService,SlaveWifiService,SurfaceFlinger,accessibility,account,activity,activity_task,adb,alarm,android.hardware.light.ILights/default,android.hardware.power.IPower/default,android.hardware.vibrator.IVibrator/default,android.security.identity,android.security.keystore,android.service.gatekeeper.IGateKeeperService,app_binding,app_integrity,appops,appwidget,audio,auth,autofill,backup,battery,batteryproperties,batterystats,binder_calls_stats,biometric,blob_store,bluetooth_manager,bsgamepad,bugreport,cacheinfo,carrier_config,clipboard,color_display,companiondevice,connectivity,connmetrics,consumer_ir,content,country_detector,cpuinfo,crossprofileapps,dataloader_manager,dbinfo,device_config,device_identifiers,device_policy,deviceidle,devicestoragemonitor,diskstats,display,dnsresolver,dpmservice,dreams,drm.drmManager,dropbox,dynamic_system,emergency_affordance,ethernet,external_vibrator_service,extphone,file_integrity,fingerprint,gfxinfo,gpu,graphicsstats,greezer,hardware_properties,imms,incident,incidentcompanion,incremental,input,input_method,inputflinger,installd,ions,iphonesubinfo,ipsec,isms,isub,jobscheduler,launcherapps,lights,location,locationpolicy,lock_settings,looper_stats,manager,media.audio_flinger,media.audio_policy,media.camera,media.camera.proxy,media.extractor,media.metrics,media.player,media.resource_manager,media_projection,media_resource_monitor,media_router,media_session,meminfo,midi,miui.face.FaceService,miui.fdpp,miui.memory.service,miui.mirror_service,miui.mqsas.IMQSNative,miui.mqsas.MQSService,miui.restore.service,miui.sedc,miui.shell,miui.whetstone.klo,miui.whetstone.mcd,miui.whetstone.power,miuiboosterservice,mount,netd,netd_listener,netpolicy,netstats,network_management,network_score,network_stack,network_time_update_service,network_watchlist,nfc,notification,oem_lock,otadexopt,overlay,package,package_native,perfshielder,permission,permissionmgr,persistent_data_block,phone,pinner,platform_compat,platform_compat_native,power,print,processinfo,procstats,qti.radio.extphone,recovery,restrictions,role,rollback,runtime,scheduling_policy,search,sec_key_att_app_id_provider,secure_element,security,sensor_privacy,sensorservice,serial,servicediscovery,settings,shortcut,simphonebook,sip,slice,soundtrigger,soundtrigger_middleware,stats,statscompanion,statsmanager,statusbar,storaged,storaged_pri,storagestats,suspend_control,system_config,system_update,telecom,telephony.registry,telephony_ims,testharness,tethering,textclassification,textservices,thermalservice,time_detector,time_zone_detector,trust,uimode,updatelock,uri_grants,usagestats,usb,user,vendor.audio.vrservice,vendor.perfservice,vendor.qspmsvc,vibrator,voiceinteraction,vold,wallpaper,webviewupdate,whetstone.activity,wifi,wifiaware,wifinl80211,wifip2p,wifirtt,wifiscanner,window,xiaomi.joyose
+M_SVC_SUSPECT=gfxinfo 
+M_SENSOR_NOISE=regA=true regG=true accel_n=101 accel_std=0.004207,0.004189,0.005778 accel_hz=50.2 gyro_n=98 gyro_std=0.000495,0.000427,0.000284 gyro_hz=50.2
+_PHASE=sysintegrity
+RG_SIM_COUNTRY=cn
+RG_NET_COUNTRY=cn
+RG_LOCALE=zh_CN
+RG_LOCALE_COUNTRY=CN
+RG_TZ=Asia/Shanghai
+RG_TZ_OFFSET_H=8
+ATT_RESULT=chain=4 ext=true issuer=2.5.4.5=#13203764386463626165646165373961616230323139623463303963663339383239,2.5.4.12=#0c03544545
+SI_TAGS=release-keys
+SI_DEBUGGABLE=false
+SI_FRIDA_27042=closed
+SI_FRIDA_27043=closed
+SI_HOOK_PKGS=none
+SI_EMU_PROPS=no
+FP_UA=Mozilla/5.0 (Linux; Android 11; M2101K6G Build/RKQ1.200826.002; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/155.0.8059.43 Mobile Safari/537.36
+FP_WEBVIEW=com.google.android.webview@155.0.8059.43
+FP_CODECS=79:1668092e
+FP_AUDIO=3:1,2,18,
+FP_BATTERY=tech=Li-poly volt=4414 temp=315 health=2
+FP_SYSLIB=615:d0a979f8
+FP_FRAMEWORK=98:ed4c15ab
+FP_PKGS=6064:a32e423e
+FP_GPU=15303f5feefb:652800:ae18b0be96e7:d0d25e26
+FP_SENSOR_HASH=47:0c41d25a8415
+FP_OAID=******
+V_HAS_VIBRATOR=true
+V_AMPLITUDE=true
