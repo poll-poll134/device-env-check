@@ -1,6 +1,6 @@
 # 证据索引（自动生成）
 
-> 由 `scripts/gen_evidence_index.py` 生成；样本 76 份，当前规则集 1.3.2（`32682f1c39031e8f`）。
+> 由 `scripts/gen_evidence_index.py` 生成；样本 77 份，当前规则集 1.3.2（`32682f1c39031e8f`）。
 > 分数按**当前规则集**重算；历史版本当时分数见对应证据记录。
 
 | 样本 | 设备 | 系统 | 探针 | 采集时规则集 | 命中/计分 | 当前规则指数 | 证据记录 |
@@ -42,6 +42,7 @@
 | `v1200-app-qti-kona-probe.txt` | QUALCOMM Kona for arm64 | 10 | 1.20.0 | 1.3.1 / `8a6f1715…` | 4/30 | 86.7 | [2026-12-04-v1200-app-qti-kona.md](evidence/2026-12-04-v1200-app-qti-kona.md) |
 | `v1200-rc1-cloud-3718-probe.txt` | samsung SM-A5360 | 14 | 1.20.0 | 1.3.1 / `8a6f1715…` | 5/30 | 83.3 | [2026-12-04-v1200-rc1-cloud-3718.md](evidence/2026-12-04-v1200-rc1-cloud-3718.md) |
 | `v1200-rc1-cloud-3878-probe.txt` | samsung SM-A5360 | 14 | 1.20.0 | 1.3.1 / `8a6f1715…` | 6/30 | 80.0 | [2026-12-04-v1200-rc1-cloud-3878.md](evidence/2026-12-04-v1200-rc1-cloud-3878.md) |
+| `v1210-cloud-3718-cap-probe.txt` | samsung SM-A5360 | 14 | 1.21.0 | 1.3.2 / `32682f1c…` | 5/30 | 83.3 | [2026-12-07-v1210-cloud-3718-cap.md](evidence/2026-12-07-v1210-cloud-3718-cap.md) |
 | `v1210-cloud-3878-cap-probe.txt` | samsung SM-A5360 | 14 | 1.21.0 | 1.3.2 / `32682f1c…` | 6/30 | 80.0 | [2026-12-07-v1210-cloud-3878-cap.md](evidence/2026-12-07-v1210-cloud-3878-cap.md) |
 | `v160-a53-probe.txt` | samsung SM-A5360 | 14 | 1.6.0 | 1.1.0 / `39e2274d…` | 14/30 | 53.3 | [2026-11-29-v160-a53.md](evidence/2026-11-29-v160-a53.md) |
 | `v160-pja110-probe.txt` | OnePlus PJA110 | 16 | 1.6.0 | 1.1.0 / `39e2274d…` | 0/30 | 100.0 | [2026-11-29-v160-pja110.md](evidence/2026-11-29-v160-pja110.md) |
