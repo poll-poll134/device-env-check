@@ -172,6 +172,12 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     val h01Report = ReportContent.buildFiles(h01Kv, Scorer.score(h01Kv)).getValue("01-report.md")
     check("H01 缺 SoC 时原因码为 soc_missing", h01Report.contains("soc_missing"))
 
+    // H07 缺 SoC（Android ≤11 无 Build.SOC_MODEL）：原因码也必须是 soc_missing
+    val h07Kv = kv + mapOf("B_SOC_MODEL" to "ERR:NoSuchFieldError:No field SOC_MODEL",
+                           "G_RENDERER" to "Adreno (TM) 618")
+    val h07Report = ReportContent.buildFiles(h07Kv, Scorer.score(h07Kv)).getValue("01-report.md")
+    check("H07 缺 SoC 时原因码为 soc_missing", h07Report.contains("soc_missing"))
+
     // #162：运行时完整性诊断段（opt-in，不计分）
     check("默认报告不含运行时完整性段", !report.contains("运行时完整性诊断"))
     val riKv = kv + mapOf(

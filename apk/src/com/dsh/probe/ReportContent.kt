@@ -84,7 +84,14 @@ object ReportContent {
      */
     private fun infoReason(id: String, detail: String, kv: Map<String, String>): String {
         // 固定 INFO 用同源映射；CAM01/H01 是动态 INFO，实际原因以本次观测为准
-        if (id !in setOf("CAM01", "H01")) JudgeKeys.INFO_REASON[id]?.let { return it }
+        if (id !in setOf("CAM01", "H01", "H07")) JudgeKeys.INFO_REASON[id]?.let { return it }
+        // H07：SoC 型号不可用 → soc_missing（与 score.py _h07_soc_missing 同语义）
+        if (id == "H07") {
+            val soc = (kv["B_SOC_MODEL"] ?: "").trim().lowercase()
+            return if (soc.isEmpty() || soc.startsWith("err") ||
+                soc in setOf("unknown", "null", "absent")) "soc_missing"
+            else "insufficient_evidence"
+        }
         // H01：与 score.py _h01_result 同语义（SoC 缺失 vs 拓扑缺失）
         if (id == "H01") {
             val soc = (kv["B_SOC_MODEL"] ?: "").trim()
