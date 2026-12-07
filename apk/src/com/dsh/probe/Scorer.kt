@@ -252,8 +252,10 @@ object Scorer {
         add("H04", "传感器列表存在重复项", "H", "P2",
             "count=" + (kv["SEN_COUNT"] ?: "") + " " + (kv["SEN_LIST"] ?: "")) {
             // 真机会同时列同型号的 Wakeup / Non-wakeup 条目（合法），必须按完整描述符判重
-            val descs = senList.split("|").map { it.split("@")[0].trim().replace(Regex("\\s+"), " ") }
-                .filter { it.isNotEmpty() }
+            // 与 score.py _sen_descs 完全同构：去 @vendor、首尾空白、内部空白折叠为单空格
+            val descs = senList.split("|").map {
+                it.substringBefore("@").trim().split(Regex("\\s+")).joinToString(" ")
+            }.filter { it.isNotEmpty() }
             descs.size != descs.toSet().size
         }
         add("H05", "无马达但宣称有指纹/NFC", "H", "P2",
