@@ -11,9 +11,9 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.20.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.20.0) | 评分口径可追溯（scored_set_id/跨规则集不可比）+ 运行时完整性 opt-in + `run.sh --apk` |
+| **v1.21.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.21.0) | 真机误报修复（I02/H04/H07）+ 规则集 1.3.2（计分 30） |
 
-- APK SHA-256：`22e002a8afc5ac647a4770303438ea3cd00471b7ccd5cd6ca715f001daac12fd`
+- APK SHA-256：`dc48e0abea691a0c5a1f2d36cdcdbc2ca5a058bd9d8589ae80c36035eae28e18`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
@@ -87,7 +87,7 @@
 ## 判据
 
 <!-- DIMENSIONS:BEGIN -->
-46 项采集、31 项计分，覆盖 8 个维度：
+46 项采集、30 项计分，覆盖 8 个维度：
 
 | 维度 | 项数 | 例子 |
 |---|---|---|

@@ -37,7 +37,7 @@ DISPOSITION = {
     "K08": ("证据/低置信", "downgrade", "insufficient_evidence", None, "可读性取决于厂商策略"),
     "K09": ("环境/容器", "keep", None, None, "uname 暴露宿主内核"),
     "I01": ("环境/身份", "keep", None, None, "指纹内部自洽"),
-    "I02": ("环境/身份", "keep", None, None, "test-keys 与 TAGS 矛盾"),
+    "I02": ("环境/身份", "downgrade", "non_discriminative", None, "Xiaomi 官方 ROM 的 DISPLAY 也含 test-keys，不构成矛盾 → 固定 INFO"),
     "I03": ("环境/身份", "keep", None, None, "补丁晚于构建"),
     "I04": ("环境/身份", "keep", None, None, "OTA 指向内网"),
     "I05": ("环境/身份", "keep", None, None, "vsim 属性泄漏"),

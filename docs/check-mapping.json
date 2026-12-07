@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "ruleset": "1.3.1",
+  "ruleset": "1.3.2",
   "source": "score.CHECKS",
   "dimensions": {
     "K": "容器 / 命名空间",
@@ -118,10 +118,10 @@
       "name": "Build.DISPLAY 带 test-keys 但 TAGS=release-keys",
       "category": "I",
       "dimension": "环境/身份",
-      "disposition": "keep",
-      "info_reason": null,
+      "disposition": "downgrade",
+      "info_reason": "non_discriminative",
       "target": null,
-      "note": "test-keys 与 TAGS 矛盾"
+      "note": "Xiaomi 官方 ROM 的 DISPLAY 也含 test-keys，不构成矛盾 → 固定 INFO"
     },
     {
       "id": "I03",
@@ -475,8 +475,8 @@
     }
   ],
   "stats": {
-    "keep": 30,
-    "downgrade": 9,
+    "keep": 29,
+    "downgrade": 10,
     "merge": 3,
     "transform": 3,
     "remove": 1

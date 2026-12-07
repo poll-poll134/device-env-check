@@ -28,9 +28,9 @@ def check(name, cond, detail=""):
 
 
 SAMPLES = {
-    "docs/evidence/data/v1180-cloud-3878-1202-probe.txt": {"hits": 8, "amp": 3, "current": 74.2,
+    "docs/evidence/data/v1180-cloud-3878-1202-probe.txt": {"hits": 8, "amp": 3, "current": 73.3,
                                                           "unknown": 3},
-    "docs/evidence/data/v160-redmi-probe.txt": {"hits": 20, "amp": 12, "current": 35.5,
+    "docs/evidence/data/v160-redmi-probe.txt": {"hits": 19, "amp": 11, "current": 36.7,
                                                "unknown": 1},
     "docs/evidence/data/real-pja110-v1180-probe.txt": {"hits": 0, "amp": 0, "current": 100.0,
                                                        "unknown": 5},
@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory() as d:
     check("低覆盖样本不给出数值视图",
           low_data.get("current_index") is None and low_data.get("safety_range") is None
           and low_data.get("family_index") is None)
-    check("低覆盖样本仍列出未知项", len(low_data.get("unknown") or []) == 31)
+    check("低覆盖样本仍列出未知项", len(low_data.get("unknown") or []) == 30)
 
 # 只读保证：预览脚本不得包含写入 score.py / 规则集的行为
 src = open(os.path.join(ROOT, "scripts", "score_model_preview.py"), encoding="utf-8").read()

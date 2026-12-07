@@ -4,7 +4,7 @@
    "fingerprint": {
     "source": "score",
     "status": "OK",
-    "value": "8a6f171513c2ed81"
+    "value": "32682f1c39031e8f"
    },
    "probe_version": {
     "source": "probe",
@@ -14,7 +14,7 @@
    "ruleset": {
     "source": "score",
     "status": "OK",
-    "value": "1.3.1"
+    "value": "1.3.2"
    }
   },
   "identity": {
@@ -53,20 +53,20 @@
   "confidence": null,
   "evidence": [],
   "kind_hint": null,
-  "rule_version": "1.3.1"
+  "rule_version": "1.3.2"
  },
  "ruleset": {
   "checks": 46,
-  "fingerprint": "8a6f171513c2ed81",
-  "version": "1.3.1"
+  "fingerprint": "32682f1c39031e8f",
+  "version": "1.3.2"
  },
  "sample": "tests/fixtures/probe-cloud-redmi.txt",
  "summary": {
-  "hit": 19,
+  "hit": 18,
   "model": "Redmi K30",
   "rows_total": 46,
-  "score": 38.7,
-  "total": 31
+  "score": 40.0,
+  "total": 30
  },
  "tests": [
   {
@@ -309,13 +309,13 @@
    "error_code": null,
    "evidence": null,
    "execution_status": "COMPLETED",
-   "finding": "HIT",
+   "finding": "INFO",
    "judges_availability": false,
-   "legacy_verdict": "HIT",
+   "legacy_verdict": "INFO",
    "name": "Build.DISPLAY 带 test-keys 但 TAGS=release-keys",
    "permission_state": "unknown",
    "result_reason": null,
-   "rule_info_reason": null,
+   "rule_info_reason": "non_discriminative",
    "sources": [
     "api.build"
    ],

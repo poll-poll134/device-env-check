@@ -39,11 +39,11 @@ CATS = {
 
 # 分层：HARD = 无需真机基线即可判定；HEUR = 启发式，需对照组；INFO = 只记录不计分
 HARD = {"K01", "K02", "K09", "I05", "I06", "I07", "I10"}
-INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "H04_OLD", "RG02", "ATT02", "B01", "K03"}
+INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "I02", "RG02", "ATT02", "B01", "K03"}
 
 # 判据集版本：判据语义、阈值、INFO 条件发生任何变化都必须递增
 # 1.3.0：分母稳定化（P0 裁定方案 B+A）——采集可用性类判据移出评分、其余判据固定计入分母
-RULESET_VERSION = "1.3.1"
+RULESET_VERSION = "1.3.2"
 # 计分集合版本（#197）：人工维护的定义版本；跨此版本不可直接比较
 SCORED_SET_VERSION = "1.3.0"
 
@@ -151,6 +151,7 @@ INFO_REASON = {
     "N01": "non_discriminative",
     "S04": "non_discriminative",
     "CAM01": "insufficient_evidence",
+    "I02": "non_discriminative",
 }
 
 CHECKS = []  # (id, cat, name, verdict_fn, detail_fn)
@@ -546,7 +547,7 @@ chk("H03", "H", "所有相机分辨率都低于 2MP",
     lambda kv: "count=%s %s" % (kv.get("CAM_COUNT"), kv.get("CAM_IDS", "")[:80]))
 
 chk("H04", "H", "传感器列表存在重复项",
-    lambda kv: (lambda s: len(s) != len(set(s)))(_sen_names(kv.get("SEN_LIST", ""))),
+    lambda kv: (lambda s: len(s) != len(set(s)))(_sen_descs(kv.get("SEN_LIST", ""))),
     lambda kv: "count=%s %s" % (kv.get("SEN_COUNT"), kv.get("SEN_LIST", "")[:80]))
 
 chk("H05", "H", "无马达但宣称有指纹/NFC",
@@ -566,10 +567,17 @@ chk("H06", "H", "厂商私有 feature 泄漏（rockchip=true）",
     lambda kv: _feat(kv, "rockchip").endswith("=true"),
     lambda kv: _feat(kv, "rockchip"))
 
+def _h07_soc_missing(kv):
+    """SoC 型号不可用（如 Android ≤11 没有 Build.SOC_MODEL）→ 无法比较，记证据缺口。"""
+    m = (kv.get("B_SOC_MODEL") or "").strip().lower()
+    return not m or m.startswith("err") or m in ("unknown", "null", "absent")
+
+
 chk("H07", "H", "GL 渲染器厂商与 SoC 厂商不一致",
-    lambda kv: (lambda r, m: ("adreno" in r.lower() and "qti" not in m.lower() and "sm" not in m.lower()) or
+    lambda kv: "INFO" if _h07_soc_missing(kv) else
+               (lambda r, m: ("adreno" in r.lower() and "qti" not in m.lower() and "sm" not in m.lower()) or
                 ("mali" in r.lower() and ("qti" in m.lower() or "sm" in m.lower())))(
-        kv.get("G_RENDERER", ""), kv.get("B_SOC_MODEL", "")),
+                   kv.get("G_RENDERER", ""), kv.get("B_SOC_MODEL", "")),
     lambda kv: "%s | SOC=%s" % (kv.get("G_RENDERER", "")[:40], kv.get("B_SOC_MODEL")))
 
 # ---------------- N 网络 / 外设 ----------------
@@ -718,6 +726,20 @@ chk("S03", "S", "云机控制端 App 可见",
 chk("S04", "S", "系统包数量远低于目标机型",
     lambda kv: num(kv.get("P_PKG_COUNT")) > 0 and num(kv.get("P_PKG_COUNT")) < 200,
     lambda kv: "packages=%s features=%s" % (kv.get("P_PKG_COUNT"), kv.get("P_FEATURE_COUNT")))
+
+
+def _sen_descs(s):
+    """传感器完整描述（含 Wakeup/Non-wakeup 类），用于重复检测。
+
+    真机会同时列出同型号的 Wakeup 与 Non-wakeup 两个条目（合法）；
+    只有**完整描述符完全相同**才算重复。
+    """
+    out = []
+    for part in s.split("|"):
+        desc = part.split("@")[0].strip()
+        if desc:
+            out.append(" ".join(desc.split()))
+    return out
 
 
 def _sen_names(s):
@@ -1394,6 +1416,9 @@ def test_rows(kv, rows=None):
             special = _h01_result(kv, verdict)
             if special:
                 status, finding, reason = special
+        elif cid == "H07":
+            if verdict == "INFO":
+                status, finding, reason = "UNKNOWN", None, "soc_missing"
         elif verdict == "INFO":
             rule_reason = INFO_REASON.get(cid)
             if rule_reason is None:
