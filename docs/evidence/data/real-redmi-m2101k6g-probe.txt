@@ -1,6 +1,6 @@
 PROBE_UID=10285
 PROBE_VERSION=1.21.0
-PROBE_PID=23065
+PROBE_PID=23712
 PROBE_SELINUX=u:r:untrusted_app:s0:c29,c257,c512,c768
 B_MANUFACTURER=Xiaomi
 B_BRAND=Redmi
@@ -58,9 +58,9 @@ F_PERMS_NIKGAPPS=0
 F_PROC_UPTIME=ERR:FileNotFoundException:/proc/uptime:
 F_BTIME=none
 F_MEMTOTAL_KB=5703980
-T_ELAPSED_MS=3825798724
-T_WALL_MS=1796634855721
-T_UPTIME_MS=3440275859
+T_ELAPSED_MS=3826610778
+T_WALL_MS=1796635667774
+T_UPTIME_MS=3441087912
 T_UPTIME_VS_PROC=ERR:NumberFormatException:For input string: "ERR:FileNotFoundException:/proc/uptime:"
 S_DEVICE_NAME=Re***************
 S_ANDROID_ID=0123456789abcdef
@@ -151,7 +151,7 @@ G_ro_soc_model=ABSENT
 G_ro_soc_manufacturer=ABSENT
 G_VSIM_PROP_COUNT=0
 X_GETPROP_OK=930
-CAM_FRAMES=ERR:SecurityException:validateClientPermissionsLocked:1171: Caller "com.dsh.probe" (PID 10285, UID 23065) cannot open camera "0" without camera permission
+CAM_FRAMES=ERR:SecurityException:validateClientPermissionsLocked:1171: Caller "com.dsh.probe" (PID 10285, UID 23712) cannot open camera "0" without camera permission
 M_STATUS_SECCOMP=Seccomp:	2
 M_SELF_CMDLINE=com.dsh.probe
 M_MAPS_LINES=400
@@ -164,7 +164,7 @@ M_VENDOR_PROP=ERR:FileNotFoundException:/vendor/build.prop: open failed: EACCES 
 M_SVC_COUNT=218
 M_SVC_ALL=DockObserver,MiuiBackup,MiuiInit,MiuiWifiService,ProcessManager,SchedBoostService,SlaveWifiService,SurfaceFlinger,accessibility,account,activity,activity_task,adb,alarm,android.hardware.light.ILights/default,android.hardware.power.IPower/default,android.hardware.vibrator.IVibrator/default,android.security.identity,android.security.keystore,android.service.gatekeeper.IGateKeeperService,app_binding,app_integrity,appops,appwidget,audio,auth,autofill,backup,battery,batteryproperties,batterystats,binder_calls_stats,biometric,blob_store,bluetooth_manager,bsgamepad,bugreport,cacheinfo,carrier_config,clipboard,color_display,companiondevice,connectivity,connmetrics,consumer_ir,content,country_detector,cpuinfo,crossprofileapps,dataloader_manager,dbinfo,device_config,device_identifiers,device_policy,deviceidle,devicestoragemonitor,diskstats,display,dnsresolver,dpmservice,dreams,drm.drmManager,dropbox,dynamic_system,emergency_affordance,ethernet,external_vibrator_service,extphone,file_integrity,fingerprint,gfxinfo,gpu,graphicsstats,greezer,hardware_properties,imms,incident,incidentcompanion,incremental,input,input_method,inputflinger,installd,ions,iphonesubinfo,ipsec,isms,isub,jobscheduler,launcherapps,lights,location,locationpolicy,lock_settings,looper_stats,manager,media.audio_flinger,media.audio_policy,media.camera,media.camera.proxy,media.extractor,media.metrics,media.player,media.resource_manager,media_projection,media_resource_monitor,media_router,media_session,meminfo,midi,miui.face.FaceService,miui.fdpp,miui.memory.service,miui.mirror_service,miui.mqsas.IMQSNative,miui.mqsas.MQSService,miui.restore.service,miui.sedc,miui.shell,miui.whetstone.klo,miui.whetstone.mcd,miui.whetstone.power,miuiboosterservice,mount,netd,netd_listener,netpolicy,netstats,network_management,network_score,network_stack,network_time_update_service,network_watchlist,nfc,notification,oem_lock,otadexopt,overlay,package,package_native,perfshielder,permission,permissionmgr,persistent_data_block,phone,pinner,platform_compat,platform_compat_native,power,print,processinfo,procstats,qti.radio.extphone,recovery,restrictions,role,rollback,runtime,scheduling_policy,search,sec_key_att_app_id_provider,secure_element,security,sensor_privacy,sensorservice,serial,servicediscovery,settings,shortcut,simphonebook,sip,slice,soundtrigger,soundtrigger_middleware,stats,statscompanion,statsmanager,statusbar,storaged,storaged_pri,storagestats,suspend_control,system_config,system_update,telecom,telephony.registry,telephony_ims,testharness,tethering,textclassification,textservices,thermalservice,time_detector,time_zone_detector,trust,uimode,updatelock,uri_grants,usagestats,usb,user,vendor.audio.vrservice,vendor.perfservice,vendor.qspmsvc,vibrator,voiceinteraction,vold,wallpaper,webviewupdate,whetstone.activity,wifi,wifiaware,wifinl80211,wifip2p,wifirtt,wifiscanner,window,xiaomi.joyose
 M_SVC_SUSPECT=gfxinfo 
-M_SENSOR_NOISE=regA=true regG=true accel_n=101 accel_std=0.004791,0.004191,0.008012 accel_hz=50.2 gyro_n=98 gyro_std=0.000533,0.000512,0.000336 gyro_hz=50.2
+M_SENSOR_NOISE=regA=true regG=true accel_n=101 accel_std=0.004426,0.004189,0.005010 accel_hz=50.2 gyro_n=98 gyro_std=0.000458,0.000394,0.000234 gyro_hz=50.2
 _PHASE=sysintegrity
 RG_SIM_COUNTRY=cn
 RG_NET_COUNTRY=cn
@@ -183,7 +183,7 @@ FP_UA=Mozilla/5.0 (Linux; Android 11; M2101K6G Build/RKQ1.200826.002; wv) AppleW
 FP_WEBVIEW=com.google.android.webview@155.0.8059.43
 FP_CODECS=79:1668092e
 FP_AUDIO=3:1,2,18,
-FP_BATTERY=tech=Li-poly volt=4413 temp=317 health=2
+FP_BATTERY=tech=Li-poly volt=4407 temp=317 health=2
 FP_SYSLIB=615:d0a979f8
 FP_FRAMEWORK=98:ed4c15ab
 FP_PKGS=6064:a32e423e
