@@ -161,23 +161,30 @@ def ensure_installed(serial, apk):
         return update_time(info) not in (None, before)
 
     before = update_time(adb(serial, "shell", "dumpsys", "package", "com.dsh.probe").stdout)
-    try:
-        r = adb(serial, "install", "-r", apk, timeout=30)
-        if "Success" in r.stdout and installed_and_updated(before):
-            return
-    except subprocess.TimeoutExpired:
-        pass
-    for _ in range(4):
-        time.sleep(4)
+    # 安装可能因 OEM 确认弹窗/慢速传输长时间阻塞：保持进程存活，并行轮询 UI 并点确认
+    proc = subprocess.Popen(["adb", "-s", serial, "install", "-r", apk],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    deadline = time.time() + 900
+    tapped = None
+    while proc.poll() is None and time.time() < deadline:
+        time.sleep(5)
         adb(serial, "shell", "uiautomator", "dump", "/sdcard/win.xml", timeout=30)
         xml = adb(serial, "shell", "cat", "/sdcard/win.xml", timeout=30).stdout
         pos = install_button(xml)
-        if pos:
+        if pos and pos != tapped:
             adb(serial, "shell", "input", "tap", str(pos[0]), str(pos[1]))
-        time.sleep(6)
+            tapped = pos
+    if proc.poll() is None:
+        proc.kill()
+        raise RuntimeError("安装超时（900s）")
+    out, err = proc.communicate()
+    if "Success" in out and installed_and_updated(before):
+        return
+    for _ in range(4):
+        time.sleep(3)
         if installed_and_updated(before):
             return
-    raise RuntimeError("安装失败：等待 OEM 安装确认超时")
+    raise RuntimeError(f"安装失败：{out}{err}")
 
 
 def device_export(serial, apk, workdir):
