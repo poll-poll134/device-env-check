@@ -136,11 +136,29 @@ def install_button(xml):
     return None
 
 
+def update_time(dumpsys):
+    m = re.search(r"lastUpdateTime=([^\n]+)", dumpsys)
+    return m.group(1) if m else None
+
+
 def ensure_installed(serial, apk):
-    """安装 APK；遇到 OEM「继续安装」确认弹窗时自动点击后继续。"""
+    """安装 APK；遇到 OEM「继续安装」确认弹窗时自动点击后继续。
+
+    即使包已存在，也必须确认安装动作真的生效（lastUpdateTime 变化），
+    否则会把旧安装误当成功（Codex P1）。
+    """
+    def installed_and_updated(before):
+        info = adb(serial, "shell", "dumpsys", "package", "com.dsh.probe").stdout
+        if "com.dsh.probe" not in info:
+            return False
+        if before is None:
+            return True
+        return update_time(info) not in (None, before)
+
+    before = update_time(adb(serial, "shell", "dumpsys", "package", "com.dsh.probe").stdout)
     try:
         r = adb(serial, "install", "-r", apk, timeout=30)
-        if "Success" in r.stdout:
+        if "Success" in r.stdout and installed_and_updated(before):
             return
     except subprocess.TimeoutExpired:
         pass
@@ -152,7 +170,7 @@ def ensure_installed(serial, apk):
         if pos:
             adb(serial, "shell", "input", "tap", str(pos[0]), str(pos[1]))
         time.sleep(6)
-        if "com.dsh.probe" in adb(serial, "shell", "pm", "list", "packages").stdout:
+        if installed_and_updated(before):
             return
     raise RuntimeError("安装失败：等待 OEM 安装确认超时")
 
