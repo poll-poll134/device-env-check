@@ -233,7 +233,10 @@ def main():
         a("| 观测 | 值 |")
         a("|---|---|")
         for k in ai_keys:
-            a(f"| `{k}` | `{str(kv.get(k))[:160]}` |")
+            raw = str(kv.get(k))
+            if len(raw) > 2000:
+                raw = raw[:2000] + "…（截断，完整值见 02-raw-data.txt）"
+            a(f"| `{k}` | `{raw}` |")
         a("")
 
     a("## 3. 维度覆盖")

@@ -62,6 +62,15 @@ check("opt-in 报告出现 AI 段", "探针制品身份（可选，不计分）"
 check("AI 段含签名摘要", "AI_SIGNER_SHA256" in r_opt and "607129b4" in r_opt)
 check("AI 段声明不计分/非硬件证明", "不进入评分" in r_opt and "不构成硬件证明" in r_opt)
 check("默认报告不含 AI 段", "探针制品身份" not in r_def)
+# Codex P2：split 摘要不得被静默截断
+long_split = ",".join("split%d.apk=%s" % (i, "a" * 64) for i in range(3))
+d2 = tempfile.mkdtemp()
+p2 = os.path.join(d2, "opt2.txt")
+open(p2, "w", encoding="utf-8").write(
+    open(BASE, encoding="utf-8").read().rstrip("\n") + "\n"
+    + AI_LINES.replace("AI_SPLITS_SHA256=none", "AI_SPLITS_SHA256=" + long_split))
+_, r2 = run(p2)
+check("split 摘要完整展示", long_split in r2 and "截断" not in r2)
 check("AI 不改变分数", j_opt["score"] == j_def["score"] and j_opt["hit"] == j_def["hit"])
 check("AI 不改变规则指纹", j_opt["ruleset"]["fingerprint"] == j_def["ruleset"]["fingerprint"])
 
