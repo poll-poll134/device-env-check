@@ -205,7 +205,7 @@ def main():
     # #246：环境连续性诊断（opt-in，不计分）
     ec_keys = [k for k in ("EC_STATUS", "EC_RUN_COUNT", "EC_IDENTITY", "EC_CHANGED_KEYS",
                            "EC_CLOCK_STATUS", "EC_CLOCK_DRIFT_MS", "EC_LAST_AGE_MS",
-                           "EC_ELAPSED_RESET") if kv.get(k)]
+                           "EC_BOOT_CHANGED", "EC_ELAPSED_RESET") if kv.get(k)]
     if kv.get("PROBE_EC_OPT_IN") == "1" and ec_keys:
         a("## 2.3 环境连续性诊断（可选，不计分）")
         a("")

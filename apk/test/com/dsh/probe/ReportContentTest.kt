@@ -181,7 +181,7 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     // #246：环境连续性诊断段（opt-in，不计分）
     val ecKv = kv + mapOf("PROBE_EC_OPT_IN" to "1", "EC_STATUS" to "OK",
         "EC_RUN_COUNT" to "2", "EC_IDENTITY" to "SAME", "EC_CHANGED_KEYS" to "none",
-        "EC_CLOCK_STATUS" to "OK")
+        "EC_CLOCK_STATUS" to "OK", "EC_BOOT_CHANGED" to "NO")
     val ecReport = ReportContent.buildFiles(ecKv, Scorer.score(ecKv)).getValue("01-report.md")
     check("EC 段存在", ecReport.contains("环境连续性诊断（可选，不计分）"))
     check("EC 段标注不计分", ecReport.contains("不进入评分"))

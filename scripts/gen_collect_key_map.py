@@ -30,7 +30,7 @@ KEY_RE = re.compile(r"^[A-Z][A-Za-z0-9_.-]{2,}$")
 # 运行时完整性诊断（#162）：默认关闭，只在 --ez runtime_integrity true 时采集
 OPT_IN_KEYS = {"PROBE_RI_OPT_IN", "RI_STATUS", "RI_MAPS", "RI_MOUNTINFO",
                "PROBE_EC_OPT_IN", "EC_STATUS", "EC_RUN_COUNT", "EC_IDENTITY", "EC_CHANGED_KEYS",
-               "EC_CLOCK_DRIFT_MS", "EC_CLOCK_STATUS", "EC_LAST_AGE_MS", "EC_ELAPSED_RESET"}
+               "EC_CLOCK_DRIFT_MS", "EC_CLOCK_STATUS", "EC_LAST_AGE_MS", "EC_ELAPSED_RESET", "EC_BOOT_CHANGED"}
 EXTRA_KEYS = {"SYS_OS_VERSION", "CODEC_HEVC_DEC", "CODEC_AV1_DEC", "CODEC_AVC_ENC", "CODEC_HEVC_ENC", "AUDIO_PLAY", "GPU_EGL", "G_ro_product_model", "G_ro_product_brand",
               "G_ro_product_device", "G_ro_product_name",
               "G_ro_soc_model", "G_ro_soc_manufacturer"}

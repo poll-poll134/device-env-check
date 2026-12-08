@@ -205,6 +205,11 @@
    "role": "diagnostic",
    "used_by": []
   },
+  "EC_BOOT_CHANGED": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
   "EC_CHANGED_KEYS": {
    "opt_in": true,
    "role": "diagnostic",

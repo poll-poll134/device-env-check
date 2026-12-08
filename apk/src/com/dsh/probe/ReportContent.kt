@@ -280,7 +280,7 @@ object ReportContent {
 
         // ---- 环境连续性诊断（#246，opt-in，不计分） ----
         val ecKeys = listOf("EC_STATUS", "EC_RUN_COUNT", "EC_IDENTITY", "EC_CHANGED_KEYS",
-            "EC_CLOCK_STATUS", "EC_CLOCK_DRIFT_MS", "EC_LAST_AGE_MS", "EC_ELAPSED_RESET")
+            "EC_CLOCK_STATUS", "EC_CLOCK_DRIFT_MS", "EC_LAST_AGE_MS", "EC_BOOT_CHANGED", "EC_ELAPSED_RESET")
             .filter { kv[it] != null }
         if (kv["PROBE_EC_OPT_IN"] == "1" && ecKeys.isNotEmpty()) {
             l("## 环境连续性诊断（可选，不计分）")

@@ -269,6 +269,13 @@ public class MainActivity extends Activity {
                 sp.edit().putString("h_" + k, h).apply();
             }
             String id = sha16(lines.toString());
+            // 跨重启的 elapsed 不属于同一时基：用 boot_id 哈希确认是否同一次开机
+            String bootRaw = readTrim("/proc/sys/kernel/random/boot_id");
+            String boot = bootRaw.startsWith("ERR:") || bootRaw.isEmpty() ? "unknown" : sha16(bootRaw);
+            String prevBoot = sp.getString("boot", null);
+            String bootChanged = (prevBoot == null || prevBoot.equals("unknown") || boot.equals("unknown"))
+                    ? "UNKNOWN" : (prevBoot.equals(boot) ? "NO" : "YES");
+            kv("EC_BOOT_CHANGED", bootChanged);
             int run = sp.getInt("runs", 0) + 1;
             long pEl = sp.getLong("elapsed", -1L);
             long pWall = sp.getLong("wall", -1L);
@@ -279,7 +286,11 @@ public class MainActivity extends Activity {
                     : (prevIdentity.equals(id) ? "SAME" : "CHANGED");
             kv("EC_IDENTITY", identity);
             kv("EC_CHANGED_KEYS", changed.isEmpty() ? "none" : String.join(",", changed));
-            if (pEl >= 0 && el >= pEl) {
+            if ("YES".equals(bootChanged)) {
+                kv("EC_CLOCK_DRIFT_MS", "NA");
+                kv("EC_CLOCK_STATUS", "UNKNOWN");
+                kv("EC_ELAPSED_RESET", "YES");
+            } else if (pEl >= 0 && el >= pEl) {
                 long drift = (wall - pWall) - (el - pEl);
                 kv("EC_CLOCK_DRIFT_MS", String.valueOf(drift));
                 kv("EC_CLOCK_STATUS", Math.abs(drift) > 60000L ? "JUMP" : "OK");
@@ -289,8 +300,8 @@ public class MainActivity extends Activity {
                 kv("EC_CLOCK_STATUS", "UNKNOWN");
                 if (pEl >= 0 && el < pEl) kv("EC_ELAPSED_RESET", "YES");
             }
-            sp.edit().putString("identity", id).putInt("runs", run)
-                    .putLong("elapsed", el).putLong("wall", wall).apply();
+            sp.edit().putString("identity", id).putString("boot", boot)
+                    .putInt("runs", run).putLong("elapsed", el).putLong("wall", wall).apply();
         } catch (Throwable t) {
             kv("EC_STATUS", "ERR:" + t.getClass().getSimpleName() + ":" + trim(t.getMessage()));
         }
