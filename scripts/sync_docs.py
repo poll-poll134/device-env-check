@@ -46,7 +46,7 @@ DISPOSITION = {
     "I08": ("环境/身份", "merge", "superseded", "H01", "SoC 一致性并入 H01 来源矩阵"),
     "I09": ("证据/低置信", "downgrade", "non_discriminative", None, "新机型同值"),
     "I10": ("环境/身份", "keep", None, None, "fake_sensor 属性"),
-    "I11": ("环境/显示", "transform", None, "显示一致性矩阵", "单点比较改为多来源矩阵"),
+    "I11": ("环境/显示", "downgrade", "non_discriminative", None, "依赖自定义属性（真机 ABSENT），固定 INFO；多来源矩阵留待未来证据（#244）"),
     "H01": ("环境/身份", "keep", None, None, "CPU 拓扑 vs 宣称 SoC（查表）"),
     "H02": ("—", "remove", "non_discriminative", None, "真机同值，无判别力"),
     "H03": ("环境/硬件", "keep", None, None, "相机分辨率声明"),

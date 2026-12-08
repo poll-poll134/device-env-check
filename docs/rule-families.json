@@ -621,8 +621,8 @@
    "category": "I",
    "dimension": "环境/显示",
    "risk_family": "hardware_profile",
-   "scored": true,
-   "fixed_info": false,
+   "scored": false,
+   "fixed_info": true,
    "availability": false,
    "hard": false,
    "required_keys": [

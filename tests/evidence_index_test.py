@@ -5,7 +5,7 @@
 断言：
 1. docs/evidence-index.md 与生成器输出一致
 2. 每份 docs/evidence/data/*-probe.txt 恰好出现一次
-3. 已知样本的当前规则指数正确（100.0 / 73.3 / 36.7）
+3. 已知样本的当前规则指数正确（100.0 / 72.4 / 37.9）
 4. 索引中的证据记录链接指向真实文件（相对 docs/）
 """
 import glob
@@ -37,8 +37,8 @@ files = [os.path.basename(p) for p in sorted(glob.glob(
 check(f"覆盖全部 {len(files)} 份样本", all(f"`{f}`" in doc for f in files))
 
 for name, idx in (("real-pja110-v1180-probe.txt", "100.0"),
-                  ("v1180-cloud-3878-1202-probe.txt", "73.3"),
-                  ("v160-redmi-probe.txt", "36.7")):
+                  ("v1180-cloud-3878-1202-probe.txt", "72.4"),
+                  ("v160-redmi-probe.txt", "37.9")):
     m = re.search(rf"\| `{re.escape(name)}` \|.*\| ({re.escape(idx)}) \|", doc)
     check(f"{name} 当前规则指数 {idx}", bool(m))
 

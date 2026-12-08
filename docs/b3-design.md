@@ -7,7 +7,7 @@
 
 已有能力（B0/B1/B2 阶段交付）：
 
-- 判据执行与评分：`score.py`（46 条判据、30 条计分、规则指纹）
+- 判据执行与评分：`score.py`（46 条判据、29 条计分、规则指纹）
 - 证据生成：`scripts/make_evidence.py`（从产物计算，不手填）
 - 证据校验：`tests/evidence_check.py`（哈希、commit 可追溯、数字可复算、规则版本一致）
 - 基线：`baselines/*.json` + 基线真实性守卫（`compare_multi.py`）

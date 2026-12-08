@@ -327,13 +327,13 @@ App 端 `Scorer.kt` 暂不改结构（继续输出旧结构给 UI）。
 
 ### 10.7 与旧 INFO 的对应关系
 
-当前 12 条 `INFO` 判据的映射：
+当前 13 条 `INFO` 判据的映射：
 
 | test_id | rule_info_reason |
 |---|---|
 | K03 | `legacy_downgraded` |
 | K08 / R01 / ATT02 / B01 | `insufficient_evidence` |
-| I09 / S04 / N01 / RG02 / I02 | `non_discriminative`（I02：Xiaomi 官方 DISPLAY 也含 test-keys） |
+| I09 / S04 / N01 / RG02 / I02 / I11 | `non_discriminative`（I02：Xiaomi 官方 DISPLAY 也含 test-keys；I11：依赖自定义属性，真机 ABSENT） |
 | I08 | `superseded`（待 B4 合并到 H01，`target` 指向 H01） |
 | H02 | 已列入 `remove`，B1 仍在 `rows[]` 中呈现；`rule_info_reason` 用 `non_discriminative` |
 | H01 | **动态 INFO**：SoC 未收录/信息缺失/CPU 拓扑缺失时返回 INFO。映射为 `UNKNOWN + soc_missing` / `topology_missing`，不是静态降级 |
