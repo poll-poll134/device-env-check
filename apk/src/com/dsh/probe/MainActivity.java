@@ -224,9 +224,9 @@ public class MainActivity extends Activity {
     /** 连续性身份键：只存每键 SHA-256 前缀（不落盘原文），比较跨运行是否同一环境。 */
     private static final String[] EC_KEYS = {
             "B_FINGERPRINT", "B_MODEL", "B_DEVICE", "B_BOARD", "B_MANUFACTURER",
-            "B_SOC_MODEL", "B_BUILD_DATE", "B_SDK", "CAM_IDS", "CAM_COUNT",
+            "B_SOC_MODEL", "B_DISPLAY", "B_SDK", "CAM_IDS", "CAM_COUNT",
             "SEN_LIST", "P_FEATURE_COUNT", "F_CPU_PARTS", "F_CPU_CORES",
-            "M_SVC_COUNT", "B_BOOTLOADER"
+            "M_SVC_COUNT", "G_ro_build_date", "B_TAGS"
     };
 
     private static String sha16(String s) {
