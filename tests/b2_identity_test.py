@@ -96,7 +96,7 @@ icp = facts_of(score.identity_consistency(kv))
 check("指纹 build_type 与 Build.TYPE 一致", icp["build_type"]["conclusion"] == "consistent")
 
 # 8) 不影响 tests[] 与规则指纹
-check("规则指纹与规则版本一致（1.3.2）", score.ruleset_fingerprint() == '32682f1c39031e8f' and score.RULESET_VERSION == "1.3.2")
+check("规则指纹与规则版本一致（1.3.3）", score.ruleset_fingerprint() == '2a2c859d4d7e0336' and score.RULESET_VERSION == "1.3.3")
 t = score.test_rows(kv_of("probe-cloud-redmi.txt"))
 check("tests[] 不含 identity_consistency 字段", all("identity_consistency" not in x for x in t))
 

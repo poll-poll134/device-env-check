@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as d:
     check("真实样本 assessable=true", d2.get("assessable") is True)
 
 # 5) 规则指纹不因覆盖率特性改变
-check("规则指纹 == 当前版本（1.3.2）", score.ruleset_fingerprint() == '32682f1c39031e8f' and score.RULESET_VERSION == "1.3.2",
+check("规则指纹 == 当前版本（1.3.3）", score.ruleset_fingerprint() == '2a2c859d4d7e0336' and score.RULESET_VERSION == "1.3.3",
       score.ruleset_fingerprint())
 
 print()

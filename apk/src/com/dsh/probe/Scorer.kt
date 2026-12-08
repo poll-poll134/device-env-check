@@ -1,7 +1,7 @@
 package com.dsh.probe
 
 /**
- * Scorer —— 与命令行版 score.py 等价的 33 条计分判据（46 采集；运行时 INFO 不计入此数，固定计分集合见 score.scored_ids）。
+ * Scorer —— 与命令行版 score.py 等价的 32 条计分判据（46 采集；运行时 INFO 不计入此数，固定计分集合见 score.scored_ids）。
  * 输入是探针采集到的 key=value 映射，输出命中明细与相对指数。
  */
 object Scorer {
@@ -75,7 +75,7 @@ object Scorer {
             .joinToString(" | ")
 
     private val INFO = setOf(
-        "I09", "R01", "K08", "I08", "H02", "S04", "N01", "I02", "RG02", "ATT02", "B01", "K03"
+        "I09", "R01", "K08", "I08", "H02", "S04", "N01", "I02", "I11", "RG02", "ATT02", "B01", "K03"
     )
 
     private fun n(s: String?): Int = s?.replace(Regex("[^0-9-]"), "")?.toIntOrNull() ?: 0

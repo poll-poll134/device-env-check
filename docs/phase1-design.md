@@ -180,9 +180,9 @@
 | 处置 | 数量 |
 |---|---|
 | keep | 29 |
-| downgrade | 10 |
+| downgrade | 11 |
 | merge | 3 |
-| transform | 3 |
+| transform | 2 |
 | remove | 1 |
 | **合计** | **46** |
 <!-- STATS:END -->
@@ -212,7 +212,7 @@
 | `I08` | 身份 / 属性 | board.platform 与 SOC_MODEL 不属于同一代 | 环境/身份 | merge | superseded → H01 |
 | `I09` | 身份 / 属性 | first_api_level 被改成 34 | 证据/低置信 | downgrade | non_discriminative |
 | `I10` | 身份 / 属性 | 存在名为 fake_sensor 的属性 | 环境/身份 | keep | — |
-| `I11` | 身份 / 属性 | display 属性与 framebuffer 分辨率矛盾 | 环境/显示 | transform | 显示一致性矩阵 |
+| `I11` | 身份 / 属性 | display 属性与 framebuffer 分辨率矛盾 | 环境/显示 | downgrade | non_discriminative |
 | `H01` | 硬件档案 | CPU 拓扑与宣称 SoC 不符 | 环境/身份 | keep | — |
 | `H02` | 硬件档案 | 显示设备名为通用中文串 | — | remove | non_discriminative |
 | `H03` | 硬件档案 | 所有相机分辨率都低于 2MP | 环境/硬件 | keep | — |

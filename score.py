@@ -39,11 +39,11 @@ CATS = {
 
 # 分层：HARD = 无需真机基线即可判定；HEUR = 启发式，需对照组；INFO = 只记录不计分
 HARD = {"K01", "K02", "K09", "I05", "I06", "I07", "I10"}
-INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "I02", "RG02", "ATT02", "B01", "K03"}
+INFO = {"I09", "R01", "K08", "I08", "H02", "S04", "N01", "I02", "I11", "RG02", "ATT02", "B01", "K03"}
 
 # 判据集版本：判据语义、阈值、INFO 条件发生任何变化都必须递增
 # 1.3.0：分母稳定化（P0 裁定方案 B+A）——采集可用性类判据移出评分、其余判据固定计入分母
-RULESET_VERSION = "1.3.2"
+RULESET_VERSION = "1.3.3"
 # 计分集合版本（#197）：人工维护的定义版本；跨此版本不可直接比较
 SCORED_SET_VERSION = "1.3.0"
 
@@ -152,6 +152,7 @@ INFO_REASON = {
     "S04": "non_discriminative",
     "CAM01": "insufficient_evidence",
     "I02": "non_discriminative",
+    "I11": "non_discriminative",
 }
 
 CHECKS = []  # (id, cat, name, verdict_fn, detail_fn)
