@@ -218,6 +218,27 @@ def main():
             a(f"| `{k}` | `{str(kv.get(k))[:160]}` |")
         a("")
 
+    # #162 Phase 2：探针自身制品身份（opt-in，不计分）
+    ai_keys = [k for k in ("AI_STATUS", "AI_PKG", "AI_VERSION", "AI_SIGNER_SHA256",
+                           "AI_INSTALLER", "AI_APK_FILES", "AI_APK_TOTAL_BYTES",
+                           "AI_BASE_SHA256", "AI_SPLITS_SHA256", "AI_LIMIT_EXCEEDED",
+                           "AI_RUNTIME_CODE") if kv.get(k)]
+    if kv.get("PROBE_AI_OPT_IN") == "1" and ai_keys:
+        a("## 2.4 探针制品身份（可选，不计分）")
+        a("")
+        a("> 校验**探针自身**的安装制品（签名摘要/APK 摘要/安装来源）；")
+        a("> 本地可自报信息可被高权限环境伪造，**不构成硬件证明**；运行时代码一致性无普通 App 接口。")
+        a("> **不进入评分，不构成风险结论**。")
+        a("")
+        a("| 观测 | 值 |")
+        a("|---|---|")
+        for k in ai_keys:
+            raw = str(kv.get(k))
+            if len(raw) > 2000:
+                raw = raw[:2000] + "…（截断，完整值见 02-raw-data.txt）"
+            a(f"| `{k}` | `{raw}` |")
+        a("")
+
     a("## 3. 维度覆盖")
     a("")
     a("| 维度 | 项数 | 状态 |")

@@ -90,6 +90,7 @@ step "运行时完整性 opt-in 边界" python3 tests/runtime_integrity_optin_te
 step "Runtime Integrity 字段登记" python3 tests/ri_fields_test.py
 step "环境连续性诊断" python3 tests/continuity_report_test.py
 step "能力盘点与候选矩阵" python3 tests/capability_inventory_test.py
+step "探针制品身份" python3 tests/artifact_identity_report_test.py
 step "运行时完整性报告段" python3 tests/ri_report_test.py
 step "构建变体 debuggable" python3 tests/build_variant_debuggable_test.py
 step "冻结版本重放" python3 tests/frozen_replay_test.py

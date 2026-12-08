@@ -12,10 +12,10 @@
   "scored_rules": 29,
   "fixed_info": 13,
   "availability": 4,
-  "collected_keys": 217,
-  "diagnostic_keys": 129,
+  "collected_keys": 230,
+  "diagnostic_keys": 142,
   "unregistered_collected_keys": 4,
-  "multi_collected_keys": 5
+  "multi_collected_keys": 6
  },
  "scored_rules": [
   {
@@ -521,6 +521,127 @@
  ],
  "collected_keys": [
   {
+   "key": "AI_APK_FILES",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    383
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_APK_TOTAL_BYTES",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    384
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_BASE_SHA256",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    385
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_ERROR",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    391
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_INSTALLER",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    363
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_LIMIT_EXCEEDED",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    387
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_PKG",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    337
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_RUNTIME_CODE",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    388
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_SIGNER_SHA256",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    352
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_SPLITS_SHA256",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    386
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_STATUS",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    336,
+    390
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AI_VERSION",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    338
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
    "key": "ATT_RESULT",
    "role": "judge",
    "opt_in": false,
@@ -529,7 +650,7 @@
     "ATT02"
    ],
    "main_activity_lines": [
-    991
+    1084
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -539,7 +660,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    873
+    958
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -549,7 +670,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    875
+    960
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -559,7 +680,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    685
+    770
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -569,7 +690,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    689
+    774
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -579,7 +700,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    387
+    472
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -591,7 +712,7 @@
     "H01"
    ],
    "main_activity_lines": [
-    373
+    458
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -603,7 +724,7 @@
     "N02"
    ],
    "main_activity_lines": [
-    369
+    454
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -613,7 +734,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    384
+    469
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -625,7 +746,7 @@
     "N02"
    ],
    "main_activity_lines": [
-    371
+    456
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -637,7 +758,7 @@
     "I02"
    ],
    "main_activity_lines": [
-    377
+    462
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -649,7 +770,7 @@
     "I01"
    ],
    "main_activity_lines": [
-    375
+    460
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -661,7 +782,7 @@
     "I01"
    ],
    "main_activity_lines": [
-    391
+    476
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -671,7 +792,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    374
+    459
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -681,7 +802,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    380
+    465
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -691,7 +812,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    376
+    461
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -701,7 +822,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    386
+    471
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -713,7 +834,7 @@
     "N02"
    ],
    "main_activity_lines": [
-    368
+    453
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -725,7 +846,7 @@
     "N02"
    ],
    "main_activity_lines": [
-    370
+    455
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -737,7 +858,7 @@
     "N02"
    ],
    "main_activity_lines": [
-    372
+    457
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -749,7 +870,7 @@
     "I01"
    ],
    "main_activity_lines": [
-    382
+    467
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -761,7 +882,7 @@
     "I09"
    ],
    "main_activity_lines": [
-    383
+    468
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -771,7 +892,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    385
+    470
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -781,7 +902,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    388
+    473
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -791,7 +912,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    389
+    474
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -805,7 +926,7 @@
     "I08"
    ],
    "main_activity_lines": [
-    390
+    475
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -817,7 +938,7 @@
     "I02"
    ],
    "main_activity_lines": [
-    378
+    463
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -827,7 +948,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    379
+    464
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -837,7 +958,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    381
+    466
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -847,7 +968,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    866
+    951
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -859,7 +980,7 @@
     "H03"
    ],
    "main_activity_lines": [
-    584
+    669
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -871,7 +992,7 @@
     "CAM01"
    ],
    "main_activity_lines": [
-    857
+    942
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -883,7 +1004,7 @@
     "H03"
    ],
    "main_activity_lines": [
-    589
+    674
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -893,7 +1014,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    870
+    955
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -903,7 +1024,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    868
+    953
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -913,7 +1034,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    871
+    956
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -923,7 +1044,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    869
+    954
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -933,7 +1054,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    872
+    957
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -943,7 +1064,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    636
+    721
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -953,7 +1074,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    643
+    728
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -965,7 +1086,7 @@
     "H02"
    ],
    "main_activity_lines": [
-    611
+    696
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -975,7 +1096,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    618
+    703
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -987,7 +1108,7 @@
     "H02"
    ],
    "main_activity_lines": [
-    606
+    691
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -997,7 +1118,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    628
+    713
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1103,7 +1224,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1034
+    1127
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1113,7 +1234,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1042
+    1135
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1123,7 +1244,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1027
+    1120
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1133,7 +1254,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1052
+    1145
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1143,7 +1264,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1059
+    1152
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1153,7 +1274,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1072
+    1165
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1163,7 +1284,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1053
+    1146
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1173,7 +1294,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1060
+    1153
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1183,7 +1304,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1051
+    1144
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1193,7 +1314,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1022
+    1115
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1203,7 +1324,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1023
+    1116
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1213,7 +1334,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    498
+    583
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1225,7 +1346,7 @@
     "K02"
    ],
    "main_activity_lines": [
-    413
+    498
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1237,7 +1358,7 @@
     "K02"
    ],
    "main_activity_lines": [
-    418
+    503
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1247,7 +1368,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    412
+    497
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1259,7 +1380,7 @@
     "H01"
    ],
    "main_activity_lines": [
-    442
+    527
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1271,7 +1392,7 @@
     "H01"
    ],
    "main_activity_lines": [
-    435
+    520
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1283,7 +1404,7 @@
     "K06"
    ],
    "main_activity_lines": [
-    451
+    536
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1295,7 +1416,7 @@
     "K06"
    ],
    "main_activity_lines": [
-    450
+    535
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1305,7 +1426,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    464
+    549
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1315,7 +1436,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    471
+    556
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1325,7 +1446,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    411
+    496
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1337,7 +1458,7 @@
     "K04"
    ],
    "main_activity_lines": [
-    410
+    495
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1347,7 +1468,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    409
+    494
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1357,7 +1478,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    429
+    514
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1369,7 +1490,7 @@
     "K07"
    ],
    "main_activity_lines": [
-    425
+    510
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1379,7 +1500,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    419
+    504
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1389,7 +1510,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    503
+    588
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1401,7 +1522,7 @@
     "K01"
    ],
    "main_activity_lines": [
-    395
+    480
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1413,7 +1534,7 @@
     "K01"
    ],
    "main_activity_lines": [
-    401
+    486
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1423,7 +1544,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    406
+    491
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1433,7 +1554,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    408
+    493
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1445,7 +1566,7 @@
     "S01"
    ],
    "main_activity_lines": [
-    490
+    575
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1455,7 +1576,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    482
+    567
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1467,7 +1588,7 @@
     "N03"
    ],
    "main_activity_lines": [
-    483
+    568
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1477,7 +1598,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    497
+    582
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1489,7 +1610,7 @@
     "K05"
    ],
    "main_activity_lines": [
-    407
+    492
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1501,7 +1622,7 @@
     "S02"
    ],
    "main_activity_lines": [
-    480
+    565
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1513,7 +1634,7 @@
     "S02"
    ],
    "main_activity_lines": [
-    481
+    566
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1525,7 +1646,7 @@
     "S02"
    ],
    "main_activity_lines": [
-    479
+    564
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1537,7 +1658,7 @@
     "S02"
    ],
    "main_activity_lines": [
-    478
+    563
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1547,7 +1668,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    449
+    534
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1559,7 +1680,7 @@
     "K08"
    ],
    "main_activity_lines": [
-    448
+    533
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1569,7 +1690,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    877
+    962
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1581,7 +1702,7 @@
     "H07"
    ],
    "main_activity_lines": [
-    747
+    832
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1593,7 +1714,7 @@
     "I05"
    ],
    "main_activity_lines": [
-    851
+    936
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1833,7 +1954,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    700
+    785
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1843,7 +1964,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    708
+    793
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1853,7 +1974,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    695
+    780
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1863,7 +1984,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    925
+    1010
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1873,7 +1994,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    923
+    1008
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1883,7 +2004,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    924
+    1009
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1893,7 +2014,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    903
+    988
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1903,7 +2024,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    907
+    992
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1913,7 +2034,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    902
+    987
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1925,7 +2046,7 @@
     "B01"
    ],
    "main_activity_lines": [
-    957
+    1042
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1935,7 +2056,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    896
+    981
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1945,7 +2066,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    934
+    1019
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1955,7 +2076,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    930
+    1015
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1965,7 +2086,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    944
+    1029
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1975,7 +2096,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    926
+    1011
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1985,7 +2106,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    922
+    1007
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -1995,7 +2116,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    801
+    886
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2005,7 +2126,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    809
+    894
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2015,7 +2136,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    655
+    740
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2025,7 +2146,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    810
+    895
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2035,7 +2156,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    813
+    898
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2045,7 +2166,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    804
+    889
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2055,7 +2176,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    803
+    888
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2065,7 +2186,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    682
+    767
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2075,7 +2196,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    812
+    897
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2087,7 +2208,7 @@
     "N01"
    ],
    "main_activity_lines": [
-    669
+    754
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2097,7 +2218,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    808
+    893
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2107,7 +2228,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    802
+    887
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2117,7 +2238,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    814
+    899
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2127,7 +2248,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    815
+    900
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2137,7 +2258,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    811
+    896
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2149,7 +2270,7 @@
     "K09"
    ],
    "main_activity_lines": [
-    805
+    890
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2159,7 +2280,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    650
+    735
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2169,7 +2290,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    733
+    818
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2179,7 +2300,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    741
+    826
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2189,7 +2310,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    729
+    814
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2199,7 +2320,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    725
+    810
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2209,7 +2330,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    717
+    802
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2219,7 +2340,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    721
+    806
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2229,7 +2350,17 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    737
+    822
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PROBE_AI_OPT_IN",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    1048
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2239,7 +2370,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    963
+    1056
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2249,7 +2380,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    364
+    449
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2259,7 +2390,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    886
+    971
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2269,7 +2400,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    365
+    450
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2279,7 +2410,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    362
+    447
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2289,7 +2420,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    363
+    448
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2302,7 +2433,7 @@
     "H06"
    ],
    "main_activity_lines": [
-    552
+    637
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2314,7 +2445,7 @@
     "S04"
    ],
    "main_activity_lines": [
-    553
+    638
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2326,7 +2457,7 @@
     "S03"
    ],
    "main_activity_lines": [
-    531
+    616
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2336,7 +2467,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    536
+    621
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2348,7 +2479,7 @@
     "S04"
    ],
    "main_activity_lines": [
-    530
+    615
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2361,7 +2492,7 @@
     "RG02"
    ],
    "main_activity_lines": [
-    977
+    1070
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2373,7 +2504,7 @@
     "RG02"
    ],
    "main_activity_lines": [
-    978
+    1071
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2383,7 +2514,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    973
+    1066
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2395,7 +2526,7 @@
     "RG01"
    ],
    "main_activity_lines": [
-    969
+    1062
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2408,7 +2539,7 @@
     "RG02"
    ],
    "main_activity_lines": [
-    979
+    1072
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2418,7 +2549,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    980
+    1073
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2428,7 +2559,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    890
+    975
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2438,7 +2569,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    892
+    977
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2448,7 +2579,7 @@
    "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
-    888
+    973
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2458,7 +2589,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    774
+    859
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2470,7 +2601,7 @@
     "R01"
    ],
    "main_activity_lines": [
-    772
+    857
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2482,7 +2613,7 @@
     "R01"
    ],
    "main_activity_lines": [
-    776
+    861
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2492,7 +2623,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    575
+    660
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2504,7 +2635,7 @@
     "H04"
    ],
    "main_activity_lines": [
-    559
+    644
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2517,7 +2648,7 @@
     "H09"
    ],
    "main_activity_lines": [
-    564
+    649
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2527,7 +2658,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    996
+    1089
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2539,7 +2670,7 @@
     "SI04"
    ],
    "main_activity_lines": [
-    1011
+    1104
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2551,7 +2682,7 @@
     "SI02"
    ],
    "main_activity_lines": [
-    998
+    1091
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2563,7 +2694,7 @@
     "SI02"
    ],
    "main_activity_lines": [
-    999
+    1092
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2575,7 +2706,7 @@
     "SI03"
    ],
    "main_activity_lines": [
-    1000
+    1093
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2587,7 +2718,7 @@
     "SI01"
    ],
    "main_activity_lines": [
-    995
+    1088
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2597,7 +2728,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    807
+    892
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2607,7 +2738,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    522
+    607
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2617,7 +2748,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    526
+    611
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2627,7 +2758,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    523
+    608
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2639,7 +2770,7 @@
     "N02"
    ],
    "main_activity_lines": [
-    524
+    609
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2649,7 +2780,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    521
+    606
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2659,7 +2790,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    527
+    612
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2669,7 +2800,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    525
+    610
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2681,7 +2812,7 @@
     "K03"
    ],
    "main_activity_lines": [
-    510
+    595
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2693,7 +2824,7 @@
     "K03"
    ],
    "main_activity_lines": [
-    512
+    597
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2703,7 +2834,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    513
+    598
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2713,7 +2844,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    511
+    596
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2723,7 +2854,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    1082
+    1175
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2735,7 +2866,7 @@
     "H05"
    ],
    "main_activity_lines": [
-    1078
+    1171
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2745,7 +2876,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    796
+    881
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2755,7 +2886,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    797
+    882
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2765,7 +2896,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    798
+    883
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2775,7 +2906,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    832
+    917
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2785,7 +2916,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    824
+    909
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2795,7 +2926,7 @@
    "opt_in": false,
    "used_by": [],
    "main_activity_lines": [
-    818
+    903
    ],
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
@@ -2809,6 +2940,66 @@
   }
  ],
  "diagnostics": {
+  "AI_APK_FILES": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_APK_TOTAL_BYTES": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_BASE_SHA256": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_ERROR": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_INSTALLER": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_LIMIT_EXCEEDED": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_PKG": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_RUNTIME_CODE": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_SIGNER_SHA256": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_SPLITS_SHA256": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_STATUS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_VERSION": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
   "AUDIO_OUT_CAPS": {
    "opt_in": true,
    "role": "diagnostic",
@@ -3215,6 +3406,11 @@
    "role": "diagnostic",
    "used_by": []
   },
+  "PROBE_AI_OPT_IN": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
   "PROBE_EC_OPT_IN": {
    "opt_in": true,
    "role": "diagnostic",
@@ -3547,9 +3743,13 @@
     292,
     301
    ],
+   "AI_STATUS": [
+    336,
+    390
+   ],
    "GATE_RESULT": [
-    987,
-    989
+    1080,
+    1082
    ]
   },
   "repeated_path_reads": {

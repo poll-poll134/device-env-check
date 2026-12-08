@@ -1,5 +1,65 @@
 {
  "keys": {
+  "AI_APK_FILES": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_APK_TOTAL_BYTES": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_BASE_SHA256": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_ERROR": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_INSTALLER": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_LIMIT_EXCEEDED": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_PKG": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_RUNTIME_CODE": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_SIGNER_SHA256": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_SPLITS_SHA256": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_STATUS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "AI_VERSION": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
   "ATT_RESULT": {
    "role": "judge",
    "used_by": [
@@ -788,6 +848,11 @@
    "used_by": []
   },
   "PH_SUBSCRIBER_ID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_AI_OPT_IN": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },

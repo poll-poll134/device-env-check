@@ -5,7 +5,7 @@
 # 只做零权限基线轮（不改变设备授权状态），每轮输出到独立目录。
 #
 # 用法：
-#   ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity] [--continuity]
+#   ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity] [--continuity] [--artifact-identity]
 #   例：./scripts/multiround.sh 192.0.2.10:3878 3 /tmp/stability
 #       ./scripts/multiround.sh 192.0.2.10:3878 3 /tmp/ri --runtime-integrity
 set -euo pipefail
@@ -19,18 +19,21 @@ for arg in "$@"; do
     --capabilities) CAPABILITIES=1 ;;
     --runtime-integrity) RUNTIME_INTEGRITY=1 ;;
     --continuity) CONTINUITY=1 ;;
+    --artifact-identity) ARTIFACT_IDENTITY=1 ;;
     -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *) POS+=("$arg") ;;
   esac
 done
-SERIAL="${POS[0]:?用法: ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity] [--continuity]}"
+SERIAL="${POS[0]:?用法: ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity] [--continuity] [--artifact-identity]}"
 ROUNDS="${POS[1]:-3}"
 ROOT="${POS[2]:-/tmp/stability-$(date +%Y%m%d-%H%M%S)}"
 CONTINUITY="${CONTINUITY:-}"
+ARTIFACT_IDENTITY="${ARTIFACT_IDENTITY:-}"
 AUTO="--ez auto true"
 [ -n "$CAPABILITIES" ] && AUTO="$AUTO --ez capabilities true"
 [ -n "$RUNTIME_INTEGRITY" ] && AUTO="$AUTO --ez runtime_integrity true"
 [ -n "$CONTINUITY" ] && AUTO="$AUTO --ez environment_continuity true"
+[ -n "$ARTIFACT_IDENTITY" ] && AUTO="$AUTO --ez artifact_identity true"
 PKG=com.dsh.probe
 ACT=$PKG/.MainActivity
 PROBE_DEV="/sdcard/Android/data/$PKG/files/probe.txt"

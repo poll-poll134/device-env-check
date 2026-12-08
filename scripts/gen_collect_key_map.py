@@ -33,7 +33,11 @@ OPT_IN_KEYS = {"PROBE_RI_OPT_IN", "RI_STATUS", "RI_MAPS", "RI_MOUNTINFO",
                "CAM_BURST", "CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC",
                "CODEC_AVC_ENC", "CODEC_HEVC_ENC", "AUDIO_OUT_CAPS", "AUDIO_PLAY", "GPU_EGL",
                "PROBE_EC_OPT_IN", "EC_STATUS", "EC_RUN_COUNT", "EC_IDENTITY", "EC_CHANGED_KEYS",
-               "EC_CLOCK_DRIFT_MS", "EC_CLOCK_STATUS", "EC_LAST_AGE_MS", "EC_ELAPSED_RESET", "EC_BOOT_CHANGED"}
+               "EC_CLOCK_DRIFT_MS", "EC_CLOCK_STATUS", "EC_LAST_AGE_MS", "EC_ELAPSED_RESET", "EC_BOOT_CHANGED",
+               # #162 Phase 2 候选 B：探针自身制品身份（--ez artifact_identity true）
+               "PROBE_AI_OPT_IN", "AI_STATUS", "AI_PKG", "AI_VERSION", "AI_SIGNER_SHA256",
+               "AI_INSTALLER", "AI_APK_FILES", "AI_APK_TOTAL_BYTES", "AI_BASE_SHA256",
+               "AI_SPLITS_SHA256", "AI_LIMIT_EXCEEDED", "AI_RUNTIME_CODE", "AI_ERROR"}
 EXTRA_KEYS = {"SYS_OS_VERSION", "CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC", "CODEC_AVC_ENC", "CODEC_HEVC_ENC", "AUDIO_PLAY", "GPU_EGL", "G_ro_product_model", "G_ro_product_brand",
               "G_ro_product_device", "G_ro_product_name",
               "G_ro_soc_model", "G_ro_soc_manufacturer"}

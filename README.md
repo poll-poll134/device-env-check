@@ -48,8 +48,8 @@
 > 默认关闭，不进入评分/首页/摘要；结果只写入原始探针与报告的「运行时完整性诊断（可选，不计分）」段。
 >
 > 命令行同样支持这两个开关：`./run.sh --capabilities`（可选专项诊断）、
-> `./run.sh --runtime-integrity`（运行时完整性）、`./run.sh --continuity`（环境连续性诊断），
-> 默认均不开启；用 `--apk <path>` 可指定构建产物。
+> `./run.sh --runtime-integrity`（运行时完整性）、`./run.sh --continuity`（环境连续性诊断）、
+> `./run.sh --artifact-identity`（探针自身制品身份），默认均不开启；用 `--apk <path>` 可指定构建产物。
 
 **已验证设备**（证据在 `docs/evidence/`，均记录 APK 哈希、commit、规则指纹）：
 
