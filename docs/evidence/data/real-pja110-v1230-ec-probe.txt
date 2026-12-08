@@ -1,0 +1,202 @@
+PROBE_UID=10382
+PROBE_VERSION=1.23.0
+PROBE_PID=7936
+PROBE_SELINUX=u:r:untrusted_app:s0:c126,c257,c512,c768
+B_MANUFACTURER=OnePlus
+B_BRAND=OnePlus
+B_MODEL=PJA110
+B_DEVICE=OP5943L1
+B_PRODUCT=PJA110
+B_BOARD=kalama
+B_HARDWARE=qcom
+B_FINGERPRINT=OnePlus/PJA110/OP5943L1:16/BP2A.250605.015/T.4668907-22a0229-225984e:user/release-keys
+B_ID=BP2A.250605.015
+B_DISPLAY=PJA110_16.0.5.702(CN01)
+B_TAGS=release-keys
+B_TYPE=user
+B_HOST=kvm-slave-build-s-system-10985963
+B_USER=root
+B_RELEASE=16
+B_SDK=36
+B_CODENAME=REL
+B_SECPATCH=2026-05-01
+B_INCREMENTAL=T.4668907-22a0229-225984e
+B_ABIS=arm64-v8a,armeabi-v7a,armeabi
+B_SERIAL=unkn*wn
+B_SOC_MANUFACTURER=QTI
+B_SOC_MODEL=SM8550
+B_FP_SELF_CONSISTENT=OK
+F_MOUNTS_LXC_COUNT=0
+F_MOUNTS_LXC_SAMPLE=none
+F_MOUNTS_TOTAL=215
+F_PROC_VERSION=ERR:FileNotFoundException:/proc/version: open failed: EACCES (Permission denied)
+F_OSRELEASE=ERR:FileNotFoundException:/proc/sys/kernel/osrelease: open failed: EACCES (Permission denied)
+F_HOSTNAME=ERR:FileNotFoundException:/proc/sys/kernel/hostname: open failed: EACCES (Permission denied)
+F_DT_MODEL=ERR:FileNotFoundException:/proc/device-tree/model: open failed: EACCES (Permission denied)
+F_DT_COMPAT=ERR:FileNotFoundException:/proc/device-tree/compatible: open failed: EACCES (Permission denied)
+F_CMDLINE=ERR:FileNotFoundException:/proc/cmdline: open failed: EACCES (Permission denied)
+F_CGROUP_HEAD=5:freezer:/
+F_CGROUP_SYSTEMD=no
+F_INPUT_RK805=0
+F_INPUT_READ=ERR:FileNotFoundException:/proc/bus/input/devices: open failed: EACCES (Permission denied)
+F_INPUT_NAMES=
+F_CPU_PARTS=0xd46,0xd46,0xd46,0xd4d,0xd4d,0xd47,0xd47,0xd4e,
+F_CPU_CORES=8
+F_THERMAL_TYPE=pa
+F_THERMAL_TEMP=34825
+F_DEV_COUNT=ERR:null
+F_DEV_BOARD_NODES=ERR:null
+F_DEV_LOOP_COUNT=ERR:null
+F_DEV_MMCBLK_COUNT=ERR:null
+F_SU_SYSTEM_XBIN=no
+F_SU_SYSTEM_BIN=no
+F_SU_SBIN=no
+F_SU_SUPERUSER=no
+F_PRIVAPP_COUNT=25
+F_PRIVAPP_LAUNCHER=none
+F_PERMS_NIKGAPPS=0
+F_PROC_UPTIME=ERR:FileNotFoundException:/proc/uptime:
+F_BTIME=none
+F_MEMTOTAL_KB=15497888
+T_ELAPSED_MS=3206825757
+T_WALL_MS=1796714529055
+T_UPTIME_MS=2161267673
+T_UPTIME_VS_PROC=ERR:NumberFormatException:For input string: "ERR:FileNotFoundException:/proc/uptime:"
+S_DEVICE_NAME=一加**********
+S_ANDROID_ID=0123456789abcdef
+S_BT_ADDRESS=ERR:S**************************************************************************************************************************31
+S_BT_NAME=ERR:SecurityException:Settings key: <bluetooth_name> is only readable to apps with targetSdkVersion lower than or equal to: 31
+S_WIFI_ON=1
+S_BOOT_COUNT=6
+S_TIMEZONE=null
+P_PKG_COUNT=1
+P_HAS_CLOUDPHONE=no
+P_HAS_VENDING=false
+P_FEATURES=touchscreen=true touchscreen.multitouch=true telephony=true sensor.accelerometer=true sensor.gyroscope=true sensor.compass=true location.gps=true camera=true camera.autofocus=true camera.flash=true nfc=true fingerprint=true vibrator=false bluetooth=true wifi=true faketouch=true rockchip.software.display=false 
+P_FEATURE_COUNT=141
+SEN_COUNT=39
+SEN_LIST=1/icm4x6xx Accelerometer Non-wakeup@TDK-Invensense | 2/mmc56x3x Magnetometer Non-wakeup@memsic | 3/Rotation Vector  Non-wakeup@QTI | 4/icm4x6xx Gyroscope Non-wakeup@TDK-Invensense | 8/tcs3720 Proximity Sensor Wakeup@oplus | 9/gravity  Non-wakeup@QTI | 10/linear_acceleration@QTI | 11/Rotation Vector  Non-wakeup@QTI | 
+SEN_AOSP_STUB=no
+CAM_COUNT=2
+CAM_IDS=0:face=1,flash=true,px=4096x3072,fl=5.59 1:face=0,flash=false,px=4608x3456,fl=3.23 
+D_NAME=内置屏幕
+D_MODE=1240x2772@90.0
+D_MODES=1240x2772@120.00001 1240x2772@60.000004 1240x2772@90.0 
+D_SIZE=1240x2772 dpi=560
+D_HDR=3
+D_IDENTIFICATION=DeviceProductInfo{name=, manufacturerPnpId=QCM, productId=1, modelYear=null, manufactureDate=ManufactureDate{week=27, year=2006}, connectionToSinkType=1}
+N_WIFI_ENABLED=true
+N_CONN_TRANSPORTS=WIFI,
+N_LINK_ADDR=fe80::ac13:e0ff:fee8:f214/64 192.168.3.70/24 iface=wlan0
+N_IFACES=ERR:NO_IFACES
+BT_ADDRESS_API=ERR:*******************************************************************************************************************************ss
+BT_NAME_API=ERR:SecurityException:Need android.permission.BLUETOOTH_CONNECT permission for android.content.AttributionSource@85194d92: getName
+L_PROVIDERS=
+L_GPS_LAST=<REDACTED_COORD>
+L_NET_LAST=<REDACTED_COORD>
+PH_PHONE_TYPE=1
+PH_SIM_STATE=1
+PH_OPERATOR=
+PH_NETWORK_TYPE=ERR:SecurityException:getDataNetworkTypeForSubscriber: uid 10382 does not have android.permission.READ_PHONE_STATE.
+PH_IMEI=ERR:************************************************************************************************s.
+PH_SUBSCRIBER_ID=ERR:SecurityException:getSubscriberIdForSubscriber: The uid 10382 does not meet the requirements to access device identifiers.
+PH_LINE_NUMBER=ERR:SecurityException:getLine1NumberForDisplay: Neither user 10382 nor current process has android.permission.READ_PHONE_STATE, android.permission.READ_SMS, or an
+G_RENDERER=Adreno (TM) 740 | vendor=Qualcomm | ver=OpenGL ES 3.2 V@0676.76.1 (GIT@bad34dcf83, I1064ae0a1f, 1764326394) (Date:11/28/25)
+R_WIDEVINE=true
+R_CLEARKEY=true
+R_WV_LEVEL=ERR:NotProvisionedException:Failed to open session: ERROR_DRM_NOT_PROVISIONED cdm err: 0, oem err: 0, ctx: 0 ============================== Beginning of DRM Plugin Log 
+X_EXEC_GETPROP=16 
+X_EXEC_SU=ERR:IOException:Cannot run program "/system/xbin/su": error=2, No such file or directory
+X_EXEC_WHICH_SU=NONE 
+N_AVAILABLE=true
+N_PROC_VERSION=ERR:errno=13:EACCES
+N_DT_MODEL=ERR:errno=13:EACCES
+N_DT_COMPAT=ERR:errno=13:EACCES
+N_UNAME=Linux|localhost|5.15.180-android13-8-o-01178-g721d9de77b80|aarch64
+SYS_OS_VERSION=5.15.180-android13-8-o-01178-g721d9de77b80
+N_MOUNTS_LXC=0
+N_CGROUP_SYSTEMD=0
+N_CPU_PARTS=d0b=0 d05=0
+N_THERMAL=pa
+N_INPUT_RK805=0
+N_DEV_LIST=ERR:errno=13
+N_STAT_SU=ERR:errno=2
+N_STAT_SYSTEM=mode=600 ino=376 dev=65047 size=10778
+X_TRI_VERSION=java=ERR:FileNotFoundException:/pro || exec=(empty) || native=ERR:errno=13:EACCES
+X_TRI_MOUNTS=java=0 || native=0
+G_ro_product_ota_host=ABSENT
+G_ro_odm_build_id=ABSENT
+G_ro_product_first_api_level=33
+G_gsm_version_ril-impl=ABSENT
+G_dalvik_vm_isa_arm_variant=cortex-a75
+G_persist_gpu_renderer=ABSENT
+G_persist_sys_fake_sensor=ABSENT
+G_ro_board_platform=kalama
+G_ro_hardware=qcom
+G_persist_radio_vsim_dbg_imei=******
+G_persist_radio_vsim_dbg_imsi=******
+G_persist_radio_vsim_dbg_iccid=******
+G_persist_radio_vsim_msisdn=***REMOVED***
+G_persist_sys_display_width=ABSENT
+G_persist_sys_display_height=ABSENT
+G_persist_sys_display_dpi=ABSENT
+G_persist_vendor_resolution_main=ABSENT
+G_ro_build_version_security_patch=2026-05-01
+G_ro_build_date=Sun May 10 10:50:33 CST 2026
+G_ro_product_model=PJA110
+G_ro_product_brand=OnePlus
+G_ro_product_device=OP5943L1
+G_ro_product_name=PJA110
+G_ro_soc_model=SM8550
+G_ro_soc_manufacturer=QTI
+G_VSIM_PROP_COUNT=0
+X_GETPROP_OK=1861
+CAM_FRAMES=ERR:SecurityException:validateClientPermissionsLocked:1834: Caller "com.dsh.probe" (PID 7936, UID 10382) cannot open camera "0" without camera permission
+M_STATUS_SECCOMP=Seccomp:	2
+M_SELF_CMDLINE=com.dsh.probe
+M_MAPS_LINES=400
+M_MAPS_SUSPECT=none
+M_WLAN_MAC_SYSFS=ERR:FileNotFoundException:/sys/class/net/wlan0/address: open failed: EACCES (Permission denied)
+M_BAT_CYCLE=ERR:FileNotFoundException:/sys/class/power_supply/battery/cycle_count: open failed: EACCES (Permission denied)
+M_BAT_HEALTH=ERR:FileNotFoundException:/sys/class/power_supply/battery/health: open failed: EACCES (Permission denied)
+M_BAT_CAPACITY=ERR:FileNotFoundException:/sys/class/power_supply/battery/capacity: open failed: EACCES (Permission denied)
+M_VENDOR_PROP=ERR:FileNotFoundException:/vendor/build.prop: open failed: EACCES (Permission denied)
+M_SVC_COUNT=464
+M_SVC_ALL=AtlasService,DockObserver,ISubsysRadio,IVirtualComm,MMListService,OPLUSExService,OplusLocationManager,OplusShoulderPressureManagerService,SpecailizerPLService,SurfaceFlinger,SurfaceFlingerAIDL,accessibility,account,activity,activity_task,adb,additionald,adservices_manager,advanced_protection,aiwidget,alarm,alipay,android.frameworks.cameraservice.service.ICameraService/default,android.frameworks.devicestate.IDeviceStateService/default,android.frameworks.location.altitude.IAltitudeService/default,android.frameworks.sensorservice.ISensorManager/default,android.frameworks.stats.IStats/default,android.frameworks.vibrator.IVibratorControlService/default,android.hardware.biometrics.face.IFace/default,android.hardware.biometrics.fingerprint.IFingerprint/default,android.hardware.bluetooth.audio.IBluetoothAudioProviderFactory/default,android.hardware.camera.provider.ICameraProvider/vendor_qti/0,android.hardware.drm.IDrmFactory/clearkey,android.hardware.drm.IDrmFactory/widevine,android.hardware.gnss.IGnss/default,android.hardware.health.IHealth/default,android.hardware.ir.IConsumerIr/default,android.hardware.light.ILights/default,android.hardware.media.c2.IComponentStore/software,android.hardware.memtrack.IMemtrack/default,android.hardware.power.IPower/default,android.hardware.power.stats.IPowerStats/default,android.hardware.radio.config.IRadioConfig/default,android.hardware.radio.data.IRadioData/slot1,android.hardware.radio.data.IRadioData/slot2,android.hardware.radio.messaging.IRadioMessaging/slot1,android.hardware.radio.messaging.IRadioMessaging/slot2,android.hardware.radio.modem.IRadioModem/slot1,android.hardware.radio.modem.IRadioModem/slot2,android.hardware.radio.network.IRadioNetwork/slot1,android.hardware.radio.network.IRadioNetwork/slot2,android.hardware.radio.sim.IRadioSim/slot1,android.hardware.radio.sim.IRadioSim/slot2,android.hardware.radio.voice.IRadioVoice/slot1,android.hardware.radio.voice.IRadioVoice/slot2,android.hardware.security.keymint.IKeyMintDevice/default,android.hardware.security.keymint.IRemotelyProvisionedComponent/default,android.hardware.security.secureclock.ISecureClock/default,android.hardware.security.sharedsecret.ISharedSecret/default,android.hardware.sensors.ISensors/default,android.hardware.vibrator.IVibrator/default,android.hardware.wifi.supplicant.ISupplicant/default,android.media.audio.IHalAdapterVendorExtension/default,android.os.UpdateEngineService,android.os.UpdateEngineStableService,android.security.apc,android.security.authorization,android.security.compat,android.security.identity,android.security.legacykeystore,android.security.maintenance,android.security.metrics,android.service.gatekeeper.IGateKeeperService,android.system.keystore2.IKeystoreService/default,android.system.net.netd.INetd/default,android.system.suspend.ISystemSuspend/default,android.system.vmtethering.IVmTethering,android.system.vold.IVold/default,anti_root_dialog,app_binding,app_compatibility,app_function,app_hibernation,app_integrity,app_search,appops,appwidget,artd,athenaservice,atomacq,attention,attestation_verification,audio,auth,authentication_policy,autofill,background_install_control,backup,battery,batteryproperties,batterystats,binder_calls_stats,biometric,blob_store,bluetooth_manager,bugreport,cabc,cacheinfo,carrier_config,clipboard,cmcc5gslice,color_display,color_screenshot,commscene,companiondevice,connectivity,connectivity_native,connmetrics,consumer_ir,content,country_detector,cpuinfo,credential,critical.log,cross_device_service,crossprofileapps,dataloader_manager,dbinfo,device_config,device_identifiers,device_lock,device_policy,device_state,deviceidle,devicestoragemonitor,diskstats,display,display.smomoservice,dnsresolver,domain_verification,dpmservice,dreams,drm.drmManager,dropbox,dynamic_filter,dynamic_instrumentation,dynamic_system,ecm_enhanced_confirmation,emergency_affordance,engineer,engineer_fw,ethernet,external_vibrator_service,face,feature_flags,file_integrity,fingerprint,font,gaiad,game,gfxinfo,gpu,grammatical_inflection,graphicsstats,gsiservice,guardelfthermalcontrol,hardware_properties,healthconnect,heimdall,horae,imms,incident,incidentcompanion,incremental,input,input_method,inputflinger,installd,intrusion_detection,ions,iopgp.service,iphonesubinfo,ipsec,isms,isms_ext,isub,isub_ext,jobscheduler,launcherapps,legacy_permission,lights,linearmotor,locale,location,location_time_zone_manager,lock_settings,logcat,looper_stats,manager,mdns,media.aaudio,media.audio_flinger,media.audio_policy,media.camera,media.camera.proxy,media.extractor,media.metrics,media.player,media.resource_manager,media.resource_observer,media_communication,media_metrics,media_projection,media_resource_monitor,media_router,media_session,meminfo,memtrack.proxy,midasd,midi,mount,multimediaDaemon,nearby,netd,netd_listener,netpolicy,netstats,network_management,network_score,network_stack,network_time_update_service,network_watchlist,networking_control,networkless,neuronsystem,nfc,nfcextnsservice,notification,oappnetcontrol,obrain,ocvt_system_service,oem_lock,oemlinklatency,oiface,olc,olowlatency,on_device_intelligence,ondevicepersonalization_system_service,onetrace,operator,oplus.hans.IHansComunication,oplus_accesscontrol,oplus_app_cache_service,oplus_app_data_service,oplus_app_stability_service,oplus_battery_stats_service,oplus_freeze,oplus_mdlog,oplus_media_control,oplus_nec,oplus_perf_service,oplus_sandbox,oplus_sensor_service,oplus_systemanropt_service,oplus_telephony_ext,oplus_telephony_internal_ext,oplus_tile,oplus_vrr_service,opluscustomize,opluscvt,oplusdatalimit,oplusdevicepolicy,oplusdynamicvsync,opluslinkkit,oplusnaspower,oplusnetcmd,oplusnetd,oplusnetworkengineer,oplusnetworkmanagement,oplusnetworkstack,oplusnetworkstats,oplusoiface,opluspreodex,oplusscreenmode,oplusstoragemanagerservice,opluswifikitservice,osensemanager,ostats_pullerd,ostats_tpd,ostatsd,osysnetcontrol,overlay,pac_proxy,package,package_native,people,performance_hint,permission,permission_checker,permissionmgr,persistent_data_block,phone,pinner,platform_compat,platform_compat_native,power,power_monitor,powerstats,print,processinfo,procstats,profiling_service,ranging,reboot_readiness,recovery,remote_provisioning,render_accelerating,resources,restrictions,role,rollback,runtime,safety_center,scheduling_policy,sdk_sandbox,search,sec_key_att_app_id_provider,secrecy,security_permission,security_state,sensitive_content_protection_service,sensor_privacy,sensorservice,serial,servicediscovery,settings,shortcut,simphonebook,slice,soundtrigger,soundtrigger_middleware,speech_recognition,stamp_service,stats,statsbootstrap,statscompanion,statsmanager,statusbar,storage_healthinfo,storagecompressdedup,storaged,storaged_pri,storagestats,supervision,suspend_control,suspend_control_internal,system_config,system_server_dumper,system_update,telecom,telephony.registry,telephony_ims,telephony_registry_ext,testharness,tethering,textclassification,textservices,texttospeech,theia,thermalservice,time_detector,time_zone_detector,tracing.proxy,tradeinmode,transparency,trust,tsa_bpf_service,uimode,updatelock,uri_grants,usage,usagestats,usb,user,vcn_management,vendor.oplus.hardware.appradioaidl.IAppRadioStable/OplusAppRadio0,vendor.oplus.hardware.appradioaidl.IAppRadioStable/OplusAppRadio1,vendor.oplus.hardware.binaural_record.IBinauralRecordProviderFactory/default,vendor.oplus.hardware.biometrics.fingerprintpay.IFingerprintPay/default,vendor.oplus.hardware.camera_rfi.ICameraRfiService/default,vendor.oplus.hardware.cameraextension.ICameraExtensionService/default,vendor.oplus.hardware.cammidasservice.IMIDASService/default,vendor.oplus.hardware.charger.ICharger/default,vendor.oplus.hardware.commondcs.ICommonDcsAidlHalService/default,vendor.oplus.hardware.communicationcenter.IDmtpService/default,vendor.oplus.hardware.cryptoeng.ICryptoeng/default,vendor.oplus.hardware.eid.IEidDevice/default,vendor.oplus.hardware.engineer.IEngineer/default,vendor.oplus.hardware.fido.fido2ca.IFidoDaemon/default,vendor.oplus.hardware.fido.fidoca.IFidoDaemon/default,vendor.oplus.hardware.gameopt.IGameOptHalService/default,vendor.oplus.hardware.handlefactory.IHandleFactory/default,vendor.oplus.hardware.ims.IImsStable/OplusImsRadio0,vendor.oplus.hardware.ims.IImsStable/OplusImsRadio1,vendor.oplus.hardware.location.IOplusLocation/default,vendor.oplus.hardware.misc.IOplusMisc/default,vendor.oplus.hardware.nfc.IOplusNfc/default,vendor.oplus.hardware.nfcExtns.INfcExtns/default,vendor.oplus.hardware.olc2.IOplusLogCore/default,vendor.oplus.hardware.oplusSensor.ISensorFeature/default,vendor.oplus.hardware.ormsHalService.IOrmsAidlHalService/default,vendor.oplus.hardware.performance.IPerformance/default,vendor.oplus.hardware.power.powermonitor.IPowerMonitor/default,vendor.oplus.hardware.radio.IRadioStable/OplusRadio0,vendor.oplus.hardware.radio.IRadioStable/OplusRadio1,vendor.oplus.hardware.riskdetect.IRiskDetect/default,vendor.oplus.hardware.rpmh.IRpmh/default,vendor.oplus.hardware.sendextcamcmd.ISendExtCamCmdService/default,vendor.oplus.hardware.stability.oplus_project.IOplusProject/default,vendor.oplus.hardware.subsys_interface.subsys.ISubsys/default,vendor.oplus.hardware.subsys_interface.subsys_radio.ISubsysRadio/slot1,vendor.oplus.hardware.subsys_interface.subsys_radio.ISubsysRadio/slot2,vendor.oplus.hardware.touch.IOplusTouch/default,vendor.oplus.hardware.urcc.IUrcc/default,vendor.oplus.hardware.virtual_device.audio.IStatusProvider/default,vendor.oplus.hardware.wifi.IOplusWifiService/default,vendor.oplus.hardware.wifi.supplicant.IOplusSupplicant/default,vendor.perfservice,vendor.qspmsvc,vendor.qti.data.txpwrservice.ITxPwrService/default,vendor.qti.gnss.ILocAidlGnss/default,vendor.qti.hardware.bttpi.IBtTpi/default,vendor.qti.hardware.data.connectionfactory.IFactory/slot0,vendor.qti.hardware.data.connectionfactory.IFactory/slot1,vendor.qti.hardware.display.config.IDisplayConfig/default,vendor.qti.hardware.qspa.IQspa/default,vendor.qti.hardware.radio.am.IQcRilAudio/slot1,vendor.qti.hardware.radio.am.IQcRilAudio/slot2,vendor.qti.hardware.radio.atcmdfwd.IAtCmdFwd/AtCmdFwdAidl,vendor.qti.hardware.radio.ims.IImsRadio/imsradio0,vendor.qti.hardware.radio.ims.IImsRadio/imsradio1,vendor.qti.hardware.radio.internal.deviceinfo.IDeviceInfo/deviceinfo,vendor.qti.hardware.radio.qcrilhook.IQtiOemHook/oemhook0,vendor.qti.hardware.radio.qcrilhook.IQtiOemHook/oemhook1,vendor.qti.hardware.radio.qtiradio.IQtiRadioStable/slot1,vendor.qti.hardware.radio.qtiradio.IQtiRadioStable/slot2,vendor.qti.hardware.radio.qtiradioconfig.IQtiRadioConfig/default,vendor.qti.hardware.wifi.supplicant.ISupplicantVendor/default,vendor.qti.ims.datachannelservice.IDataChannelService/default,vendor.qti.qesdsys.IQesdSys/default,vibrator_manager,virtualdevice,virtualdevice_native,voiceinteraction,vold,vpn_management,wallpaper,wearable_sensing,webviewupdate,wifi,wifinl80211,wifip2p,wifiscanner,window
+M_SVC_SUSPECT=gfxinfo stamp_service 
+M_SENSOR_NOISE=regA=true regG=true accel_n=0 accel_std=n/a accel_hz=0.0 gyro_n=0 gyro_std=n/a gyro_hz=0.0
+PROBE_EC_OPT_IN=1
+EC_STATUS=OK
+EC_RUN_COUNT=2
+EC_IDENTITY=SAME
+EC_CHANGED_KEYS=none
+EC_CLOCK_DRIFT_MS=0
+EC_CLOCK_STATUS=OK
+EC_LAST_AGE_MS=30599
+_PHASE=sysintegrity
+RG_SIM_COUNTRY=
+RG_NET_COUNTRY=cn
+RG_LOCALE=zh_CN_#Hans
+RG_LOCALE_COUNTRY=CN
+RG_TZ=Asia/Shanghai
+RG_TZ_OFFSET_H=8
+ATT_RESULT=chain=4 ext=true issuer=2.5.4.5=#13206235383338376637623535373262366562623138396462313635353534396137,2.5.4.12=#0c03544545
+SI_TAGS=release-keys
+SI_DEBUGGABLE=false
+SI_FRIDA_27042=closed
+SI_FRIDA_27043=closed
+SI_HOOK_PKGS=none
+SI_EMU_PROPS=no
+FP_UA=Mozilla/5.0 (Linux; Android 16; PJA110 Build/BP2A.250605.015; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/138.0.7204.179 Mobile Safari/537.36
+FP_WEBVIEW=com.google.android.webview@138.0.7204.179
+FP_CODECS=110:c02182d4
+FP_AUDIO=3:2,1,18,
+FP_BATTERY=tech=9 volt=4043 temp=314 health=2
+FP_SYSLIB=936:2539cd8
+FP_FRAMEWORK=190:604ea7b
+FP_PKGS=14:4d306ede
+FP_GPU=15303f5feefb:652800:e7398a51bf2b:8705c849
+FP_SENSOR_HASH=39:43fb1553079c
+FP_OAID=******
+V_HAS_VIBRATOR=true
+V_AMPLITUDE=true
