@@ -53,7 +53,7 @@ def source_reads():
     return {p: n for p, n in cnt.items() if n > 1}
 
 
-def functions_consuming(score_src, fn_names):
+def functions_consuming(score_src, fn_names, allowed=None):
     """收集指定函数集合（含其调用的模块级函数）读取的 kv 键。"""
     tree = ast.parse(score_src)
     fns = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
@@ -82,7 +82,8 @@ def functions_consuming(score_src, fn_names):
             # 变量键（如 for k in ("CODEC_AVC_DEC", ...): kv.get(k)）：
             # 采集函数内的键常量本身也要计入，否则盘点会漏掉能力检查字段（Codex P2）
             if isinstance(sub, ast.Constant) and isinstance(sub.value, str) \
-                    and re.match(r"^[A-Z][A-Za-z0-9_.-]{2,}$", sub.value):
+                    and re.match(r"^[A-Z][A-Za-z0-9_.-]{2,}$", sub.value) \
+                    and (allowed is None or sub.value in allowed):
                 keys.add(sub.value)
     return sorted(k for k in keys if re.match(r"^[A-Z][A-Za-z0-9_.-]{2,}$", k)), sorted(set(calls))
 
@@ -106,10 +107,11 @@ def main():
         })
 
     score_src = open(os.path.join(ROOT, "score.py"), encoding="utf-8").read()
-    cap_keys, cap_calls = functions_consuming(score_src, ["capabilities"])
+    allowed_keys = set(keymap)
+    cap_keys, cap_calls = functions_consuming(score_src, ["capabilities"], allowed_keys)
     derived = []
     for fn in ("capabilities", "device_profile", "environment_assessment", "coverage"):
-        keys, calls = functions_consuming(score_src, [fn])
+        keys, calls = functions_consuming(score_src, [fn], allowed_keys)
         derived.append({"function": fn, "input_keys": keys, "calls": calls[:12]})
 
     diag_keys = {k: v for k, v in keymap.items() if v.get("role") == "diagnostic"}
