@@ -13,7 +13,7 @@
 |---|---|---|
 | **v1.23.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.23.0) | 环境连续性 opt-in 诊断（#246）+ 检测升级路线 |
 
-- APK SHA-256：`9ed903f721398f7e8275c86a61ac550f08ddbc9591909e60ed48fc50f3ab7373`
+- APK SHA-256：`1bcd22806212c18f06929a798d2f7234902b8af4e27f85935975e4fc5d0547fc`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
