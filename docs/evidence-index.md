@@ -1,6 +1,6 @@
 # 证据索引（自动生成）
 
-> 由 `scripts/gen_evidence_index.py` 生成；样本 79 份，当前规则集 1.3.3（`2a2c859d4d7e0336`）。
+> 由 `scripts/gen_evidence_index.py` 生成；样本 82 份，当前规则集 1.3.3（`2a2c859d4d7e0336`）。
 > 分数按**当前规则集**重算；历史版本当时分数见对应证据记录。
 
 | 样本 | 设备 | 系统 | 探针 | 采集时规则集 | 命中/计分 | 当前规则指数 | 证据记录 |
@@ -10,6 +10,7 @@
 | `real-pja110-probe.txt` | OnePlus PJA110 | 16 | 1.5.0 | 1.1.0 / `39e2274d…` | 0/29 | 100.0 | [2026-11-27-real-pja110.md](evidence/2026-11-27-real-pja110.md) |
 | `real-pja110-v1180-probe.txt` | OnePlus PJA110 | 16 | 1.18.0 | 1.3.1 / `8a6f1715…` | 0/29 | 100.0 | [2026-12-02-real-pja110-v1180.md](evidence/2026-12-02-real-pja110-v1180.md) |
 | `real-pja110-v1210-probe.txt` | OnePlus PJA110 | 16 | 1.21.0 | 1.3.2 / `32682f1c…` | 0/29 | 100.0 | [2026-12-08-real-pja110-v1210.md](evidence/2026-12-08-real-pja110-v1210.md) |
+| `real-pja110-v1220-probe.txt` | OnePlus PJA110 | 16 | 1.22.0 | 1.3.3 / `2a2c859d…` | 0/29 | 100.0 | [2026-12-08-real-pja110-v1220.md](evidence/2026-12-08-real-pja110-v1220.md) |
 | `real-redmi-m2101k6g-probe.txt` | Xiaomi M2101K6G | 11 | 1.21.0 | 1.3.2 / `32682f1c…` | 0/29 | 100.0 | [2026-12-07-real-redmi-m2101k6g.md](evidence/2026-12-07-real-redmi-m2101k6g.md) |
 | `v1100-3718-probe.txt` | samsung SM-A5360 | 14 | 1.10.0 | 1.2.0 / `9433d277…` | 13/29 | 55.2 | [2026-12-01-v1100-3718.md](evidence/2026-12-01-v1100-3718.md) |
 | `v1100-3878-probe.txt` | samsung SM-A5360 | 14 | 1.10.0 | 1.2.0 / `9433d277…` | 14/29 | 51.7 | [2026-12-01-v1100-3878.md](evidence/2026-12-01-v1100-3878.md) |
@@ -46,6 +47,8 @@
 | `v1200-rc1-cloud-3878-probe.txt` | samsung SM-A5360 | 14 | 1.20.0 | 1.3.1 / `8a6f1715…` | 6/29 | 79.3 | [2026-12-04-v1200-rc1-cloud-3878.md](evidence/2026-12-04-v1200-rc1-cloud-3878.md) |
 | `v1210-cloud-3718-cap-probe.txt` | samsung SM-A5360 | 14 | 1.21.0 | 1.3.2 / `32682f1c…` | 5/29 | 82.8 | [2026-12-07-v1210-cloud-3718-cap.md](evidence/2026-12-07-v1210-cloud-3718-cap.md) |
 | `v1210-cloud-3878-cap-probe.txt` | samsung SM-A5360 | 14 | 1.21.0 | 1.3.2 / `32682f1c…` | 6/29 | 79.3 | [2026-12-07-v1210-cloud-3878-cap.md](evidence/2026-12-07-v1210-cloud-3878-cap.md) |
+| `v1220-cloud-3718-cap-probe.txt` | samsung SM-A5360 | 14 | 1.22.0 | 1.3.3 / `2a2c859d…` | 6/29 | 79.3 | [2026-12-08-v1220-cloud-3718-cap.md](evidence/2026-12-08-v1220-cloud-3718-cap.md) |
+| `v1220-cloud-3878-cap-probe.txt` | samsung SM-A5360 | 14 | 1.22.0 | 1.3.3 / `2a2c859d…` | 5/29 | 82.8 | [2026-12-08-v1220-cloud-3878-cap.md](evidence/2026-12-08-v1220-cloud-3878-cap.md) |
 | `v160-a53-probe.txt` | samsung SM-A5360 | 14 | 1.6.0 | 1.1.0 / `39e2274d…` | 14/29 | 51.7 | [2026-11-29-v160-a53.md](evidence/2026-11-29-v160-a53.md) |
 | `v160-pja110-probe.txt` | OnePlus PJA110 | 16 | 1.6.0 | 1.1.0 / `39e2274d…` | 0/29 | 100.0 | [2026-11-29-v160-pja110.md](evidence/2026-11-29-v160-pja110.md) |
 | `v160-redmi-probe.txt` | Xiaomi Redmi K30 | 14 | 1.6.0 | 1.1.0 / `39e2274d…` | 18/29 | 37.9 | [2026-11-29-v160-redmi.md](evidence/2026-11-29-v160-redmi.md) |
