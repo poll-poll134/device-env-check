@@ -4,7 +4,7 @@
 
 - 规则集：1.3.3 / `2a2c859d4d7e0336`
 - 判据：46（计分 29 / 固定 INFO 13 / 采集可用性 4）
-- 采集键：217（诊断 129；未登记 4；重复采集 5）
+- 采集键：230（诊断 142；未登记 4；重复采集 6）
 
 ## 计分规则
 
@@ -66,6 +66,18 @@
 
 | 键 | 开关 |
 |---|---|
+| `AI_APK_FILES` | opt-in |
+| `AI_APK_TOTAL_BYTES` | opt-in |
+| `AI_BASE_SHA256` | opt-in |
+| `AI_ERROR` | opt-in |
+| `AI_INSTALLER` | opt-in |
+| `AI_LIMIT_EXCEEDED` | opt-in |
+| `AI_PKG` | opt-in |
+| `AI_RUNTIME_CODE` | opt-in |
+| `AI_SIGNER_SHA256` | opt-in |
+| `AI_SPLITS_SHA256` | opt-in |
+| `AI_STATUS` | opt-in |
+| `AI_VERSION` | opt-in |
 | `AUDIO_OUT_CAPS` | opt-in |
 | `AUDIO_PLAY` | opt-in |
 | `BT_ADDRESS_API` | default |
@@ -163,6 +175,7 @@
 | `PH_PHONE_TYPE` | default |
 | `PH_SIM_STATE` | default |
 | `PH_SUBSCRIBER_ID` | default |
+| `PROBE_AI_OPT_IN` | opt-in |
 | `PROBE_EC_OPT_IN` | opt-in |
 | `PROBE_PID` | default |
 | `PROBE_RI_OPT_IN` | opt-in |
@@ -211,6 +224,6 @@
 
 ## 重复/未登记
 
-- 重复采集键：{"EC_STATUS": [283, 306], "EC_CLOCK_DRIFT_MS": [290, 295, 299], "EC_CLOCK_STATUS": [291, 296, 300], "EC_ELAPSED_RESET": [292, 301], "GATE_RESULT": [987, 989]}
+- 重复采集键：{"EC_STATUS": [283, 306], "EC_CLOCK_DRIFT_MS": [290, 295, 299], "EC_CLOCK_STATUS": [291, 296, 300], "EC_ELAPSED_RESET": [292, 301], "AI_STATUS": [336, 390], "GATE_RESULT": [1080, 1082]}
 - 重复读取路径：{"/proc/self/status": 2, "/proc/self/maps": 3, "/proc/self/mounts": 4, "/proc/bus/input/devices": 3, "/proc/cpuinfo": 2}
 - 未登记采集键：`FATAL`、`GATE_RESULT`、`PROBE_OPT_IN`、`WATCHDOG`

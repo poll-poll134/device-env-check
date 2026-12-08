@@ -187,6 +187,15 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     check("EC 段标注不计分", ecReport.contains("不进入评分"))
     check("默认报告不含 EC 段", !report.contains("环境连续性诊断"))
 
+    // #162 Phase 2：探针制品身份段（opt-in，不计分）
+    val aiKv = kv + mapOf("PROBE_AI_OPT_IN" to "1", "AI_STATUS" to "OK",
+        "AI_PKG" to "com.dsh.probe", "AI_BASE_SHA256" to "base.apk=deadbeef",
+        "AI_RUNTIME_CODE" to "not_observable")
+    val aiReport = ReportContent.buildFiles(aiKv, Scorer.score(aiKv)).getValue("01-report.md")
+    check("AI 段存在", aiReport.contains("探针制品身份（可选，不计分）"))
+    check("AI 段声明非硬件证明", aiReport.contains("不构成硬件证明"))
+    check("默认报告不含 AI 段", !report.contains("探针制品身份"))
+
     // #162：运行时完整性诊断段（opt-in，不计分）
     check("默认报告不含运行时完整性段", !report.contains("运行时完整性诊断"))
     val riKv = kv + mapOf(

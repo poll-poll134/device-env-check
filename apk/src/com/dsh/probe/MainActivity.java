@@ -307,6 +307,91 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static String sha256File(java.io.File f) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Throwable t) {
+            return "ERR:" + t.getClass().getSimpleName();
+        }
+    }
+
+    /**
+     * 探针自身制品身份（opt-in，不计分）：包身份 + 安装 APK 摘要。
+     *
+     * 信任边界：本地可自报信息可被高权限环境伪造，不构成硬件证明；
+     * 运行时 DEX/native 与制品一致性没有普通 App 可靠接口，明确不实现。
+     * 预算：最多 8 个 APK 文件、总计 64MB；超出记 AI_LIMIT_EXCEEDED=YES 并停止读取。
+     */
+    private void collectArtifactIdentity() {
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            android.content.pm.PackageInfo pi = pm.getPackageInfo(
+                    getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+            kv("AI_STATUS", "OK");
+            kv("AI_PKG", getPackageName());
+            kv("AI_VERSION", (pi.versionName == null ? "?" : pi.versionName)
+                    + "(" + pi.getLongVersionCode() + ")");
+            java.util.List<String> signers = new java.util.ArrayList<>();
+            if (pi.signingInfo != null && pi.signingInfo.getApkContentsSigners() != null) {
+                for (android.content.pm.Signature sig : pi.signingInfo.getApkContentsSigners()) {
+                    try {
+                        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                        byte[] d = md.digest(sig.toByteArray());
+                        StringBuilder sb = new StringBuilder();
+                        for (byte b : d) sb.append(String.format("%02x", b));
+                        signers.add(sb.toString());
+                    } catch (Throwable ignored) { }
+                }
+            }
+            kv("AI_SIGNER_SHA256", signers.isEmpty() ? "unknown" : String.join(",", signers));
+            String installer = "unsupported";
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                try {
+                    android.content.pm.InstallSourceInfo src = pm.getInstallSourceInfo(getPackageName());
+                    installer = src.getInstallingPackageName() == null ? "unknown"
+                            : src.getInstallingPackageName();
+                } catch (Throwable t) {
+                    installer = "unknown";
+                }
+            }
+            kv("AI_INSTALLER", installer);
+
+            android.content.pm.ApplicationInfo ai = getApplicationInfo();
+            java.util.List<java.io.File> files = new java.util.ArrayList<>();
+            if (ai.sourceDir != null) files.add(new java.io.File(ai.sourceDir));
+            if (ai.splitSourceDirs != null) {
+                for (String sp : ai.splitSourceDirs) if (sp != null) files.add(new java.io.File(sp));
+            }
+            long total = 0;
+            int count = 0;
+            java.util.List<String> digests = new java.util.ArrayList<>();
+            boolean limited = false;
+            for (java.io.File f : files) {
+                if (count >= 8) { limited = true; break; }
+                long len = f.length();
+                if (total + len > 64L * 1024 * 1024) { limited = true; break; }
+                digests.add(f.getName() + "=" + sha256File(f));
+                total += len;
+                count++;
+            }
+            kv("AI_APK_FILES", String.valueOf(count));
+            kv("AI_APK_TOTAL_BYTES", String.valueOf(total));
+            kv("AI_BASE_SHA256", digests.isEmpty() ? "unknown" : digests.get(0));
+            kv("AI_SPLITS_SHA256", digests.size() <= 1 ? "none" : String.join(",", digests.subList(1, digests.size())));
+            kv("AI_LIMIT_EXCEEDED", limited ? "YES" : "NO");
+            kv("AI_RUNTIME_CODE", "not_observable");
+        } catch (Throwable t) {
+            kv("AI_STATUS", "PARSE_ERROR");
+            kv("AI_ERROR", t.getClass().getSimpleName());
+        }
+    }
+
     private String readTrim(String path) {
         String s = readFile(path);
         if (s.startsWith("ERR:")) return s;
@@ -955,6 +1040,14 @@ public class MainActivity extends Activity {
 
         // ---------------- 16b. 行为层：传感器噪声 ----------------
         safe("M_SENSOR_NOISE", MainActivity::sensorNoise);
+
+        // ---------------- 16b-AI. opt-in 探针制品身份（#162 Phase 2 候选 B） ----------------
+        // 默认关闭：--ez artifact_identity true。只读取自身包身份与安装制品摘要；
+        // 运行时内存/DEX 一致性没有普通 App 可靠接口，明确不实现（AI_RUNTIME_CODE=not_observable）。
+        if (getIntent() != null && getIntent().getBooleanExtra("artifact_identity", false)) {
+            kv("PROBE_AI_OPT_IN", "1");
+            collectArtifactIdentity();
+        }
 
         // ---------------- 16b-EC. opt-in 环境连续性（#246 检测能力升级） ----------------
         // 默认关闭：--ez environment_continuity true。跨运行记录环境身份（仅哈希）与时钟关系，

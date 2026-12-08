@@ -294,6 +294,23 @@ object ReportContent {
             l()
         }
 
+        // ---- 探针制品身份（#162 Phase 2，opt-in，不计分） ----
+        val aiKeys = listOf("AI_STATUS", "AI_PKG", "AI_VERSION", "AI_SIGNER_SHA256",
+            "AI_INSTALLER", "AI_APK_FILES", "AI_APK_TOTAL_BYTES", "AI_BASE_SHA256",
+            "AI_SPLITS_SHA256", "AI_LIMIT_EXCEEDED", "AI_RUNTIME_CODE").filter { kv[it] != null }
+        if (kv["PROBE_AI_OPT_IN"] == "1" && aiKeys.isNotEmpty()) {
+            l("## 探针制品身份（可选，不计分）")
+            l()
+            l("> 校验**探针自身**的安装制品（签名摘要/APK 摘要/安装来源）；")
+            l("> 本地信息可被高权限环境伪造，**不构成硬件证明**；运行时代码一致性无普通 App 接口。")
+            l("> **不进入评分、不构成风险结论**。")
+            l()
+            l("| 观测 | 值 |")
+            l("|---|---|")
+            aiKeys.forEach { key -> l("| ${codeCell(key)} | ${valueCell((kv[key] ?: "").trim().ifBlank { "-" })} |") }
+            l()
+        }
+
         // ---- 数据质量 ----
         val q = Consistency.quality(r)
         if (!r.assessable) {
