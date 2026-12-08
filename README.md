@@ -11,9 +11,9 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.22.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.22.0) | I11 降级为固定 INFO（#244）+ 规则集 1.3.3（计分 29） |
+| **v1.23.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.23.0) | 环境连续性 opt-in 诊断（#246）+ 检测升级路线 |
 
-- APK SHA-256：`7f03c767f52ccfd30b99d05f86fce287c41dc4f0aaffcf40b60b1fec02c2a799`
+- APK SHA-256：`2b35312d3d835f07e5e734c01fc47b96be496cb0f3a2fcae79421aa2fadca494`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
