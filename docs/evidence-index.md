@@ -1,6 +1,6 @@
 # 证据索引（自动生成）
 
-> 由 `scripts/gen_evidence_index.py` 生成；样本 78 份，当前规则集 1.3.2（`32682f1c39031e8f`）。
+> 由 `scripts/gen_evidence_index.py` 生成；样本 79 份，当前规则集 1.3.2（`32682f1c39031e8f`）。
 > 分数按**当前规则集**重算；历史版本当时分数见对应证据记录。
 
 | 样本 | 设备 | 系统 | 探针 | 采集时规则集 | 命中/计分 | 当前规则指数 | 证据记录 |
@@ -9,6 +9,7 @@
 | `real-oneplus8-in2010-probe.txt` | OnePlus IN2010 | 10 | 1.21.0 | 1.3.2 / `32682f1c…` | 1/30 | 96.7 | [2026-12-07-real-oneplus8-in2010.md](evidence/2026-12-07-real-oneplus8-in2010.md) |
 | `real-pja110-probe.txt` | OnePlus PJA110 | 16 | 1.5.0 | 1.1.0 / `39e2274d…` | 0/30 | 100.0 | [2026-11-27-real-pja110.md](evidence/2026-11-27-real-pja110.md) |
 | `real-pja110-v1180-probe.txt` | OnePlus PJA110 | 16 | 1.18.0 | 1.3.1 / `8a6f1715…` | 0/30 | 100.0 | [2026-12-02-real-pja110-v1180.md](evidence/2026-12-02-real-pja110-v1180.md) |
+| `real-pja110-v1210-probe.txt` | OnePlus PJA110 | 16 | 1.21.0 | 1.3.2 / `32682f1c…` | 0/30 | 100.0 | [2026-12-08-real-pja110-v1210.md](evidence/2026-12-08-real-pja110-v1210.md) |
 | `real-redmi-m2101k6g-probe.txt` | Xiaomi M2101K6G | 11 | 1.21.0 | 1.3.2 / `32682f1c…` | 0/30 | 100.0 | [2026-12-07-real-redmi-m2101k6g.md](evidence/2026-12-07-real-redmi-m2101k6g.md) |
 | `v1100-3718-probe.txt` | samsung SM-A5360 | 14 | 1.10.0 | 1.2.0 / `9433d277…` | 13/30 | 56.7 | [2026-12-01-v1100-3718.md](evidence/2026-12-01-v1100-3718.md) |
 | `v1100-3878-probe.txt` | samsung SM-A5360 | 14 | 1.10.0 | 1.2.0 / `9433d277…` | 14/30 | 53.3 | [2026-12-01-v1100-3878.md](evidence/2026-12-01-v1100-3878.md) |

@@ -240,18 +240,21 @@ suspect = 可执行(perms x) ∧ 关键词命中 ∧ 不在 allowlist（/system/
 | 云机 3878（release） | 正式签名 | 328 | 1 | 1068 | 5 | 10 | none | 88 行 |
 | 云机 3878（**debuggable dev**） | debug 签名 + `--debug-mode` | 328 | 1 | 1068 | 5 | 6 | none | 88 行 |
 | **真机 PJA110**（Android 16） | release | **455** | 1 | **1180** | 5 | 8 | none | **215 行** |
+| **真机 PJA110**（Android 16） | **debuggable dev** | 456 | 1 | 1180 | 5 | 6 | none | 215 行 |
 | 模拟器 A16 | release | 361 | 3 | 1042 | 3 | 8 | none | 166 行 |
 | 模拟器 A16 | **debuggable dev** | 361 | 3 | 1042 | 3 | 6 | none | 166 行 |
 | QTI Kona 容器（Android 10，release） | 正式签名 | 257 | 2 | 940 | 3 | 12 | none | 67 行 |
 | QTI Kona 容器（Android 10，**debuggable dev**） | debug 签名 + `--debug-mode` | 256 | 2 | 940 | 3 | 6 | none | 67 行 |
 
-- **debuggable 构建没有产生任何"可疑"信号**（`suspect=none`）：云机（Android 14）、
-  A16 模拟器、QTI Kona 容器（Android 10）**三个环境结论一致**；
+- **debuggable 构建没有产生任何"可疑"信号**（`suspect=none`）：真机 PJA110（Android 16）、
+  云机（Android 14）、A16 模拟器、QTI Kona 容器（Android 10）**四个环境结论一致**；
   `anonExec/system_lib/jit/mountinfo` 相同，`exec` 仅 1 个库的加载差异，
   仅 `app_lib` 与 `total` 有差异（依赖打包/堆状态），不能当风险信号。
 - **RI opt-in 在 Android 10 可用**：`RI_STATUS/RI_MAPS/RI_MOUNTINFO` 均正常采集，
   `seccomp=0`（该容器内核未启用 seccomp 过滤）属于环境事实，不解释为风险。
 - **JIT 存在（jit=5）是正常现象**：正常 release 与 debuggable 构建都有，不能把"可执行匿名映射/JIT"当风险。
+- 真机 PJA110 的 debuggable 反例已补齐（2026-12-08）：`exec` 455→456、`app_lib` 8→6，
+  `anonExec/system_lib/jit/mountinfo` 不变，`suspect=none`。
 - `build_apk.sh` 的 dev 变体现在真正带 `--debug-mode`（正式包不受影响），
   使"调试构建反例"可复现；此前 dev 只是 debug 签名、并未标记 debuggable。
 
