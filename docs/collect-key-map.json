@@ -165,6 +165,10 @@
    "role": "diagnostic",
    "used_by": []
   },
+  "CODEC_AVC_DEC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
   "CODEC_AVC_ENC": {
    "role": "diagnostic",
    "used_by": []

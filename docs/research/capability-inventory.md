@@ -4,7 +4,7 @@
 
 - 规则集：1.3.3 / `2a2c859d4d7e0336`
 - 判据：46（计分 29 / 固定 INFO 13 / 采集可用性 4）
-- 采集键：214（诊断 126；未登记 7；重复采集 5）
+- 采集键：215（诊断 127；未登记 6；重复采集 5）
 
 ## 计分规则
 
@@ -81,6 +81,7 @@
 | `B_TYPE` | default |
 | `B_USER` | default |
 | `CODEC_AV1_DEC` | default |
+| `CODEC_AVC_DEC` | default |
 | `CODEC_AVC_ENC` | default |
 | `CODEC_HEVC_DEC` | default |
 | `CODEC_HEVC_ENC` | default |
@@ -195,13 +196,13 @@
 
 ## 能力检查字段（capabilities()）
 
-`AUDIO_OUT_CAPS`、`AUDIO_PLAY`、`CAM_BURST`、`CAM_COUNT`、`CAM_FRAMES`、`CAM_IDS`、`CODEC_AV1_DEC`、`CODEC_AVC_ENC`、`CODEC_HEVC_DEC`、`CODEC_HEVC_ENC`、`GPU_EGL`、`M_SENSOR_NOISE`、`SEN_LIST`
+`AUDIO_OUT_CAPS`、`AUDIO_PLAY`、`CAM_BURST`、`CAM_COUNT`、`CAM_FRAMES`、`CAM_IDS`、`CODEC_AV1_DEC`、`CODEC_AVC_DEC`、`CODEC_AVC_ENC`、`CODEC_HEVC_DEC`、`CODEC_HEVC_ENC`、`GPU_EGL`、`M_SENSOR_NOISE`、`SEN_LIST`
 
 ## 派生事实
 
 | 函数 | 输入键 |
 |---|---|
-| `capabilities` | `AUDIO_OUT_CAPS`、`AUDIO_PLAY`、`CAM_BURST`、`CAM_COUNT`、`CAM_FRAMES`、`CAM_IDS`、`CODEC_AV1_DEC`、`CODEC_AVC_ENC`、`CODEC_HEVC_DEC`、`CODEC_HEVC_ENC` |
+| `capabilities` | `AUDIO_OUT_CAPS`、`AUDIO_PLAY`、`CAM_BURST`、`CAM_COUNT`、`CAM_FRAMES`、`CAM_IDS`、`CODEC_AV1_DEC`、`CODEC_AVC_DEC`、`CODEC_AVC_ENC`、`CODEC_HEVC_DEC` |
 | `device_profile` | `B_MODEL`、`B_RELEASE`、`B_SECPATCH`、`B_SOC_MODEL`、`PROBE_SELINUX`、`PROBE_VERSION` |
 | `environment_assessment` |  |
 | `coverage` |  |
@@ -210,4 +211,4 @@
 
 - 重复采集键：{"EC_STATUS": [283, 306], "EC_CLOCK_DRIFT_MS": [290, 295, 299], "EC_CLOCK_STATUS": [291, 296, 300], "EC_ELAPSED_RESET": [292, 301], "GATE_RESULT": [987, 989]}
 - 重复读取路径：{"/proc/self/status": 2, "/proc/self/maps": 3, "/proc/self/mounts": 4, "/proc/bus/input/devices": 3, "/proc/cpuinfo": 2}
-- 未登记采集键：`AUDIO_OUT_CAPS`、`CAM_BURST`、`CODEC_AVC_DEC`、`FATAL`、`GATE_RESULT`、`PROBE_OPT_IN`、`WATCHDOG`
+- 未登记采集键：`AUDIO_OUT_CAPS`、`CAM_BURST`、`FATAL`、`GATE_RESULT`、`PROBE_OPT_IN`、`WATCHDOG`
