@@ -290,7 +290,7 @@ public class MainActivity extends Activity {
                 kv("EC_CLOCK_DRIFT_MS", "NA");
                 kv("EC_CLOCK_STATUS", "UNKNOWN");
                 kv("EC_ELAPSED_RESET", "YES");
-            } else if (pEl >= 0 && el >= pEl) {
+            } else if ("NO".equals(bootChanged) && pEl >= 0 && el >= pEl) {
                 long drift = (wall - pWall) - (el - pEl);
                 kv("EC_CLOCK_DRIFT_MS", String.valueOf(drift));
                 kv("EC_CLOCK_STATUS", Math.abs(drift) > 60000L ? "JUMP" : "OK");
