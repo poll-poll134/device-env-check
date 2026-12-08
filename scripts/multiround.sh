@@ -5,7 +5,7 @@
 # 只做零权限基线轮（不改变设备授权状态），每轮输出到独立目录。
 #
 # 用法：
-#   ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity]
+#   ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity] [--continuity]
 #   例：./scripts/multiround.sh 192.0.2.10:3878 3 /tmp/stability
 #       ./scripts/multiround.sh 192.0.2.10:3878 3 /tmp/ri --runtime-integrity
 set -euo pipefail
@@ -18,16 +18,19 @@ for arg in "$@"; do
   case "$arg" in
     --capabilities) CAPABILITIES=1 ;;
     --runtime-integrity) RUNTIME_INTEGRITY=1 ;;
+    --continuity) CONTINUITY=1 ;;
     -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *) POS+=("$arg") ;;
   esac
 done
-SERIAL="${POS[0]:?用法: ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity]}"
+SERIAL="${POS[0]:?用法: ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity] [--continuity]}"
 ROUNDS="${POS[1]:-3}"
 ROOT="${POS[2]:-/tmp/stability-$(date +%Y%m%d-%H%M%S)}"
+CONTINUITY="${CONTINUITY:-}"
 AUTO="--ez auto true"
 [ -n "$CAPABILITIES" ] && AUTO="$AUTO --ez capabilities true"
 [ -n "$RUNTIME_INTEGRITY" ] && AUTO="$AUTO --ez runtime_integrity true"
+[ -n "$CONTINUITY" ] && AUTO="$AUTO --ez environment_continuity true"
 PKG=com.dsh.probe
 ACT=$PKG/.MainActivity
 PROBE_DEV="/sdcard/Android/data/$PKG/files/probe.txt"
@@ -65,6 +68,9 @@ for i in $(seq 1 "$ROUNDS"); do
   done
   [ "$ok" = "1" ] || { echo "[FAIL] 第 $i 轮没有产出探针文件"; exit 3; }
   "$ADB" -s "${SERIAL}" shell cat "$PROBE_DEV" > "$OUT/probe-zero.txt" 2>/dev/null
+  if [ -n "$CONTINUITY" ] && ! grep -q '^EC_' "$OUT/probe-zero.txt"; then
+    echo "    [WARN] 第 $i 轮未输出 EC_*：APK 可能不支持 --continuity（需 ≥ 1.23.0）"
+  fi
   if [ -n "$RUNTIME_INTEGRITY" ] && ! grep -q '^RI_' "$OUT/probe-zero.txt"; then
     echo "    [WARN] 第 $i 轮未输出 RI_*：APK 可能不支持 --runtime-integrity（需 ≥ 1.20.0）"
   fi

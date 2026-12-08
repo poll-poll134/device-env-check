@@ -202,6 +202,22 @@ def main():
             a(f"| `{k}` | `{raw}` |")
         a("")
 
+    # #246：环境连续性诊断（opt-in，不计分）
+    ec_keys = [k for k in ("EC_STATUS", "EC_RUN_COUNT", "EC_IDENTITY", "EC_CHANGED_KEYS",
+                           "EC_CLOCK_STATUS", "EC_CLOCK_DRIFT_MS", "EC_LAST_AGE_MS",
+                           "EC_BOOT_CHANGED", "EC_ELAPSED_RESET") if kv.get(k)]
+    if kv.get("PROBE_EC_OPT_IN") == "1" and ec_keys:
+        a("## 2.3 环境连续性诊断（可选，不计分）")
+        a("")
+        a("> 比较同一设备**跨运行**的环境身份哈希与时钟关系，用于发现环境重建/迁移/快照回滚；")
+        a("> 只在本机持久化哈希前缀，不上传、不导出原文；**不进入评分，不构成风险结论**。")
+        a("")
+        a("| 观测 | 值 |")
+        a("|---|---|")
+        for k in ec_keys:
+            a(f"| `{k}` | `{str(kv.get(k))[:160]}` |")
+        a("")
+
     a("## 3. 维度覆盖")
     a("")
     a("| 维度 | 项数 | 状态 |")

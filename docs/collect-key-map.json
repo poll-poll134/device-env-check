@@ -205,6 +205,51 @@
    "role": "diagnostic",
    "used_by": []
   },
+  "EC_BOOT_CHANGED": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_CHANGED_KEYS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_CLOCK_DRIFT_MS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_CLOCK_STATUS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_ELAPSED_RESET": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_IDENTITY": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_LAST_AGE_MS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_RUN_COUNT": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_STATUS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
   "FP_AUDIO": {
    "role": "profile",
    "used_by": []
@@ -722,6 +767,11 @@
    "used_by": []
   },
   "PH_SUBSCRIBER_ID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_EC_OPT_IN": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },

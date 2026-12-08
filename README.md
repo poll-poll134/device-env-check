@@ -11,9 +11,9 @@
 
 | 版本 | 下载 | 说明 |
 |---|---|---|
-| **v1.22.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.22.0) | I11 降级为固定 INFO（#244）+ 规则集 1.3.3（计分 29） |
+| **v1.23.0** | [Release](https://github.com/poll-poll134/device-env-check/releases/tag/v1.23.0) | 环境连续性 opt-in 诊断（#246）+ 检测升级路线 |
 
-- APK SHA-256：`7f03c767f52ccfd30b99d05f86fce287c41dc4f0aaffcf40b60b1fec02c2a799`
+- APK SHA-256：`1bcd22806212c18f06929a798d2f7234902b8af4e27f85935975e4fc5d0547fc`
 - 包名 `com.dsh.probe`，minSdk 29，arm64-v8a，正式签名（与 v1.5.0 起同一证书，可直接覆盖升级）
 - 各版本变更：`docs/releases/` 目录（按版本号倒序查看）
 
@@ -48,7 +48,8 @@
 > 默认关闭，不进入评分/首页/摘要；结果只写入原始探针与报告的「运行时完整性诊断（可选，不计分）」段。
 >
 > 命令行同样支持这两个开关：`./run.sh --capabilities`（可选专项诊断）、
-> `./run.sh --runtime-integrity`（运行时完整性），默认均不开启；用 `--apk <path>` 可指定构建产物。
+> `./run.sh --runtime-integrity`（运行时完整性）、`./run.sh --continuity`（环境连续性诊断），
+> 默认均不开启；用 `--apk <path>` 可指定构建产物。
 
 **已验证设备**（证据在 `docs/evidence/`，均记录 APK 哈希、commit、规则指纹）：
 
@@ -318,7 +319,7 @@ archive/            历史归档（未脱敏，勿外发）
 - 安全报告见 [SECURITY.md](SECURITY.md)
 - 行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
-多轮稳定性：`./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity]`，交给 `scripts/stability.py` 逐判据比较抖动。
+多轮稳定性：`./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity] [--continuity]`，交给 `scripts/stability.py` 逐判据比较抖动。
 
 判断两次采集是否同一环境：`python3 scripts/env_identity_diff.py 旧样本 新样本`（相机/振动器/feature/包集合等身份字段）。
 
