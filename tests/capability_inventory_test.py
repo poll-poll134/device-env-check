@@ -54,6 +54,12 @@ check("能力字段包含 GPU_EGL", "GPU_EGL" in cap, str(sorted(cap)))
 check("RI_* 为 opt-in 诊断", all(v.get("opt_in") for k, v in diag.items() if k.startswith("RI_")))
 check("EC_* 为 opt-in 诊断", all(v.get("opt_in") for k, v in diag.items() if k.startswith("EC_")))
 
+facts = {x["function"]: x for x in d["derived_facts"]}
+check("coverage 输入键已解析", len(facts["coverage"]["input_keys"]) > 10
+      and facts["coverage"].get("key_source") == "score.judge_key_map()")
+check("environment_assessment 标注 schema_only",
+      facts["environment_assessment"].get("kind") == "schema_only")
+
 m = json.load(open(os.path.join(ROOT, "docs/research/gms-phase2-candidate-matrix.json"),
                    encoding="utf-8"))
 required = {"candidate_id", "gms_source_ref", "observable", "source_location", "android_scope",

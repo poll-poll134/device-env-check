@@ -110,9 +110,19 @@ def main():
     allowed_keys = set(keymap)
     cap_keys, cap_calls = functions_consuming(score_src, ["capabilities"], allowed_keys)
     derived = []
+    judge_keys = sorted({k for ks in score.judge_key_map().values() for k in ks})
     for fn in ("capabilities", "device_profile", "environment_assessment", "coverage"):
         keys, calls = functions_consuming(score_src, [fn], allowed_keys)
-        derived.append({"function": fn, "input_keys": keys, "calls": calls[:12]})
+        item = {"function": fn, "input_keys": keys, "calls": calls[:12]}
+        if fn == "coverage":
+            # 覆盖度通过 judge_key_map() 间接读取，键来自变量；显式解析依赖来源
+            item["input_keys"] = judge_keys
+            item["dynamic"] = True
+            item["key_source"] = "score.judge_key_map()"
+        if fn == "environment_assessment":
+            item["kind"] = "schema_only"
+            item["note"] = "B1 只保留 schema，不读取 kv；无输入键属于设计而非遗漏"
+        derived.append(item)
 
     diag_keys = {k: v for k, v in keymap.items() if v.get("role") == "diagnostic"}
     collected_keys = []

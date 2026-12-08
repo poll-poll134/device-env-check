@@ -205,7 +205,7 @@
 | `capabilities` | `AUDIO_OUT_CAPS`、`AUDIO_PLAY`、`CAM_BURST`、`CAM_COUNT`、`CAM_FRAMES`、`CAM_IDS`、`CODEC_AV1_DEC`、`CODEC_AVC_DEC`、`CODEC_AVC_ENC`、`CODEC_HEVC_DEC` |
 | `device_profile` | `B_MODEL`、`B_RELEASE`、`B_SECPATCH`、`B_SOC_MODEL`、`PROBE_SELINUX`、`PROBE_VERSION` |
 | `environment_assessment` |  |
-| `coverage` |  |
+| `coverage` | `ATT_RESULT`、`B_BOARD`、`B_BRAND`、`B_DEVICE`、`B_DISPLAY`、`B_FINGERPRINT`、`B_FP_SELF_CONSISTENT`、`B_MANUFACTURER`、`B_MODEL`、`B_PRODUCT` |
 
 ## 重复/未登记
 
