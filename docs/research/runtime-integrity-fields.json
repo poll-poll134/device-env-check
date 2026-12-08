@@ -1,0 +1,122 @@
+{
+ "version": 1,
+ "issue": 162,
+ "prefix": "RI_",
+ "opt_in": true,
+ "switch": "--ez runtime_integrity true",
+ "source_doc": "docs/research/gms-runtime-integrity-gap-analysis.md",
+ "fields": [
+  {
+   "key": "PROBE_RI_OPT_IN",
+   "kind": "flag",
+   "source": "intent extra runtime_integrity",
+   "default_enabled": false,
+   "role": "diagnostic",
+   "privacy": "none",
+   "limit_lines": null,
+   "status_codes": []
+  },
+  {
+   "key": "RI_STATUS",
+   "kind": "observation",
+   "source": "/proc/self/status",
+   "default_enabled": false,
+   "role": "diagnostic",
+   "privacy": "low",
+   "limit_lines": 256,
+   "fields": [
+    "TracerPid",
+    "Seccomp",
+    "NoNewPrivs",
+    "State"
+   ],
+   "status_codes": [
+    "OK",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "OPEN_ERROR",
+    "PARSE_ERROR"
+   ],
+   "error_conversion": "失败原因码直出；不转正常/不判风险"
+  },
+  {
+   "key": "RI_MAPS",
+   "kind": "observation",
+   "source": "/proc/self/maps",
+   "default_enabled": false,
+   "role": "diagnostic",
+   "privacy": "low",
+   "limit_lines": 4000,
+   "fields": [
+    "total",
+    "exec",
+    "anonExec",
+    "capped",
+    "system_lib",
+    "app_lib",
+    "jit",
+    "dalvik",
+    "other",
+    "suspect"
+   ],
+   "status_codes": [
+    "OK",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "OPEN_ERROR",
+    "PARSE_ERROR"
+   ],
+   "output_policy": "只导出计数/分类/去重可疑可执行路径（≤10），不导出 maps 原文",
+   "error_conversion": "capped=1 表示到达行数上限，不是 TIMEOUT"
+  },
+  {
+   "key": "RI_MOUNTINFO",
+   "kind": "observation",
+   "source": "/proc/self/mountinfo",
+   "default_enabled": false,
+   "role": "diagnostic",
+   "privacy": "low",
+   "limit_lines": 4000,
+   "fields": [
+    "mountinfo(lt100/100to400/ge400)",
+    "lines",
+    "capped"
+   ],
+   "status_codes": [
+    "OK",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "OPEN_ERROR",
+    "PARSE_ERROR"
+   ],
+   "output_policy": "只给行数分档，不导出 mountinfo 原文"
+  }
+ ],
+ "not_implemented": [
+  {
+   "key": "RI_DUMPABLE",
+   "source": "prctl(PR_GET_DUMPABLE)",
+   "decision": "not_implemented",
+   "reason": "Java 层无 prctl，项目无 NDK/JNI；PR_GET_DUMPABLE=1 为普通应用常见值，不能单独构成风险，且与 debuggable/TracerPid 语义重叠"
+  },
+  {
+   "key": "RI_SELINUX_ENFORCE",
+   "source": "/sys/fs/selinux/enforce",
+   "decision": "not_implemented",
+   "reason": "enforcing=1 是正常基线；未取得非 enforcing 只在异常样本出现的区分性证据"
+  },
+  {
+   "key": "RI_TIMEOUT",
+   "source": "读取超时语义",
+   "decision": "not_implemented",
+   "reason": "当前同步读取以行数为上限（capped），无独立超时线程；若引入耗时预算再补 TIMEOUT 原因码"
+  }
+ ],
+ "value_judgment": {
+  "scored": false,
+  "ruleset_fingerprint_affected": false,
+  "default_apk_behavior_changed": false,
+  "decision": "diagnostic_only",
+  "reason": "四环境反例（真机 A16/A11/A10、云机 A14、容器 A10）下 RI 未提供超出现有 K01/K02/K09、S02/SI02、身份判据的独立判别增益；按 #162 验收标准以'验证后不进入评分'接受"
+ }
+}
