@@ -46,6 +46,9 @@ for f in d["fields"]:
     check(f"{k} 登记为 opt-in diagnostic",
           keys.get(k, {}).get("opt_in") is True and keys.get(k, {}).get("role") == "diagnostic")
     check(f"{k} 默认关闭", f.get("default_enabled") is False)
+    if f.get("kind") == "observation":
+        check(f"{k} 状态码含 PARSE_ERROR", "PARSE_ERROR" in (f.get("status_codes") or []),
+              str(f.get("status_codes")))
     check(f"{k} 在差距分析中有记录", k in gap)
 
 # 行数上限与代码一致

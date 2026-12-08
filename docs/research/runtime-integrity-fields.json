@@ -24,8 +24,19 @@
    "role": "diagnostic",
    "privacy": "low",
    "limit_lines": 256,
-   "fields": ["TracerPid", "Seccomp", "NoNewPrivs", "State"],
-   "status_codes": ["OK", "PERMISSION_DENIED", "NOT_FOUND", "OPEN_ERROR"],
+   "fields": [
+    "TracerPid",
+    "Seccomp",
+    "NoNewPrivs",
+    "State"
+   ],
+   "status_codes": [
+    "OK",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "OPEN_ERROR",
+    "PARSE_ERROR"
+   ],
    "error_conversion": "失败原因码直出；不转正常/不判风险"
   },
   {
@@ -36,8 +47,25 @@
    "role": "diagnostic",
    "privacy": "low",
    "limit_lines": 4000,
-   "fields": ["total", "exec", "anonExec", "capped", "system_lib", "app_lib", "jit", "dalvik", "other", "suspect"],
-   "status_codes": ["OK", "PERMISSION_DENIED", "NOT_FOUND", "OPEN_ERROR"],
+   "fields": [
+    "total",
+    "exec",
+    "anonExec",
+    "capped",
+    "system_lib",
+    "app_lib",
+    "jit",
+    "dalvik",
+    "other",
+    "suspect"
+   ],
+   "status_codes": [
+    "OK",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "OPEN_ERROR",
+    "PARSE_ERROR"
+   ],
    "output_policy": "只导出计数/分类/去重可疑可执行路径（≤10），不导出 maps 原文",
    "error_conversion": "capped=1 表示到达行数上限，不是 TIMEOUT"
   },
@@ -49,8 +77,18 @@
    "role": "diagnostic",
    "privacy": "low",
    "limit_lines": 4000,
-   "fields": ["mountinfo(lt100/100to400/ge400)", "lines", "capped"],
-   "status_codes": ["OK", "PERMISSION_DENIED", "NOT_FOUND", "OPEN_ERROR"],
+   "fields": [
+    "mountinfo(lt100/100to400/ge400)",
+    "lines",
+    "capped"
+   ],
+   "status_codes": [
+    "OK",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "OPEN_ERROR",
+    "PARSE_ERROR"
+   ],
    "output_policy": "只给行数分档，不导出 mountinfo 原文"
   }
  ],
