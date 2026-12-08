@@ -79,6 +79,11 @@ def functions_consuming(score_src, fn_names):
                     and sub.value.id == "kv" and isinstance(sub.slice, ast.Constant) \
                     and isinstance(sub.slice.value, str):
                 keys.add(sub.slice.value)
+            # 变量键（如 for k in ("CODEC_AVC_DEC", ...): kv.get(k)）：
+            # 采集函数内的键常量本身也要计入，否则盘点会漏掉能力检查字段（Codex P2）
+            if isinstance(sub, ast.Constant) and isinstance(sub.value, str) \
+                    and re.match(r"^[A-Z][A-Za-z0-9_.-]{2,}$", sub.value):
+                keys.add(sub.value)
     return sorted(k for k in keys if re.match(r"^[A-Z][A-Za-z0-9_.-]{2,}$", k)), sorted(set(calls))
 
 

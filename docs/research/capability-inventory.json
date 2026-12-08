@@ -3302,12 +3302,23 @@
   "keys": [
    "AUDIO_OUT_CAPS",
    "AUDIO_PLAY",
+   "Accelerometer",
    "CAM_BURST",
    "CAM_COUNT",
    "CAM_FRAMES",
    "CAM_IDS",
+   "CODEC_AV1_DEC",
+   "CODEC_AVC_DEC",
+   "CODEC_AVC_ENC",
+   "CODEC_HEVC_DEC",
+   "CODEC_HEVC_ENC",
+   "FAIL",
    "GPU_EGL",
+   "Gyroscope",
+   "MISMATCH",
    "M_SENSOR_NOISE",
+   "NO_DISPLAY",
+   "PASS",
    "SEN_LIST"
   ],
   "from": "score.capabilities()"
@@ -3318,12 +3329,23 @@
    "input_keys": [
     "AUDIO_OUT_CAPS",
     "AUDIO_PLAY",
+    "Accelerometer",
     "CAM_BURST",
     "CAM_COUNT",
     "CAM_FRAMES",
     "CAM_IDS",
+    "CODEC_AV1_DEC",
+    "CODEC_AVC_DEC",
+    "CODEC_AVC_ENC",
+    "CODEC_HEVC_DEC",
+    "CODEC_HEVC_ENC",
+    "FAIL",
     "GPU_EGL",
+    "Gyroscope",
+    "MISMATCH",
     "M_SENSOR_NOISE",
+    "NO_DISPLAY",
+    "PASS",
     "SEN_LIST"
    ],
    "calls": [
@@ -3348,8 +3370,15 @@
     "B_RELEASE",
     "B_SECPATCH",
     "B_SOC_MODEL",
+    "Build.MODEL",
+    "Build.SOC_MODEL",
+    "Build.VERSION.RELEASE",
+    "DENIED",
+    "NOT_COLLECTED",
     "PROBE_SELINUX",
-    "PROBE_VERSION"
+    "PROBE_VERSION",
+    "SecurityException",
+    "UNKNOWN"
    ],
    "calls": [
     "_profile_field",
@@ -3372,7 +3401,12 @@
   },
   {
    "function": "coverage",
-   "input_keys": [],
+   "input_keys": [
+    "ERR",
+    "HIT",
+    "INFO",
+    "MISS"
+   ],
    "calls": [
     "_usable",
     "judge_key_map",

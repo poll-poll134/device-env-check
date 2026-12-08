@@ -195,16 +195,16 @@
 
 ## 能力检查字段（capabilities()）
 
-`AUDIO_OUT_CAPS`、`AUDIO_PLAY`、`CAM_BURST`、`CAM_COUNT`、`CAM_FRAMES`、`CAM_IDS`、`GPU_EGL`、`M_SENSOR_NOISE`、`SEN_LIST`
+`AUDIO_OUT_CAPS`、`AUDIO_PLAY`、`Accelerometer`、`CAM_BURST`、`CAM_COUNT`、`CAM_FRAMES`、`CAM_IDS`、`CODEC_AV1_DEC`、`CODEC_AVC_DEC`、`CODEC_AVC_ENC`、`CODEC_HEVC_DEC`、`CODEC_HEVC_ENC`、`FAIL`、`GPU_EGL`、`Gyroscope`、`MISMATCH`、`M_SENSOR_NOISE`、`NO_DISPLAY`、`PASS`、`SEN_LIST`
 
 ## 派生事实
 
 | 函数 | 输入键 |
 |---|---|
-| `capabilities` | `AUDIO_OUT_CAPS`、`AUDIO_PLAY`、`CAM_BURST`、`CAM_COUNT`、`CAM_FRAMES`、`CAM_IDS`、`GPU_EGL`、`M_SENSOR_NOISE`、`SEN_LIST` |
-| `device_profile` | `B_MODEL`、`B_RELEASE`、`B_SECPATCH`、`B_SOC_MODEL`、`PROBE_SELINUX`、`PROBE_VERSION` |
+| `capabilities` | `AUDIO_OUT_CAPS`、`AUDIO_PLAY`、`Accelerometer`、`CAM_BURST`、`CAM_COUNT`、`CAM_FRAMES`、`CAM_IDS`、`CODEC_AV1_DEC`、`CODEC_AVC_DEC`、`CODEC_AVC_ENC` |
+| `device_profile` | `B_MODEL`、`B_RELEASE`、`B_SECPATCH`、`B_SOC_MODEL`、`Build.MODEL`、`Build.SOC_MODEL`、`Build.VERSION.RELEASE`、`DENIED`、`NOT_COLLECTED`、`PROBE_SELINUX` |
 | `environment_assessment` |  |
-| `coverage` |  |
+| `coverage` | `ERR`、`HIT`、`INFO`、`MISS` |
 
 ## 重复/未登记
 

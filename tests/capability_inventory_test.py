@@ -47,6 +47,10 @@ no_keys = [r0["id"] for r0 in d["scored_rules"]
 check("计分规则均有输入键", not no_keys, str(no_keys))
 
 diag = d["diagnostics"]
+cap = set(d["capability_checks"]["keys"])
+check("能力字段包含循环变量键 CODEC_AVC_DEC", "CODEC_AVC_DEC" in cap, str(sorted(cap)))
+check("能力字段包含 GPU_EGL", "GPU_EGL" in cap, str(sorted(cap)))
+
 check("RI_* 为 opt-in 诊断", all(v.get("opt_in") for k, v in diag.items() if k.startswith("RI_")))
 check("EC_* 为 opt-in 诊断", all(v.get("opt_in") for k, v in diag.items() if k.startswith("EC_")))
 
