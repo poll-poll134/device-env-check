@@ -39,6 +39,11 @@ def expect_error(name, mutate):
             check(name, True)
 
 
+XML = ('<node text="继续安装" bounds="[84,2268][606,2422]" />'
+       '<node text="取消安装" bounds="[84,2478][1156,2632]" />')
+check("OEM 安装按钮解析", rs.install_button(XML) == (345, 2345), str(rs.install_button(XML)))
+check("无安装按钮返回 None", rs.install_button('<node text="取消" bounds="[0,0][1,1]" />') is None)
+
 res = rs.validate_export(FIXTURE, expect_probe_version="1.20.0")
 check("fixture 通过校验", True)
 check("summary 解析正确", res["summary"]["scored"] == 31 and res["summary"]["hit"] == 5

@@ -125,10 +125,40 @@ def download(tag, dest):
     return apk, sha
 
 
+def install_button(xml):
+    """从 uiautomator XML 里找 OEM 安装确认按钮（ColorOS 等），返回 (x, y)。"""
+    for label in ("继续安装", "安装", "INSTALL", "Install"):
+        m = re.search(r'text="' + re.escape(label) + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+        if m:
+            x = (int(m.group(1)) + int(m.group(3))) // 2
+            y = (int(m.group(2)) + int(m.group(4))) // 2
+            return x, y
+    return None
+
+
+def ensure_installed(serial, apk):
+    """安装 APK；遇到 OEM「继续安装」确认弹窗时自动点击后继续。"""
+    try:
+        r = adb(serial, "install", "-r", apk, timeout=30)
+        if "Success" in r.stdout:
+            return
+    except subprocess.TimeoutExpired:
+        pass
+    for _ in range(4):
+        time.sleep(4)
+        adb(serial, "shell", "uiautomator", "dump", "/sdcard/win.xml", timeout=30)
+        xml = adb(serial, "shell", "cat", "/sdcard/win.xml", timeout=30).stdout
+        pos = install_button(xml)
+        if pos:
+            adb(serial, "shell", "input", "tap", str(pos[0]), str(pos[1]))
+        time.sleep(6)
+        if "com.dsh.probe" in adb(serial, "shell", "pm", "list", "packages").stdout:
+            return
+    raise RuntimeError("安装失败：等待 OEM 安装确认超时")
+
+
 def device_export(serial, apk, workdir):
-    r = adb(serial, "install", "-r", apk, timeout=300)
-    if "Success" not in r.stdout:
-        raise RuntimeError(f"安装失败：{r.stdout}{r.stderr}")
+    ensure_installed(serial, apk)
     adb(serial, "shell", "pm", "clear", "com.dsh.probe")
     adb(serial, "shell", "pm", "revoke", "com.dsh.probe", "android.permission.CAMERA")
     adb(serial, "logcat", "-c")
