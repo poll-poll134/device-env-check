@@ -29,9 +29,12 @@ KEY_RE = re.compile(r"^[A-Z][A-Za-z0-9_.-]{2,}$")
 # 新采集键（尚未进入归档 fixture）显式登记，避免登记表落后于采集面（#76）
 # 运行时完整性诊断（#162）：默认关闭，只在 --ez runtime_integrity true 时采集
 OPT_IN_KEYS = {"PROBE_RI_OPT_IN", "RI_STATUS", "RI_MAPS", "RI_MOUNTINFO",
+               # #88 capabilities：仅在 --ez capabilities true 时采集
+               "CAM_BURST", "CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC",
+               "CODEC_AVC_ENC", "CODEC_HEVC_ENC", "AUDIO_OUT_CAPS", "AUDIO_PLAY", "GPU_EGL",
                "PROBE_EC_OPT_IN", "EC_STATUS", "EC_RUN_COUNT", "EC_IDENTITY", "EC_CHANGED_KEYS",
                "EC_CLOCK_DRIFT_MS", "EC_CLOCK_STATUS", "EC_LAST_AGE_MS", "EC_ELAPSED_RESET", "EC_BOOT_CHANGED"}
-EXTRA_KEYS = {"SYS_OS_VERSION", "CODEC_HEVC_DEC", "CODEC_AV1_DEC", "CODEC_AVC_ENC", "CODEC_HEVC_ENC", "AUDIO_PLAY", "GPU_EGL", "G_ro_product_model", "G_ro_product_brand",
+EXTRA_KEYS = {"SYS_OS_VERSION", "CODEC_AVC_DEC", "CODEC_HEVC_DEC", "CODEC_AV1_DEC", "CODEC_AVC_ENC", "CODEC_HEVC_ENC", "AUDIO_PLAY", "GPU_EGL", "G_ro_product_model", "G_ro_product_brand",
               "G_ro_product_device", "G_ro_product_name",
               "G_ro_soc_model", "G_ro_soc_manufacturer"}
 

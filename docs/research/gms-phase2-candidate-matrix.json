@@ -1,0 +1,71 @@
+{
+ "schema_version": 1,
+ "issue": 162,
+ "phase": 2,
+ "generated_from": "current master（score.py + MainActivity.java + docs/collect-key-map.json）",
+ "candidates": [
+  {
+   "candidate_id": "A",
+   "title": "自身进程动态加载模块与 executable mappings 关联",
+   "gms_source_ref": "GMS trace 的 /proc/self/maps 读取（真实调用）；DroidGuard 论文的模块完整性启发",
+   "observable": "自身进程已加载 native modules（路径/来源/映射权限）",
+   "source_location": "无公开 API：Java 层当前只有 /proc/self/maps（RI_MAPS）与既有 M_MAPS_*",
+   "android_scope": "普通 App 可读 /proc/self/maps；无公开 API 枚举 native module 加载来源；项目无 NDK/JNI",
+   "evidence_state": "research_only",
+   "expected_increment": "低：无法把 maps 映射归属到模块加载来源，仅能重复 RI_MAPS 的路径分类",
+   "overlap_with_existing": "RI_MAPS（exec/anonExec/分类/suspect）已覆盖；M_MAPS_* 为默认旧版",
+   "false_positive_cases": ["linker/ART JIT/system lib 的可执行映射"],
+   "false_negative_cases": ["同名路径伪装、内存映射被 unmap 后重建"],
+   "test_matrix": "真机 PJA110/Redmi/OnePlus、云机、模拟器、debuggable（已有 RI 四环境数据可复用）",
+   "performance_cost_ms": "0（不新增）",
+   "privacy_class": "low",
+   "opt_in_default": "N/A",
+   "decision": "reject",
+   "reason": "无公开 API 可把 executable mapping 归属到模块加载来源；引入 NDK/JNI 成本高且预计与 RI_MAPS 高度重叠。Phase 1 四环境已证明 RI_MAPS 无独立评分增益。"
+  },
+  {
+   "candidate_id": "B",
+   "title": "探针自身制品身份与运行时完整性",
+   "gms_source_ref": "GMS 自身完整性/制品校验行为（trace 外推 + 项目自身问题：当前未采集自身包身份与 APK 摘要）",
+   "observable": "包身份（包名/version/signer/installer）+ 安装 APK 制品摘要；运行时 DEX/native 与制品一致性",
+   "source_location": "PackageManager.getPackageInfo(GET_SIGNING_CERTIFICATES)、getInstallSourceInfo、ApplicationInfo.sourceDir/splitSourceDirs + 文件 SHA-256；运行时内存一致性无普通 App 可靠接口",
+   "android_scope": "GET_SIGNING_CERTIFICATES API 28+；InstallSourceInfo API 30+；自身 APK 文件可读；split APK 语义需版本分支",
+   "evidence_state": "API 可调用 + 观察成功（包身份/制品摘要）；运行时内存一致性 = 不可观察",
+   "expected_increment": "中：可发现探针被重打包/替换签名/非预期来源安装；制品摘要可与发布资产哈希对账（供应链自证）",
+   "overlap_with_existing": "S03/SI03 包管理器类判据针对其他应用/可疑 package；无自身包身份与制品摘要；不涉及评分",
+   "false_positive_cases": ["debug 签名包（合法调试）", "多 signer/签名轮换", "split APK 更新", "厂商安装器/非商店来源的合法安装"],
+   "false_negative_cases": ["运行时内存被高权限环境篡改（普通 App 不可见）", "系统级重打包同时伪造签名（超出本地边界）"],
+   "test_matrix": "PJA110（A16）、Redmi（A11）、OnePlus 8（A10）、云机 3878、模拟器 A16、debuggable 变体",
+   "performance_cost_ms": "包信息 <10ms；APK 全文 SHA-256 约 0.8MB，上限 64MB/500ms",
+   "privacy_class": "low（签名摘要/包版本为公开制品属性，不含用户数据）",
+   "opt_in_default": "opt_in（prototype）",
+   "decision": "prototype",
+   "reason": "Package identity 与 artifact digest 有公开 API、成本低、与现有判据无重叠，可对账发布资产；运行时代码身份无可靠接口，拆出并明确 reject。"
+  },
+  {
+   "candidate_id": "C",
+   "title": "Android Keystore Key Attestation 信任链",
+   "gms_source_ref": "Play Integrity/DroidGuard 架构启发（非 GMS trace 直接观察）",
+   "observable": "attestation key 证书链、security level、challenge 绑定",
+   "source_location": "KeyStore/KeyGenParameterSpec attestation（API 24+，硬件支持依设备）",
+   "android_scope": "需要 Android Keystore attestation；根证书/吊销维护与服务端验签超出本地 APK 范围",
+   "evidence_state": "research_only",
+   "expected_increment": "高（硬件信任）但本地无法验证根信任，必须服务端；与当前 App-only 边界冲突",
+   "overlap_with_existing": "ATT01/ATT_RESULT（本地证明）非同一信任层",
+   "false_positive_cases": ["无硬件支持/旧设备", "证书链验证失败", "网络/challenge 过期"],
+   "false_negative_cases": ["虚拟化环境伪造 attestation（需服务端证据）"],
+   "test_matrix": "仅架构研究；需要服务端与多设备硬件矩阵",
+   "performance_cost_ms": "Key attestation 数百 ms + 网络",
+   "privacy_class": "medium（证书链/设备标识）",
+   "opt_in_default": "N/A（不进入 APK）",
+   "decision": "research_only",
+   "reason": "本地不可验证信任根；不得把 API 成功/证书存在等同硬件证明。需服务端验签、吊销维护与独立产品决策，Phase 2 不实施。"
+  }
+ ],
+ "decision_summary": {
+  "prototype": ["B"],
+  "research_only": ["C"],
+  "reject": ["A"],
+  "scope_note": "只做一个最小原型（B 的 package identity + artifact digest）；运行时代码身份明确 reject，不硬做。"
+ }
+}
