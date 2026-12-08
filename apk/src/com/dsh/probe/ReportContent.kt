@@ -278,6 +278,22 @@ object ReportContent {
             l()
         }
 
+        // ---- 环境连续性诊断（#246，opt-in，不计分） ----
+        val ecKeys = listOf("EC_STATUS", "EC_RUN_COUNT", "EC_IDENTITY", "EC_CHANGED_KEYS",
+            "EC_CLOCK_STATUS", "EC_CLOCK_DRIFT_MS", "EC_LAST_AGE_MS", "EC_ELAPSED_RESET")
+            .filter { kv[it] != null }
+        if (kv["PROBE_EC_OPT_IN"] == "1" && ecKeys.isNotEmpty()) {
+            l("## 环境连续性诊断（可选，不计分）")
+            l()
+            l("> 比较同一设备**跨运行**的环境身份哈希与时钟关系，用于发现环境重建/迁移/快照回滚；")
+            l("> 只在本机持久化哈希前缀，不上传、不导出原文；**不进入评分、不构成风险结论**。")
+            l()
+            l("| 观测 | 值 |")
+            l("|---|---|")
+            ecKeys.forEach { key -> l("| ${codeCell(key)} | ${valueCell((kv[key] ?: "").trim().ifBlank { "-" })} |") }
+            l()
+        }
+
         // ---- 数据质量 ----
         val q = Consistency.quality(r)
         if (!r.assessable) {

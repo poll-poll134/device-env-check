@@ -8,6 +8,7 @@
 #   ./run.sh --capabilities        # 附加：可选专项诊断（Camera/Audio/Codec/GPU，默认关闭）
 #   ./run.sh --runtime-integrity   # 附加：运行时完整性诊断 RI_*（默认关闭，不计分）
 #   ./run.sh --apk <path>          # 指定 APK（默认按修改时间选 apk/out 下最新构建）
+#   ./run.sh --continuity          # 附加：环境连续性诊断 EC_*（默认关闭，不计分）
 #
 # 退出码: 0 = 健壮度 >= 85；1 = 有失守项；2 = 环境/设备问题
 set -uo pipefail
@@ -29,6 +30,7 @@ while [ $# -gt 0 ]; do
     --capabilities) CAPABILITIES=1; shift ;;
     --runtime-integrity) RUNTIME_INTEGRITY=1; shift ;;
     --apk) APK_ARG="$2"; shift 2 ;;
+    --continuity) CONTINUITY=1; shift ;;
     -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "未知参数: $1"; exit 2 ;;
   esac
@@ -62,9 +64,11 @@ PKG="com.dsh.probe"
 ACT="$PKG/.MainActivity"
 CAPABILITIES="${CAPABILITIES:-}"
 RUNTIME_INTEGRITY="${RUNTIME_INTEGRITY:-}"
+CONTINUITY="${CONTINUITY:-}"
 AUTO="--ez auto true"
 [ -n "$CAPABILITIES" ] && AUTO="$AUTO --ez capabilities true"
 [ -n "$RUNTIME_INTEGRITY" ] && AUTO="$AUTO --ez runtime_integrity true"
+[ -n "$CONTINUITY" ] && AUTO="$AUTO --ez environment_continuity true"
 PROBE_DEV="/sdcard/Android/data/$PKG/files/probe.txt"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="out/$STAMP"

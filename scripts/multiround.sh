@@ -5,7 +5,7 @@
 # 只做零权限基线轮（不改变设备授权状态），每轮输出到独立目录。
 #
 # 用法：
-#   ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity]
+#   ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity] [--continuity]
 #   例：./scripts/multiround.sh 192.0.2.10:3878 3 /tmp/stability
 #       ./scripts/multiround.sh 192.0.2.10:3878 3 /tmp/ri --runtime-integrity
 set -euo pipefail
@@ -22,7 +22,7 @@ for arg in "$@"; do
     *) POS+=("$arg") ;;
   esac
 done
-SERIAL="${POS[0]:?用法: ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity]}"
+SERIAL="${POS[0]:?用法: ./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity] [--continuity]}"
 ROUNDS="${POS[1]:-3}"
 ROOT="${POS[2]:-/tmp/stability-$(date +%Y%m%d-%H%M%S)}"
 AUTO="--ez auto true"

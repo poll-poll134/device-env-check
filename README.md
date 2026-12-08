@@ -48,7 +48,8 @@
 > 默认关闭，不进入评分/首页/摘要；结果只写入原始探针与报告的「运行时完整性诊断（可选，不计分）」段。
 >
 > 命令行同样支持这两个开关：`./run.sh --capabilities`（可选专项诊断）、
-> `./run.sh --runtime-integrity`（运行时完整性），默认均不开启；用 `--apk <path>` 可指定构建产物。
+> `./run.sh --runtime-integrity`（运行时完整性）、`./run.sh --continuity`（环境连续性诊断），
+> 默认均不开启；用 `--apk <path>` 可指定构建产物。
 
 **已验证设备**（证据在 `docs/evidence/`，均记录 APK 哈希、commit、规则指纹）：
 
@@ -318,7 +319,7 @@ archive/            历史归档（未脱敏，勿外发）
 - 安全报告见 [SECURITY.md](SECURITY.md)
 - 行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
-多轮稳定性：`./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity]`，交给 `scripts/stability.py` 逐判据比较抖动。
+多轮稳定性：`./scripts/multiround.sh <serial> [轮数] [输出根目录] [--capabilities] [--runtime-integrity] [--continuity]`，交给 `scripts/stability.py` 逐判据比较抖动。
 
 判断两次采集是否同一环境：`python3 scripts/env_identity_diff.py 旧样本 新样本`（相机/振动器/feature/包集合等身份字段）。
 

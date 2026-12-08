@@ -178,6 +178,15 @@ private fun verifyReportDetails(kv: Map<String, String>, result: Scorer.Result) 
     val h07Report = ReportContent.buildFiles(h07Kv, Scorer.score(h07Kv)).getValue("01-report.md")
     check("H07 缺 SoC 时原因码为 soc_missing", h07Report.contains("soc_missing"))
 
+    // #246：环境连续性诊断段（opt-in，不计分）
+    val ecKv = kv + mapOf("PROBE_EC_OPT_IN" to "1", "EC_STATUS" to "OK",
+        "EC_RUN_COUNT" to "2", "EC_IDENTITY" to "SAME", "EC_CHANGED_KEYS" to "none",
+        "EC_CLOCK_STATUS" to "OK")
+    val ecReport = ReportContent.buildFiles(ecKv, Scorer.score(ecKv)).getValue("01-report.md")
+    check("EC 段存在", ecReport.contains("环境连续性诊断（可选，不计分）"))
+    check("EC 段标注不计分", ecReport.contains("不进入评分"))
+    check("默认报告不含 EC 段", !report.contains("环境连续性诊断"))
+
     // #162：运行时完整性诊断段（opt-in，不计分）
     check("默认报告不含运行时完整性段", !report.contains("运行时完整性诊断"))
     val riKv = kv + mapOf(

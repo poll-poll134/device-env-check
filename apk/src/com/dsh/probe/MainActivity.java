@@ -221,6 +221,81 @@ public class MainActivity extends Activity {
         return "mountinfo=" + bucket + " lines=" + n + " capped=" + r[1];
     }
 
+    /** 连续性身份键：只存每键 SHA-256 前缀（不落盘原文），比较跨运行是否同一环境。 */
+    private static final String[] EC_KEYS = {
+            "B_FINGERPRINT", "B_MODEL", "B_DEVICE", "B_BOARD", "B_MANUFACTURER",
+            "B_SOC_MODEL", "B_BUILD_DATE", "B_SDK", "CAM_IDS", "CAM_COUNT",
+            "SEN_LIST", "P_FEATURE_COUNT", "F_CPU_PARTS", "F_CPU_CORES",
+            "M_SVC_COUNT", "B_BOOTLOADER"
+    };
+
+    private static String sha16(String s) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 8; i++) sb.append(String.format("%02x", d[i]));
+            return sb.toString();
+        } catch (Throwable t) {
+            return "ERR";
+        }
+    }
+
+    /**
+     * 环境连续性（opt-in，不计分）：记录本次身份哈希/时钟，并与上次运行比较。
+     *
+     * 输出：EC_STATUS / EC_RUN_COUNT / EC_IDENTITY(FIRST|SAME|CHANGED) / EC_CHANGED_KEYS /
+     * EC_CLOCK_DRIFT_MS / EC_CLOCK_STATUS(OK|JUMP|UNKNOWN) / EC_LAST_AGE_MS（可选 EC_ELAPSED_RESET）。
+     * 隐私：只持久化每键 SHA-256 前缀，不存属性原文；不读取其他应用数据。
+     */
+    private void collectContinuity() {
+        try {
+            java.util.Map<String, String> kvMap = parseOut();
+            android.content.SharedPreferences sp =
+                    getSharedPreferences("probe_continuity", MODE_PRIVATE);
+            long wall = System.currentTimeMillis();
+            long el = android.os.SystemClock.elapsedRealtime();
+            String prevIdentity = sp.getString("identity", null);
+            StringBuilder lines = new StringBuilder();
+            java.util.List<String> changed = new java.util.ArrayList<>();
+            for (String k : EC_KEYS) {
+                String v = kvMap.containsKey(k) ? kvMap.get(k) : "ABSENT";
+                String h = sha16(v == null ? "null" : v);
+                lines.append(k).append('=').append(h).append('\n');
+                String ph = sp.getString("h_" + k, null);
+                if (prevIdentity != null && ph != null && !ph.equals(h) && changed.size() < 8) {
+                    changed.add(k);
+                }
+                sp.edit().putString("h_" + k, h).apply();
+            }
+            String id = sha16(lines.toString());
+            int run = sp.getInt("runs", 0) + 1;
+            long pEl = sp.getLong("elapsed", -1L);
+            long pWall = sp.getLong("wall", -1L);
+
+            kv("EC_STATUS", "OK");
+            kv("EC_RUN_COUNT", String.valueOf(run));
+            String identity = prevIdentity == null ? "FIRST"
+                    : (prevIdentity.equals(id) ? "SAME" : "CHANGED");
+            kv("EC_IDENTITY", identity);
+            kv("EC_CHANGED_KEYS", changed.isEmpty() ? "none" : String.join(",", changed));
+            if (pEl >= 0 && el >= pEl) {
+                long drift = (wall - pWall) - (el - pEl);
+                kv("EC_CLOCK_DRIFT_MS", String.valueOf(drift));
+                kv("EC_CLOCK_STATUS", Math.abs(drift) > 60000L ? "JUMP" : "OK");
+                kv("EC_LAST_AGE_MS", String.valueOf(wall - pWall));
+            } else {
+                kv("EC_CLOCK_DRIFT_MS", "NA");
+                kv("EC_CLOCK_STATUS", "UNKNOWN");
+                if (pEl >= 0 && el < pEl) kv("EC_ELAPSED_RESET", "YES");
+            }
+            sp.edit().putString("identity", id).putInt("runs", run)
+                    .putLong("elapsed", el).putLong("wall", wall).apply();
+        } catch (Throwable t) {
+            kv("EC_STATUS", "ERR:" + t.getClass().getSimpleName() + ":" + trim(t.getMessage()));
+        }
+    }
+
     private String readTrim(String path) {
         String s = readFile(path);
         if (s.startsWith("ERR:")) return s;
@@ -869,6 +944,14 @@ public class MainActivity extends Activity {
 
         // ---------------- 16b. 行为层：传感器噪声 ----------------
         safe("M_SENSOR_NOISE", MainActivity::sensorNoise);
+
+        // ---------------- 16b-EC. opt-in 环境连续性（#246 检测能力升级） ----------------
+        // 默认关闭：--ez environment_continuity true。跨运行记录环境身份（仅哈希）与时钟关系，
+        // 用于识别"同一设备在两次检测之间被重建/迁移/快照回滚"等红队环境切换。
+        if (getIntent() != null && getIntent().getBooleanExtra("environment_continuity", false)) {
+            kv("PROBE_EC_OPT_IN", "1");
+            collectContinuity();
+        }
 
         kv("_PHASE", "region");
         // ---------------- 16c. 区域一致性 ----------------
