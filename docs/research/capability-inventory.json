@@ -1,0 +1,3434 @@
+{
+ "schema_version": 1,
+ "issue": 162,
+ "generated_from": {
+  "master_file": "score.py",
+  "ruleset_version": "1.3.3",
+  "ruleset_fingerprint": "2a2c859d4d7e0336",
+  "scored_set_id": "95b12699a652267c318e5b5189749b13786a6c073fd1ee62a96612b9147dcc60"
+ },
+ "counts": {
+  "checks_total": 46,
+  "scored_rules": 29,
+  "fixed_info": 13,
+  "availability": 4,
+  "collected_keys": 214,
+  "diagnostic_keys": 126,
+  "unregistered_collected_keys": 7,
+  "multi_collected_keys": 5
+ },
+ "scored_rules": [
+  {
+   "id": "K01",
+   "category": "K",
+   "name": "lxcfs 挂载对 App 可见",
+   "status": "scored",
+   "input_keys": [
+    "F_MOUNTS_LXC_COUNT",
+    "F_MOUNTS_LXC_SAMPLE"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "K02",
+   "category": "K",
+   "name": "cgroup 暴露 systemd 宿主机",
+   "status": "scored",
+   "input_keys": [
+    "F_CGROUP_HEAD",
+    "F_CGROUP_SYSTEMD"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "K03",
+   "category": "K",
+   "name": "累计深度睡眠时长（elapsedRealtime - uptimeMillis，仅记录）",
+   "status": "fixed_info",
+   "input_keys": [
+    "T_ELAPSED_MS",
+    "T_UPTIME_MS"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "K04",
+   "category": "K",
+   "name": "/proc/device-tree 对 App 可读",
+   "status": "availability",
+   "input_keys": [
+    "F_DT_MODEL"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "K05",
+   "category": "K",
+   "name": "/proc/version 对 App 可读",
+   "status": "availability",
+   "input_keys": [
+    "F_PROC_VERSION"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "K06",
+   "category": "K",
+   "name": "/dev 目录可枚举",
+   "status": "availability",
+   "input_keys": [
+    "F_DEV_BOARD_NODES",
+    "F_DEV_COUNT"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "K07",
+   "category": "K",
+   "name": "/proc/bus/input/devices 可读",
+   "status": "availability",
+   "input_keys": [
+    "F_INPUT_READ"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "K08",
+   "category": "K",
+   "name": "/sys/class/thermal 可读",
+   "status": "fixed_info",
+   "input_keys": [
+    "F_THERMAL_TYPE"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "K09",
+   "category": "K",
+   "name": "uname() 系统调用暴露宿主内核与主机名",
+   "status": "scored",
+   "input_keys": [
+    "N_UNAME"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I01",
+   "category": "I",
+   "name": "fingerprint 版本与 RELEASE 不符",
+   "status": "scored",
+   "input_keys": [
+    "B_FINGERPRINT",
+    "B_FP_SELF_CONSISTENT",
+    "B_RELEASE"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I02",
+   "category": "I",
+   "name": "Build.DISPLAY 带 test-keys 但 TAGS=release-keys",
+   "status": "fixed_info",
+   "input_keys": [
+    "B_DISPLAY",
+    "B_TAGS"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I03",
+   "category": "I",
+   "name": "安全补丁晚于构建日期",
+   "status": "scored",
+   "input_keys": [
+    "G_ro_build_date",
+    "G_ro_build_version_security_patch"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I04",
+   "category": "I",
+   "name": "OTA 指向内网地址",
+   "status": "scored",
+   "input_keys": [
+    "G_ro_product_ota_host"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I05",
+   "category": "I",
+   "name": "虚拟 SIM 属性泄漏（vsim）",
+   "status": "scored",
+   "input_keys": [
+    "G_VSIM_PROP_COUNT",
+    "G_persist_radio_vsim_dbg_iccid",
+    "G_persist_radio_vsim_dbg_imei",
+    "G_persist_radio_vsim_dbg_imsi",
+    "G_persist_radio_vsim_msisdn"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I06",
+   "category": "I",
+   "name": "RIL 实现名自带 vsim",
+   "status": "scored",
+   "input_keys": [
+    "G_gsm_version_ril-impl"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I07",
+   "category": "I",
+   "name": "App 可直接读到 vsim IMEI",
+   "status": "scored",
+   "input_keys": [
+    "G_persist_radio_vsim_dbg_imei"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I08",
+   "category": "I",
+   "name": "board.platform 与 SOC_MODEL 不属于同一代",
+   "status": "fixed_info",
+   "input_keys": [
+    "B_SOC_MODEL",
+    "G_ro_board_platform"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I09",
+   "category": "I",
+   "name": "first_api_level 被改成 34",
+   "status": "fixed_info",
+   "input_keys": [
+    "B_SDK",
+    "G_ro_product_first_api_level"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I10",
+   "category": "I",
+   "name": "存在名为 fake_sensor 的属性",
+   "status": "scored",
+   "input_keys": [
+    "G_persist_sys_fake_sensor"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "I11",
+   "category": "I",
+   "name": "display 属性与 framebuffer 分辨率矛盾",
+   "status": "fixed_info",
+   "input_keys": [
+    "G_persist_sys_display_height",
+    "G_persist_sys_display_width",
+    "G_persist_vendor_resolution_main"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "H01",
+   "category": "H",
+   "name": "CPU 拓扑与宣称 SoC 不符",
+   "status": "scored",
+   "input_keys": [
+    "B_BOARD",
+    "B_SOC_MODEL",
+    "F_CPU_CORES",
+    "F_CPU_PARTS",
+    "G_ro_board_platform"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "H02",
+   "category": "H",
+   "name": "显示设备名为通用中文串",
+   "status": "fixed_info",
+   "input_keys": [
+    "D_MODE",
+    "D_NAME"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "H03",
+   "category": "H",
+   "name": "所有相机分辨率都低于 2MP",
+   "status": "scored",
+   "input_keys": [
+    "CAM_COUNT",
+    "CAM_IDS"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "H04",
+   "category": "H",
+   "name": "传感器列表存在重复项",
+   "status": "scored",
+   "input_keys": [
+    "SEN_COUNT",
+    "SEN_LIST"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "H05",
+   "category": "H",
+   "name": "无马达但宣称有指纹/NFC",
+   "status": "scored",
+   "input_keys": [
+    "P_FEATURES",
+    "V_HAS_VIBRATOR"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "H06",
+   "category": "H",
+   "name": "厂商私有 feature 泄漏（rockchip=true）",
+   "status": "scored",
+   "input_keys": [
+    "P_FEATURES"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "H07",
+   "category": "H",
+   "name": "GL 渲染器厂商与 SoC 厂商不一致",
+   "status": "scored",
+   "input_keys": [
+    "B_SOC_MODEL",
+    "G_RENDERER"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "R01",
+   "category": "H",
+   "name": "Widevine 声称支持但实为不可用",
+   "status": "fixed_info",
+   "input_keys": [
+    "R_WIDEVINE",
+    "R_WV_LEVEL"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "B01",
+   "category": "B",
+   "name": "传感器吞吐/方差不像真实 MEMS",
+   "status": "fixed_info",
+   "input_keys": [
+    "M_SENSOR_NOISE"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "H09",
+   "category": "H",
+   "name": "传感器 vendor 全部相同（非真实器件型号）",
+   "status": "scored",
+   "input_keys": [
+    "SEN_LIST"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "CAM01",
+   "category": "B",
+   "name": "相机两帧字节相同 / 画面纯色（假相机）",
+   "status": "scored",
+   "input_keys": [
+    "CAM_FRAMES"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "RG01",
+   "category": "R",
+   "name": "SIM 国家与系统时区不符",
+   "status": "scored",
+   "input_keys": [
+    "RG_LOCALE",
+    "RG_SIM_COUNTRY",
+    "RG_TZ"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "RG02",
+   "category": "R",
+   "name": "语言区域与系统时区不符",
+   "status": "fixed_info",
+   "input_keys": [
+    "RG_LOCALE",
+    "RG_LOCALE_COUNTRY",
+    "RG_TZ"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "ATT01",
+   "category": "A",
+   "name": "KeyStore 证明缺失或非硬件级",
+   "status": "scored",
+   "input_keys": [
+    "ATT_RESULT"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "ATT02",
+   "category": "A",
+   "name": "证明链签发者非可信硬件根",
+   "status": "fixed_info",
+   "input_keys": [
+    "ATT_RESULT"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "SI01",
+   "category": "S",
+   "name": "构建为 test-keys",
+   "status": "scored",
+   "input_keys": [
+    "SI_TAGS"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "SI02",
+   "category": "S",
+   "name": "本机 Frida 端口开放",
+   "status": "scored",
+   "input_keys": [
+    "SI_FRIDA_27042",
+    "SI_FRIDA_27043"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "SI03",
+   "category": "S",
+   "name": "可见 hook / 多开相关包",
+   "status": "scored",
+   "input_keys": [
+    "SI_HOOK_PKGS"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "SI04",
+   "category": "S",
+   "name": "存在模拟器相关属性",
+   "status": "scored",
+   "input_keys": [
+    "SI_EMU_PROPS"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "N01",
+   "category": "N",
+   "name": "wlan0 使用容器私网地址",
+   "status": "fixed_info",
+   "input_keys": [
+    "N_LINK_ADDR"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "N02",
+   "category": "N",
+   "name": "蓝牙名是耳机型号",
+   "status": "scored",
+   "input_keys": [
+    "B_BRAND",
+    "B_DEVICE",
+    "B_MANUFACTURER",
+    "B_MODEL",
+    "B_PRODUCT",
+    "S_BT_NAME"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "N03",
+   "category": "N",
+   "name": "系统包可见 Launcher3（非厂商桌面）",
+   "status": "scored",
+   "input_keys": [
+    "F_PRIVAPP_LAUNCHER"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "S01",
+   "category": "S",
+   "name": "NikGapps 刷机痕迹",
+   "status": "scored",
+   "input_keys": [
+    "F_PERMS_NIKGAPPS"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "S02",
+   "category": "S",
+   "name": "su 二进制对 App 可见",
+   "status": "scored",
+   "input_keys": [
+    "F_SU_SBIN",
+    "F_SU_SUPERUSER",
+    "F_SU_SYSTEM_BIN",
+    "F_SU_SYSTEM_XBIN"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "S03",
+   "category": "S",
+   "name": "云机控制端 App 可见",
+   "status": "scored",
+   "input_keys": [
+    "P_HAS_CLOUDPHONE"
+   ],
+   "source": "score.py CHECKS"
+  },
+  {
+   "id": "S04",
+   "category": "S",
+   "name": "系统包数量远低于目标机型",
+   "status": "fixed_info",
+   "input_keys": [
+    "P_FEATURE_COUNT",
+    "P_PKG_COUNT"
+   ],
+   "source": "score.py CHECKS"
+  }
+ ],
+ "collected_keys": [
+  {
+   "key": "ATT_RESULT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "ATT01",
+    "ATT02"
+   ],
+   "main_activity_lines": [
+    991
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "AUDIO_PLAY",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    875
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "BT_ADDRESS_API",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    685
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "BT_NAME_API",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    689
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_ABIS",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    387
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_BOARD",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H01"
+   ],
+   "main_activity_lines": [
+    373
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_BRAND",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "N02"
+   ],
+   "main_activity_lines": [
+    369
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_CODENAME",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    384
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_DEVICE",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "N02"
+   ],
+   "main_activity_lines": [
+    371
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_DISPLAY",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I02"
+   ],
+   "main_activity_lines": [
+    377
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_FINGERPRINT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I01"
+   ],
+   "main_activity_lines": [
+    375
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_FP_SELF_CONSISTENT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I01"
+   ],
+   "main_activity_lines": [
+    391
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_HARDWARE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    374
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_HOST",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    380
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_ID",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    376
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_INCREMENTAL",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    386
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_MANUFACTURER",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "N02"
+   ],
+   "main_activity_lines": [
+    368
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_MODEL",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "N02"
+   ],
+   "main_activity_lines": [
+    370
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_PRODUCT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "N02"
+   ],
+   "main_activity_lines": [
+    372
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_RELEASE",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I01"
+   ],
+   "main_activity_lines": [
+    382
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_SDK",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I09"
+   ],
+   "main_activity_lines": [
+    383
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_SECPATCH",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    385
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_SERIAL",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    388
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_SOC_MANUFACTURER",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    389
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_SOC_MODEL",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H01",
+    "H07",
+    "I08"
+   ],
+   "main_activity_lines": [
+    390
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_TAGS",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I02"
+   ],
+   "main_activity_lines": [
+    378
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_TYPE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    379
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "B_USER",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    381
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "CAM_COUNT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H03"
+   ],
+   "main_activity_lines": [
+    584
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "CAM_FRAMES",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "CAM01"
+   ],
+   "main_activity_lines": [
+    857
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "CAM_IDS",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H03"
+   ],
+   "main_activity_lines": [
+    589
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "CODEC_AV1_DEC",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    870
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "CODEC_AVC_ENC",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    871
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "CODEC_HEVC_DEC",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    869
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "CODEC_HEVC_ENC",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    872
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "D_HDR",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    636
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "D_IDENTIFICATION",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    643
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "D_MODE",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H02"
+   ],
+   "main_activity_lines": [
+    611
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "D_MODES",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    618
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "D_NAME",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H02"
+   ],
+   "main_activity_lines": [
+    606
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "D_SIZE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    628
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "EC_BOOT_CHANGED",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    278
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "EC_CHANGED_KEYS",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    288
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "EC_CLOCK_DRIFT_MS",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    290,
+    295,
+    299
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "EC_CLOCK_STATUS",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    291,
+    296,
+    300
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "EC_ELAPSED_RESET",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    292,
+    301
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "EC_IDENTITY",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    287
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "EC_LAST_AGE_MS",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    297
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "EC_RUN_COUNT",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    284
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "EC_STATUS",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    283,
+    306
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_AUDIO",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1034
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_BATTERY",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1042
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_CODECS",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1027
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_FRAMEWORK",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1052
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_GPU",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1059
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_OAID",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1072
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_PKGS",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1053
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_SENSOR_HASH",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1060
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_SYSLIB",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1051
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_UA",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1022
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "FP_WEBVIEW",
+   "role": "profile",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1023
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_BTIME",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    498
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_CGROUP_HEAD",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K02"
+   ],
+   "main_activity_lines": [
+    413
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_CGROUP_SYSTEMD",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K02"
+   ],
+   "main_activity_lines": [
+    418
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_CMDLINE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    412
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_CPU_CORES",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H01"
+   ],
+   "main_activity_lines": [
+    442
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_CPU_PARTS",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H01"
+   ],
+   "main_activity_lines": [
+    435
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_DEV_BOARD_NODES",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K06"
+   ],
+   "main_activity_lines": [
+    451
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_DEV_COUNT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K06"
+   ],
+   "main_activity_lines": [
+    450
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_DEV_LOOP_COUNT",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    464
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_DEV_MMCBLK_COUNT",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    471
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_DT_COMPAT",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    411
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_DT_MODEL",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K04"
+   ],
+   "main_activity_lines": [
+    410
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_HOSTNAME",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    409
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_INPUT_NAMES",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    429
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_INPUT_READ",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K07"
+   ],
+   "main_activity_lines": [
+    425
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_INPUT_RK805",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    419
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_MEMTOTAL_KB",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    503
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_MOUNTS_LXC_COUNT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K01"
+   ],
+   "main_activity_lines": [
+    395
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_MOUNTS_LXC_SAMPLE",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K01"
+   ],
+   "main_activity_lines": [
+    401
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_MOUNTS_TOTAL",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    406
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_OSRELEASE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    408
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_PERMS_NIKGAPPS",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "S01"
+   ],
+   "main_activity_lines": [
+    490
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_PRIVAPP_COUNT",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    482
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_PRIVAPP_LAUNCHER",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "N03"
+   ],
+   "main_activity_lines": [
+    483
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_PROC_UPTIME",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    497
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_PROC_VERSION",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K05"
+   ],
+   "main_activity_lines": [
+    407
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_SU_SBIN",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "S02"
+   ],
+   "main_activity_lines": [
+    480
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_SU_SUPERUSER",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "S02"
+   ],
+   "main_activity_lines": [
+    481
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_SU_SYSTEM_BIN",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "S02"
+   ],
+   "main_activity_lines": [
+    479
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_SU_SYSTEM_XBIN",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "S02"
+   ],
+   "main_activity_lines": [
+    478
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_THERMAL_TEMP",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    449
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "F_THERMAL_TYPE",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K08"
+   ],
+   "main_activity_lines": [
+    448
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "GPU_EGL",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    877
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "G_RENDERER",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H07"
+   ],
+   "main_activity_lines": [
+    747
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "G_VSIM_PROP_COUNT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I05"
+   ],
+   "main_activity_lines": [
+    851
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "G_dalvik_vm_isa_arm_variant",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_gsm_version_ril-impl",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I06"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_persist_gpu_renderer",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_persist_radio_vsim_dbg_iccid",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I05"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_persist_radio_vsim_dbg_imei",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I05",
+    "I07"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_persist_radio_vsim_dbg_imsi",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I05"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_persist_radio_vsim_msisdn",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I05"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_persist_sys_display_dpi",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_persist_sys_display_height",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I11"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_persist_sys_display_width",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I11"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_persist_sys_fake_sensor",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I10"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_persist_vendor_resolution_main",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I11"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_board_platform",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H01",
+    "I08"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_build_date",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I03"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_build_version_security_patch",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I03"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_hardware",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_odm_build_id",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_product_brand",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_product_device",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_product_first_api_level",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I09"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_product_model",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_product_name",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_product_ota_host",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "I04"
+   ],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_soc_manufacturer",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "G_ro_soc_model",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  },
+  {
+   "key": "L_GPS_LAST",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    700
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "L_NET_LAST",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    708
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "L_PROVIDERS",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    695
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_BAT_CAPACITY",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    925
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_BAT_CYCLE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    923
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_BAT_HEALTH",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    924
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_MAPS_LINES",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    903
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_MAPS_SUSPECT",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    907
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_SELF_CMDLINE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    902
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_SENSOR_NOISE",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "B01"
+   ],
+   "main_activity_lines": [
+    957
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_STATUS_SECCOMP",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    896
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_SVC_ALL",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    934
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_SVC_COUNT",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    930
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_SVC_SUSPECT",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    944
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_VENDOR_PROP",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    926
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "M_WLAN_MAC_SYSFS",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    922
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_AVAILABLE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    801
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_CGROUP_SYSTEMD",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    809
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_CONN_TRANSPORTS",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    655
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_CPU_PARTS",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    810
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_DEV_LIST",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    813
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_DT_COMPAT",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    804
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_DT_MODEL",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    803
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_IFACES",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    682
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_INPUT_RK805",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    812
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_LINK_ADDR",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "N01"
+   ],
+   "main_activity_lines": [
+    669
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_MOUNTS_LXC",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    808
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_PROC_VERSION",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    802
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_STAT_SU",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    814
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_STAT_SYSTEM",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    815
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_THERMAL",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    811
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_UNAME",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K09"
+   ],
+   "main_activity_lines": [
+    805
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "N_WIFI_ENABLED",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    650
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PH_IMEI",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    733
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PH_LINE_NUMBER",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    741
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PH_NETWORK_TYPE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    729
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PH_OPERATOR",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    725
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PH_PHONE_TYPE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    717
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PH_SIM_STATE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    721
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PH_SUBSCRIBER_ID",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    737
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PROBE_EC_OPT_IN",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    963
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PROBE_PID",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    364
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PROBE_RI_OPT_IN",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    886
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PROBE_SELINUX",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    365
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PROBE_UID",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    362
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "PROBE_VERSION",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    363
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "P_FEATURES",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H05",
+    "H06"
+   ],
+   "main_activity_lines": [
+    552
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "P_FEATURE_COUNT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "S04"
+   ],
+   "main_activity_lines": [
+    553
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "P_HAS_CLOUDPHONE",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "S03"
+   ],
+   "main_activity_lines": [
+    531
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "P_HAS_VENDING",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    536
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "P_PKG_COUNT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "S04"
+   ],
+   "main_activity_lines": [
+    530
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "RG_LOCALE",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "RG01",
+    "RG02"
+   ],
+   "main_activity_lines": [
+    977
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "RG_LOCALE_COUNTRY",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "RG02"
+   ],
+   "main_activity_lines": [
+    978
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "RG_NET_COUNTRY",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    973
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "RG_SIM_COUNTRY",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "RG01"
+   ],
+   "main_activity_lines": [
+    969
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "RG_TZ",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "RG01",
+    "RG02"
+   ],
+   "main_activity_lines": [
+    979
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "RG_TZ_OFFSET_H",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    980
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "RI_MAPS",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    890
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "RI_MOUNTINFO",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    892
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "RI_STATUS",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    888
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "R_CLEARKEY",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    774
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "R_WIDEVINE",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "R01"
+   ],
+   "main_activity_lines": [
+    772
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "R_WV_LEVEL",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "R01"
+   ],
+   "main_activity_lines": [
+    776
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "SEN_AOSP_STUB",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    575
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "SEN_COUNT",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H04"
+   ],
+   "main_activity_lines": [
+    559
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "SEN_LIST",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H04",
+    "H09"
+   ],
+   "main_activity_lines": [
+    564
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "SI_DEBUGGABLE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    996
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "SI_EMU_PROPS",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "SI04"
+   ],
+   "main_activity_lines": [
+    1011
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "SI_FRIDA_27042",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "SI02"
+   ],
+   "main_activity_lines": [
+    998
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "SI_FRIDA_27043",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "SI02"
+   ],
+   "main_activity_lines": [
+    999
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "SI_HOOK_PKGS",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "SI03"
+   ],
+   "main_activity_lines": [
+    1000
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "SI_TAGS",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "SI01"
+   ],
+   "main_activity_lines": [
+    995
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "SYS_OS_VERSION",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    807
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "S_ANDROID_ID",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    522
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "S_BOOT_COUNT",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    526
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "S_BT_ADDRESS",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    523
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "S_BT_NAME",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "N02"
+   ],
+   "main_activity_lines": [
+    524
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "S_DEVICE_NAME",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    521
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "S_TIMEZONE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    527
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "S_WIFI_ON",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    525
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "T_ELAPSED_MS",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K03"
+   ],
+   "main_activity_lines": [
+    510
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "T_UPTIME_MS",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "K03"
+   ],
+   "main_activity_lines": [
+    512
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "T_UPTIME_VS_PROC",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    513
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "T_WALL_MS",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    511
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "V_AMPLITUDE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    1082
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "V_HAS_VIBRATOR",
+   "role": "judge",
+   "opt_in": false,
+   "used_by": [
+    "H05"
+   ],
+   "main_activity_lines": [
+    1078
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "X_EXEC_GETPROP",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    796
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "X_EXEC_SU",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    797
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "X_EXEC_WHICH_SU",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    798
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "X_GETPROP_OK",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    832
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "X_TRI_MOUNTS",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    824
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "X_TRI_VERSION",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [
+    818
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
+   "key": "_PHASE",
+   "role": "diagnostic",
+   "opt_in": false,
+   "used_by": [],
+   "main_activity_lines": [],
+   "source": "未在 MainActivity 直接采集"
+  }
+ ],
+ "diagnostics": {
+  "AUDIO_PLAY": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "BT_ADDRESS_API": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "BT_NAME_API": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_ABIS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_CODENAME": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_HARDWARE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_HOST": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_ID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_INCREMENTAL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_SECPATCH": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_SERIAL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_SOC_MANUFACTURER": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_TYPE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "B_USER": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "CODEC_AV1_DEC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "CODEC_AVC_ENC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "CODEC_HEVC_DEC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "CODEC_HEVC_ENC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "D_HDR": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "D_IDENTIFICATION": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "D_MODES": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "D_SIZE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_BOOT_CHANGED": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_CHANGED_KEYS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_CLOCK_DRIFT_MS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_CLOCK_STATUS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_ELAPSED_RESET": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_IDENTITY": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_LAST_AGE_MS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_RUN_COUNT": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "EC_STATUS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_BTIME": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_CMDLINE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_DEV_LOOP_COUNT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_DEV_MMCBLK_COUNT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_DT_COMPAT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_HOSTNAME": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_INPUT_NAMES": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_INPUT_RK805": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_MEMTOTAL_KB": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_MOUNTS_TOTAL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_OSRELEASE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_PRIVAPP_COUNT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_PROC_UPTIME": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "F_THERMAL_TEMP": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "GPU_EGL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_dalvik_vm_isa_arm_variant": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_persist_gpu_renderer": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_persist_sys_display_dpi": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_hardware": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_odm_build_id": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_product_brand": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_product_device": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_product_model": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_product_name": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_soc_manufacturer": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "G_ro_soc_model": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "L_GPS_LAST": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "L_NET_LAST": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "L_PROVIDERS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_BAT_CAPACITY": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_BAT_CYCLE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_BAT_HEALTH": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_MAPS_LINES": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_MAPS_SUSPECT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_SELF_CMDLINE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_STATUS_SECCOMP": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_SVC_ALL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_SVC_COUNT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_SVC_SUSPECT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_VENDOR_PROP": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "M_WLAN_MAC_SYSFS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_AVAILABLE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_CGROUP_SYSTEMD": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_CONN_TRANSPORTS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_CPU_PARTS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_DEV_LIST": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_DT_COMPAT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_DT_MODEL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_IFACES": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_INPUT_RK805": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_MOUNTS_LXC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_PROC_VERSION": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_STAT_SU": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_STAT_SYSTEM": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_THERMAL": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "N_WIFI_ENABLED": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_IMEI": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_LINE_NUMBER": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_NETWORK_TYPE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_OPERATOR": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_PHONE_TYPE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_SIM_STATE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PH_SUBSCRIBER_ID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_EC_OPT_IN": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_PID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_RI_OPT_IN": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_SELINUX": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_UID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "PROBE_VERSION": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "P_HAS_VENDING": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "RG_NET_COUNTRY": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "RG_TZ_OFFSET_H": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "RI_MAPS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "RI_MOUNTINFO": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "RI_STATUS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "R_CLEARKEY": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "SEN_AOSP_STUB": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "SI_DEBUGGABLE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "SYS_OS_VERSION": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_ANDROID_ID": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_BOOT_COUNT": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_BT_ADDRESS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_DEVICE_NAME": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_TIMEZONE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "S_WIFI_ON": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "T_UPTIME_VS_PROC": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "T_WALL_MS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "V_AMPLITUDE": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_EXEC_GETPROP": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_EXEC_SU": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_EXEC_WHICH_SU": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_GETPROP_OK": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_TRI_MOUNTS": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "X_TRI_VERSION": {
+   "role": "diagnostic",
+   "used_by": []
+  },
+  "_PHASE": {
+   "role": "diagnostic",
+   "used_by": []
+  }
+ },
+ "capability_checks": {
+  "keys": [
+   "AUDIO_OUT_CAPS",
+   "AUDIO_PLAY",
+   "CAM_BURST",
+   "CAM_COUNT",
+   "CAM_FRAMES",
+   "CAM_IDS",
+   "GPU_EGL",
+   "M_SENSOR_NOISE",
+   "SEN_LIST"
+  ],
+  "from": "score.capabilities()"
+ },
+ "derived_facts": [
+  {
+   "function": "capabilities",
+   "input_keys": [
+    "AUDIO_OUT_CAPS",
+    "AUDIO_PLAY",
+    "CAM_BURST",
+    "CAM_COUNT",
+    "CAM_FRAMES",
+    "CAM_IDS",
+    "GPU_EGL",
+    "M_SENSOR_NOISE",
+    "SEN_LIST"
+   ],
+   "calls": [
+    "_cap",
+    "_cap_camera",
+    "_cap_codec_audio",
+    "_cap_graphics",
+    "_cap_int",
+    "_cap_sensor",
+    "_kv_field",
+    "_si",
+    "declared_of",
+    "float",
+    "int",
+    "isinstance"
+   ]
+  },
+  {
+   "function": "device_profile",
+   "input_keys": [
+    "B_MODEL",
+    "B_RELEASE",
+    "B_SECPATCH",
+    "B_SOC_MODEL",
+    "PROBE_SELINUX",
+    "PROBE_VERSION"
+   ],
+   "calls": [
+    "_profile_field",
+    "closure",
+    "isinstance",
+    "len",
+    "list",
+    "module_defs",
+    "names_in",
+    "open",
+    "ruleset_fingerprint",
+    "set",
+    "sorted"
+   ]
+  },
+  {
+   "function": "environment_assessment",
+   "input_keys": [],
+   "calls": []
+  },
+  {
+   "function": "coverage",
+   "input_keys": [],
+   "calls": [
+    "_usable",
+    "judge_key_map",
+    "len",
+    "open",
+    "round",
+    "str",
+    "sum"
+   ]
+  }
+ ],
+ "duplicates": {
+  "multi_collected_keys": {
+   "EC_STATUS": [
+    283,
+    306
+   ],
+   "EC_CLOCK_DRIFT_MS": [
+    290,
+    295,
+    299
+   ],
+   "EC_CLOCK_STATUS": [
+    291,
+    296,
+    300
+   ],
+   "EC_ELAPSED_RESET": [
+    292,
+    301
+   ],
+   "GATE_RESULT": [
+    987,
+    989
+   ]
+  },
+  "repeated_path_reads": {
+   "/proc/self/status": 2,
+   "/proc/self/maps": 3,
+   "/proc/self/mounts": 4,
+   "/proc/bus/input/devices": 3,
+   "/proc/cpuinfo": 2
+  }
+ },
+ "unregistered_collected_keys": [
+  "AUDIO_OUT_CAPS",
+  "CAM_BURST",
+  "CODEC_AVC_DEC",
+  "FATAL",
+  "GATE_RESULT",
+  "PROBE_OPT_IN",
+  "WATCHDOG"
+ ],
+ "notes": [
+  "字段数 ≠ 独立检测能力数；scored_rules 才是进入指数的规则。",
+  "diagnostics（RI_*/EC_*）为 opt-in，不计分、不改规则指纹。",
+  "unregistered_collected_keys 是采集但未登记角色的键，需在后续清理或登记。"
+ ]
+}
