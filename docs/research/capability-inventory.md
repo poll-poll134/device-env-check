@@ -4,7 +4,7 @@
 
 - 规则集：1.3.3 / `2a2c859d4d7e0336`
 - 判据：46（计分 29 / 固定 INFO 13 / 采集可用性 4）
-- 采集键：215（诊断 127；未登记 6；重复采集 5）
+- 采集键：217（诊断 129；未登记 4；重复采集 5）
 
 ## 计分规则
 
@@ -66,7 +66,8 @@
 
 | 键 | 开关 |
 |---|---|
-| `AUDIO_PLAY` | default |
+| `AUDIO_OUT_CAPS` | opt-in |
+| `AUDIO_PLAY` | opt-in |
 | `BT_ADDRESS_API` | default |
 | `BT_NAME_API` | default |
 | `B_ABIS` | default |
@@ -80,11 +81,12 @@
 | `B_SOC_MANUFACTURER` | default |
 | `B_TYPE` | default |
 | `B_USER` | default |
-| `CODEC_AV1_DEC` | default |
-| `CODEC_AVC_DEC` | default |
-| `CODEC_AVC_ENC` | default |
-| `CODEC_HEVC_DEC` | default |
-| `CODEC_HEVC_ENC` | default |
+| `CAM_BURST` | opt-in |
+| `CODEC_AV1_DEC` | opt-in |
+| `CODEC_AVC_DEC` | opt-in |
+| `CODEC_AVC_ENC` | opt-in |
+| `CODEC_HEVC_DEC` | opt-in |
+| `CODEC_HEVC_ENC` | opt-in |
 | `D_HDR` | default |
 | `D_IDENTIFICATION` | default |
 | `D_MODES` | default |
@@ -112,7 +114,7 @@
 | `F_PRIVAPP_COUNT` | default |
 | `F_PROC_UPTIME` | default |
 | `F_THERMAL_TEMP` | default |
-| `GPU_EGL` | default |
+| `GPU_EGL` | opt-in |
 | `G_dalvik_vm_isa_arm_variant` | default |
 | `G_persist_gpu_renderer` | default |
 | `G_persist_sys_display_dpi` | default |
@@ -211,4 +213,4 @@
 
 - 重复采集键：{"EC_STATUS": [283, 306], "EC_CLOCK_DRIFT_MS": [290, 295, 299], "EC_CLOCK_STATUS": [291, 296, 300], "EC_ELAPSED_RESET": [292, 301], "GATE_RESULT": [987, 989]}
 - 重复读取路径：{"/proc/self/status": 2, "/proc/self/maps": 3, "/proc/self/mounts": 4, "/proc/bus/input/devices": 3, "/proc/cpuinfo": 2}
-- 未登记采集键：`AUDIO_OUT_CAPS`、`CAM_BURST`、`FATAL`、`GATE_RESULT`、`PROBE_OPT_IN`、`WATCHDOG`
+- 未登记采集键：`FATAL`、`GATE_RESULT`、`PROBE_OPT_IN`、`WATCHDOG`

@@ -50,6 +50,10 @@ diag = d["diagnostics"]
 cap = set(d["capability_checks"]["keys"])
 check("能力字段包含循环变量键 CODEC_AVC_DEC", "CODEC_AVC_DEC" in cap, str(sorted(cap)))
 check("能力字段包含 GPU_EGL", "GPU_EGL" in cap, str(sorted(cap)))
+ck = {x["key"]: x for x in d["collected_keys"]}
+check("能力字段在采集中标记 opt-in",
+      all(ck.get(k, {}).get("opt_in") for k in ("CODEC_AVC_DEC", "AUDIO_PLAY", "GPU_EGL")),
+      str({k: ck.get(k, {}).get("opt_in") for k in ("CODEC_AVC_DEC", "AUDIO_PLAY", "GPU_EGL")}))
 
 check("RI_* 为 opt-in 诊断", all(v.get("opt_in") for k, v in diag.items() if k.startswith("RI_")))
 check("EC_* 为 opt-in 诊断", all(v.get("opt_in") for k, v in diag.items() if k.startswith("EC_")))

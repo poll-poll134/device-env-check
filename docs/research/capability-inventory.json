@@ -12,9 +12,9 @@
   "scored_rules": 29,
   "fixed_info": 13,
   "availability": 4,
-  "collected_keys": 215,
-  "diagnostic_keys": 127,
-  "unregistered_collected_keys": 6,
+  "collected_keys": 217,
+  "diagnostic_keys": 129,
+  "unregistered_collected_keys": 4,
   "multi_collected_keys": 5
  },
  "scored_rules": [
@@ -534,9 +534,19 @@
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
   {
+   "key": "AUDIO_OUT_CAPS",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    873
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
    "key": "AUDIO_PLAY",
    "role": "diagnostic",
-   "opt_in": false,
+   "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
     875
@@ -832,6 +842,16 @@
    "source": "apk/src/com/dsh/probe/MainActivity.java"
   },
   {
+   "key": "CAM_BURST",
+   "role": "diagnostic",
+   "opt_in": true,
+   "used_by": [],
+   "main_activity_lines": [
+    866
+   ],
+   "source": "apk/src/com/dsh/probe/MainActivity.java"
+  },
+  {
    "key": "CAM_COUNT",
    "role": "judge",
    "opt_in": false,
@@ -870,7 +890,7 @@
   {
    "key": "CODEC_AV1_DEC",
    "role": "diagnostic",
-   "opt_in": false,
+   "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
     870
@@ -880,7 +900,7 @@
   {
    "key": "CODEC_AVC_DEC",
    "role": "diagnostic",
-   "opt_in": false,
+   "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
     868
@@ -890,7 +910,7 @@
   {
    "key": "CODEC_AVC_ENC",
    "role": "diagnostic",
-   "opt_in": false,
+   "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
     871
@@ -900,7 +920,7 @@
   {
    "key": "CODEC_HEVC_DEC",
    "role": "diagnostic",
-   "opt_in": false,
+   "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
     869
@@ -910,7 +930,7 @@
   {
    "key": "CODEC_HEVC_ENC",
    "role": "diagnostic",
-   "opt_in": false,
+   "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
     872
@@ -1546,7 +1566,7 @@
   {
    "key": "GPU_EGL",
    "role": "diagnostic",
-   "opt_in": false,
+   "opt_in": true,
    "used_by": [],
    "main_activity_lines": [
     877
@@ -2789,7 +2809,13 @@
   }
  ],
  "diagnostics": {
+  "AUDIO_OUT_CAPS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
   "AUDIO_PLAY": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
@@ -2845,23 +2871,33 @@
    "role": "diagnostic",
    "used_by": []
   },
+  "CAM_BURST": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
   "CODEC_AV1_DEC": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
   "CODEC_AVC_DEC": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
   "CODEC_AVC_ENC": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
   "CODEC_HEVC_DEC": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
   "CODEC_HEVC_ENC": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
@@ -2983,6 +3019,7 @@
    "used_by": []
   },
   "GPU_EGL": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
@@ -3524,8 +3561,6 @@
   }
  },
  "unregistered_collected_keys": [
-  "AUDIO_OUT_CAPS",
-  "CAM_BURST",
   "FATAL",
   "GATE_RESULT",
   "PROBE_OPT_IN",

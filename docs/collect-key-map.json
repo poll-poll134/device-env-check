@@ -7,7 +7,13 @@
     "ATT02"
    ]
   },
+  "AUDIO_OUT_CAPS": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
   "AUDIO_PLAY": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
@@ -143,6 +149,11 @@
    "role": "diagnostic",
    "used_by": []
   },
+  "CAM_BURST": {
+   "opt_in": true,
+   "role": "diagnostic",
+   "used_by": []
+  },
   "CAM_COUNT": {
    "role": "judge",
    "used_by": [
@@ -162,22 +173,27 @@
    ]
   },
   "CODEC_AV1_DEC": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
   "CODEC_AVC_DEC": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
   "CODEC_AVC_ENC": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
   "CODEC_HEVC_DEC": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
   "CODEC_HEVC_ENC": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
@@ -463,6 +479,7 @@
    ]
   },
   "GPU_EGL": {
+   "opt_in": true,
    "role": "diagnostic",
    "used_by": []
   },
