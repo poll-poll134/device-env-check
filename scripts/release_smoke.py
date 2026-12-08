@@ -136,6 +136,11 @@ def install_button(xml):
     return None
 
 
+def package_present(dumpsys):
+    """严格判断包存在：不能把「Unable to find package: com.dsh.probe」当存在。"""
+    return "Package [com.dsh.probe]" in dumpsys and "versionName=" in dumpsys
+
+
 def update_time(dumpsys):
     m = re.search(r"lastUpdateTime=([^\n]+)", dumpsys)
     return m.group(1) if m else None
@@ -149,7 +154,7 @@ def ensure_installed(serial, apk):
     """
     def installed_and_updated(before):
         info = adb(serial, "shell", "dumpsys", "package", "com.dsh.probe").stdout
-        if "com.dsh.probe" not in info:
+        if not package_present(info):
             return False
         if before is None:
             return True

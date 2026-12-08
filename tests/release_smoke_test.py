@@ -45,6 +45,10 @@ check("OEM 安装按钮解析", rs.install_button(XML) == (345, 2345), str(rs.in
 check("解析 lastUpdateTime",
       rs.update_time("lastUpdateTime=2026-12-08 10:00:00\nnext") == "2026-12-08 10:00:00",
       str(rs.update_time("lastUpdateTime=2026-12-08 10:00:00\nnext")))
+check("错误信息不算已安装",
+      rs.package_present("Unable to find package: com.dsh.probe") is False)
+check("正常 dumpsys 算已安装",
+      rs.package_present("Package [com.dsh.probe] (abc):\n    versionName=1.21.0") is True)
 check("无 lastUpdateTime 返回 None", rs.update_time("no time") is None)
 check("无安装按钮返回 None", rs.install_button('<node text="取消" bounds="[0,0][1,1]" />') is None)
 
