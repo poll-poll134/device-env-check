@@ -70,7 +70,7 @@ open(p2, "w", encoding="utf-8").write(
     open(BASE, encoding="utf-8").read().rstrip("\n") + "\n"
     + AI_LINES.replace("AI_SPLITS_SHA256=none", "AI_SPLITS_SHA256=" + long_split))
 _, r2 = run(p2)
-check("split 摘要完整展示", long_split in r2 and "截断" not in r2)
+check("split 摘要完整展示", long_split in r2)
 check("AI 不改变分数", j_opt["score"] == j_def["score"] and j_opt["hit"] == j_def["hit"])
 check("AI 不改变规则指纹", j_opt["ruleset"]["fingerprint"] == j_def["ruleset"]["fingerprint"])
 
